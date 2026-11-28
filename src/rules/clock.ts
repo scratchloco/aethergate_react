@@ -20,7 +20,7 @@ export function formatCountdownRemaining(seconds: number): string {
 }
 
 export const MIN_COUNTDOWN_SECONDS = 10;
-export const MAX_COUNTDOWN_SECONDS = 600;
+export const MAX_COUNTDOWN_SECONDS = 900;
 export const DEFAULT_COUNTDOWN_SECONDS = 90;
 
 /**
@@ -29,7 +29,10 @@ export const DEFAULT_COUNTDOWN_SECONDS = 90;
  */
 export const COUNTDOWN_OPTIONS_SECONDS = [60, 90, 180, 300, 600, 900] as const;
 
-/** Saved timer lengths are kept between 10 s and 10 minutes, same as the Swift app. */
+/**
+ * Saved timer lengths are kept between 10 s and 15 minutes. The Swift app capped them at
+ * 10 minutes while offering a 15m option, so picking 15m quietly gave 10m (fixed here).
+ */
 export function clampCountdownSeconds(seconds: number): number {
   return Math.min(MAX_COUNTDOWN_SECONDS, Math.max(MIN_COUNTDOWN_SECONDS, Math.round(seconds)));
 }

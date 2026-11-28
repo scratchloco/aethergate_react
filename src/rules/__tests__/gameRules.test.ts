@@ -559,9 +559,12 @@ describe('countdown timer (decision 5a)', () => {
     expect(formatCountdownRemaining(-1)).toBe('0');
   });
 
-  test('saved lengths are kept between 10 seconds and 10 minutes', () => {
+  test('saved lengths are kept between 10 seconds and 15 minutes', () => {
     expect(clampCountdownSeconds(3)).toBe(10);
     expect(clampCountdownSeconds(120)).toBe(120);
-    expect(clampCountdownSeconds(900)).toBe(600);
+    expect(clampCountdownSeconds(900)).toBe(900);
+    expect(clampCountdownSeconds(1200)).toBe(900);
+    // Picking 15m really gives 15m.
+    expect(nearestCountdownOption(clampCountdownSeconds(900))).toBe(900);
   });
 });
