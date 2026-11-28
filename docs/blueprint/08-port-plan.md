@@ -1,0 +1,43 @@
+# 08. Port plan: pull requests in order
+
+Small PRs, each one reviewable and runnable. Rules and tests first, then the play screen, then menus and settings, then Firebase and Scryfall, then store release. Every PR after PR 0 runs the Jest suite in CI; every PR from PR 4 on is tried on a real iPhone and a real Android phone with a development build before merge.
+
+## Plain-language summary
+
+| Stage | PRs | What you can try at the end |
+|---|---|---|
+| Foundation | 0 to 3 | Nothing to tap yet; the rules are proven by about 60 automated tests |
+| Play screen | 4 to 7 | A full game at the table: life, poison, commander damage, death, revive, hub, shortcuts, history saving |
+| Getting in and settings | 8 to 9 | Launch screen, new game setup, pods, players, settings, quips, history, help |
+| Online pieces | 10 to 11 | Commander search, analytics, Bug / Feedback |
+| Ship | 12 | TestFlight and Google Play internal testing builds |
+
+## The PRs
+
+| # | PR | Delivers | Checked by |
+|---|---|---|---|
+| 0 | **Scaffold** (next step after this blueprint is approved) | Expo app with TypeScript, expo-router, dev client, ESLint + Prettier + tokens lint rule, Jest, GitHub Actions CI, `tokens.ts`, `app.config.ts` (portrait, dark, hidden status bar, ids, version 0.1.0), EAS profiles (development, preview, production) | CI green; dev build opens a black screen with the logo on both phones |
+| 1 | **Game rules** | `rules/game.ts` and friends: seats, life, poison, commander damage in and out, partners, pending death, Did you Die, resign, revive, elimination order, finish places, resets, resize, swap, progress and unfinished checks | Port of all 16 `GameStateTests` + new edge-case tests |
+| 2 | **Recording and small rules** | `rules/recording.ts` (last standing, chosen winner, draw, skip, retract, career and commander stats), `holdRepeat`, `lifeMarks`, `clock`, `quips` (pools, NSFW, weighting, merge), `layout` (all styles), `roulette` order, hub wheel settings rules | Port of all 10 `MatchRecordingTests` + the 3 wheel tests + new tests |
+| 3 | **Storage and stores** | SQLite schema with Drizzle and migrations, repositories for players, pods, matches, stats (with transactions); MMKV settings store with every key and default; "Me" bootstrap; game store wiring rules to storage | Repository tests on an in-memory database |
+| 4 | **Play table: seats** | Rotated table, all layouts, seat chrome, life and name, tap halves, hold repeat, tap burst chip, 6/9 underline, distraction free, haptics and click, text scaling, Reduce Motion | On-device test of hard parts 1 to 3 |
+| 5 | **Play table: modes** | All swipes; commander received and dealt with partner bands; toxic mode; seat options grid (Profile and Commander as placeholders); resign; Did you Die?; death quip stagger; Revive; victory overlay; recording hooked up | Play a full 4-player game to a winner on both phones; history row exists |
+| 6 | **Hub, menu and shortcuts** | Hub button (tap, hold, return arrow), Menu, Who won? popup, restart / rematch / new game / return home, shortcut wheel with game clock, dice popup, shake, countdown, pace nudge, go-first roulette | Each overlay opened and closed; z-order matches the table in 03 |
+| 7 | **Reorder, hint, layouts** | Seat reorder drag, first-time swipe hint and replay, table layout picker, in-progress game save (if decision 3) | Swap seats mid-game keeps all damage; hint runs once |
+| 8 | **Launch and setup** | Launch screen with logo secret lines, New Game Setup, manual starting life, Select Pod, player picker, seat color sheet, profile link from seat | Start a game every way: new, pod, resume |
+| 9 | **Settings, people, history, help** | Settings hub and General, Play shortcuts, Quips (+ editors, secret editor), Pod People (Player Manager, player editor with stats, Pod Manager, pod editor), Game History list and detail, Help pages, version footer | Change every setting and see it take effect at the table |
+| 10 | **Scryfall** | `services/scryfall.ts`, commander picker (search, favorites, partner, background, skip), Add Commander sheet, seat Commander menu, favorites in the profile editor | Service tests (errors, User-Agent, 404 = empty); search on device |
+| 11 | **Firebase** | Analytics wrapper with every event and user property; feedback form and service with 15 s timeout; App Check (App Attest / Play Integrity, debug tokens); Android Firebase app registration; privacy manifest | Port of the feedback length tests; events show in Firebase DebugView; a report arrives by email from both platforms |
+| 12 | **Store readiness** | App icons (release and dev), splash, store screenshots, Android Data safety, EAS Submit to TestFlight and Play internal testing, README and CHANGELOG | Installed from TestFlight and Play internal testing |
+
+## Rules for every PR
+
+- One clear goal; the PR description says in plain words what you can try.
+- Matches the Swift app unless the blueprint says otherwise.
+- New UI uses only tokens (lint enforced) and has screen-reader labels.
+- Rules changes come with tests.
+- I ask before merging, as agreed.
+
+## After launch (not in this plan)
+
+Ideas the Swift roadmap already lists, kept out of scope here: Moxfield / Archidekt deck links doing something, Live Activities / widgets, commander art on seats, an iPhone data import (decision 1).
