@@ -19,7 +19,7 @@
 | Analytics in dev | Collection turned off in DEBUG, events still logged | `setAnalyticsCollectionEnabled(!__DEV__)`; `console.log` every event in dev |
 | Init order | App Check factory, then `FirebaseApp.configure()` | `initializeAppCheck` at startup before any Firestore call |
 
-One-time console tasks (for you or me with your access, listed in the PR that does it): add the Android app with package `com.aethergate.app`, download `google-services.json`, add the app's SHA-256 signing certificate (from EAS credentials), turn on Play Integrity in App Check, link the Play Console project.
+One-time console tasks (for you or me with your access, listed in the PR that does it): register the dev apps `com.aethergate.AetherGate.dev` (iOS) and `com.aethergate.app.dev` (Android) in the same project and use their config files in development and preview builds; add the Android app with package `com.aethergate.app`, download `google-services.json`, add the app's SHA-256 signing certificate (from EAS credentials), turn on Play Integrity in App Check, link the Play Console project.
 
 ### Feedback (Firestore `feedback` collection)
 

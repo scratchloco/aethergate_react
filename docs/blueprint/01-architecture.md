@@ -33,7 +33,7 @@ The Swift app is one big piece: rules, screens and storage are mixed into the sa
 | Icons | **expo-symbols** (SF Symbols) on iOS, **Material Symbols** on Android, behind one `<Icon name>` component | See decision 4 in the README |
 | Images (commander art, dice, logo) | **expo-image** | Caching and fast decode |
 | Tests | **Jest** + **@testing-library/react-native**; **Maestro** for a few on-device flows later | Rules tests run in CI on every PR |
-| Builds and releases | **EAS Build** and **EAS Submit** | TestFlight and Google Play internal testing from the cloud |
+| Builds and releases | **EAS Build** and **EAS Submit** | Built in the cloud, no Xcode needed. Dev ids during development, real ids only at launch (see "App ids and builds" in the README) |
 | Lint and format | ESLint (expo config) + Prettier, plus a custom lint rule that blocks raw colors and numbers in UI files | Same "tokens only" guard as `check-design-token-drift.py` |
 
 ## Folder layout

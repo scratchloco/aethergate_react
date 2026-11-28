@@ -24,21 +24,39 @@ Nothing here is code yet. Once you approve it, the next step is to set up the em
 | [07-hard-parts.md](07-hard-parts.md) | The parts that are tricky in React Native, and the plan for each |
 | [08-port-plan.md](08-port-plan.md) | The pull request order, what each one delivers, and how we check it |
 
-## Decisions for you
+## Decisions (all approved)
 
-These change what the app does or how it ships, so they are yours. Each has a recommendation; the plan assumes the recommendation unless you say otherwise.
+You approved all five recommendations on 28 November 2026. The plan below assumes them.
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | 1 | Should players and match history on current TestFlight phones carry over to the new app? | **No.** It is a beta. A carry-over tool for iPhone data is possible but costly (see 07-hard-parts.md, item 9). |
-| 2 | Same App Store app (bundle id `com.aethergate.AetherGate`) so testers get the new version as an update? | **Yes.** Android gets its own id, `com.aethergate.app`. |
+| 2 | Same App Store app (bundle id `com.aethergate.AetherGate`) so testers get the new version as an update? | **Yes, but only at launch.** Until then the React app uses its own development ids, so it installs next to the current app and never touches it. See "App ids and builds" below. |
 | 3 | Save the game in progress so it survives the app being closed? Today it is lost. Android closes background apps much more often than iPhone. | **Yes.** Small addition, big help on Android. |
 | 4 | Icons and the round number font: Apple's own (SF Symbols, SF Rounded) only exist on iPhone. | **iPhone keeps SF Symbols and SF Rounded; Android uses Google's Material Symbols and a free rounded font.** One icon list maps both. |
-| 5 | Fix two small quirks found while reading the code? (a) Timer length shows "1m" when the real default is 90 seconds. (b) "Resume Game" actually starts a fresh game with your last pod. | **Yes:** add a 90 s option, and rename the card to "Play last pod" (or make it truly resume, if you say yes to #3). |
+| 5 | Fix two small quirks found while reading the code? (a) Timer length shows "1m" when the real default is 90 seconds. (b) "Resume Game" actually starts a fresh game with your last pod. | **Yes:** add a 90 s option, and make Resume Game truly resume the saved game (thanks to #3). Starting fresh with the last pod stays available as "Play last pod". |
+
+## App ids and builds
+
+The current Swift app on TestFlight keeps working, untouched, until you decide the React app is ready to replace it.
+
+| | Development and preview builds (PR 0 to PR 11) | Launch (PR 12, when you say go) |
+|---|---|---|
+| iOS bundle id | `com.aethergate.AetherGate.dev` | `com.aethergate.AetherGate` (the current app) |
+| Android package | `com.aethergate.app.dev` | `com.aethergate.app` |
+| Name on the home screen | "AetherGate Dev" with a dev icon | "AetherGate" |
+| Where it goes | Installed directly from EAS (internal distribution) | TestFlight and Google Play internal testing |
+
+- Because the ids differ, both apps sit side by side on your phone. Settings and saved games are separate, so testing the new app cannot change the old one.
+- **No React build is uploaded to TestFlight under the real id until launch.** Uploading one there would replace the Swift app for your testers.
+- `app.config.ts` picks the id from the EAS build profile (`APP_VARIANT`), so switching at launch is a one-line profile change, not a code change.
+- Firebase gets the dev ids registered as extra apps in the same project, so analytics and feedback from test builds are easy to tell apart.
+
+**Builds happen in the cloud with EAS Build, not Xcode.** You do not need Xcode or a recent Mac. EAS builds the iOS and Android apps on Expo's servers, signs them with your Apple and Google accounts (it manages the certificates), and EAS Submit uploads to TestFlight and Google Play at launch. You install test builds by opening a link or QR code on your phone.
 
 ## Ground rules for the rebuild
 
-1. **Same behavior first, improvements later.** Each PR ports what exists. Quirk fixes only where you approve them (decision 5).
+1. **Same behavior first, improvements later.** Each PR ports what exists. Quirk fixes only where you approved them (decision 5).
 2. **Rules are tested before screens use them.** All 38 existing Swift tests get a TypeScript twin.
 3. **Design tokens only.** No raw colors, opacities, corners, spacing or animation numbers in screens. Same rule as the Swift app.
 4. **Every PR is small enough to review** and runs on both an iPhone and an Android phone before it merges.

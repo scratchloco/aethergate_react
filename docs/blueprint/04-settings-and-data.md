@@ -25,7 +25,7 @@ Key names are kept from Swift so a future import (decision 1) stays simple.
 | `app.paceNudge.minutes` | int | 15 | Clamped 1 to 120 |
 | `app.hubWheel.longPressEnabled` | bool | true | Off turns all five shortcuts off. Back on with all five off turns all five on |
 | `app.hubWheel.showDice` / `showPaceMessage` / `showResetLife` / `showCountdown` / `showStartingPlayer` | bool | true | |
-| `app.hubWheel.countdownSeconds` | int | 90 | Clamped 10 to 600; UI offers 60, 180, 300, 600, 900 (see decision 5) |
+| `app.hubWheel.countdownSeconds` | int | 90 | Clamped 10 to 600; UI offers 60, 90, 180, 300, 600, 900 (decision 5 adds 90) |
 | `app.tableLayoutStyleByPlayerCount` | map count to style | all Classic | Unsupported style for a count falls back to Classic |
 | `app.quips.allowNSFW` | bool | false | |
 | `app.defeatQuips`, `app.paceNudge.quips`, `app.victory.quips`, `app.startingPlayer.loserQuips` | QuipLine[] | catalog | See quips |
@@ -34,7 +34,7 @@ Key names are kept from Swift so a future import (decision 1) stays simple.
 | `session.lastPodGroupID` | uuid string | none | |
 | `session.forceConfigureNewGame` (+ `…PlayerCount`) | bool/int | false | Legacy launch flag; Return Home clears it |
 | `session.quickGame.playerCount` / `startingLife` | int | 4 / 40 | Stored but no longer shown on the launch screen; keep for now |
-| (new) `game.inProgress` | JSON | none | Only if you say yes to decision 3 |
+| (new) `game.inProgress` | JSON | none | Decision 3 (approved) |
 
 Note: 0.1.0 still writes `session.quickGame.*` but the Quick Game card was removed from the launch screen. We keep the keys, no UI.
 
@@ -103,6 +103,6 @@ Behavior:
 - **Reset to defaults:** restore every shipped line (original text and tag, same id), keep custom lines. Launch-logo reset also turns every shipped line back on.
 - "Custom defeat quips" analytics property is true when there are custom lines or any shipped line was changed or removed.
 
-## In-progress game (new, if decision 3 is yes)
+## In-progress game (new, decision 3)
 
-Save the whole `GameState` (minus open drafts and UI-only fields) to MMKV after each change, debounced by 500 ms. On launch, if a saved game exists and has progress, the launch screen shows **Resume Game** that restores it exactly. Cleared when a game is recorded, reset, or you return home and pick a new game.
+Save the whole `GameState` (minus open drafts and UI-only fields) to MMKV after each change, debounced by 500 ms. On launch, if a saved game exists and has progress, the launch screen shows **Resume Game** that restores it exactly. The old behavior (fresh game with the last pod) becomes a **Play last pod** card (decision 5). Cleared when a game is recorded, reset, or you return home and pick a new game.

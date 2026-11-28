@@ -166,7 +166,7 @@ Once per install (Help can replay it), on the first eligible table: wait 550 ms,
 ## Launch screen
 
 - Logo (long-press 0.45 s cycles hidden secret lines one at a time, then hides), "AetherGate" title, welcome text.
-- Cards (outlined, icon column, chevron): **Resume Game** (only with a last pod; actually starts a fresh game with that pod, see decision 5), **New Game**, **Quickstart from Pod** (disabled with no pods), **Settings**.
+- Cards (outlined, icon column, chevron): **Resume Game** (Swift: only with a last pod, and it starts a fresh game with that pod. Rebuild, decision 5: shown when a saved game in progress exists and restores it; a **Play last pod** card keeps the old fresh-start behavior), **New Game**, **Quickstart from Pod** (disabled with no pods), **Settings**.
 - Error line if a pod has fewer than two assigned seats: "That pod needs at least two people with seats assigned."
 
 ## New Game Setup (sheet)
