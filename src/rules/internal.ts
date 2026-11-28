@@ -1,0 +1,184 @@
+/**
+ * Shared helpers that mutate an Immer draft of the game. Not part of the public API:
+ * screens and stores call the actions in game.ts and commanderDamage.ts instead.
+ */
+import { current, isDraft, type Draft } from 'immer';
+
+import { isEliminated, standingIndices } from './elimination';
+import type { GameState, RulesEnv, Snapshot } from './types';
+
+/** Plain copy of a value from the draft, frozen in time (later edits to the draft do not leak in). */
+export function plain<T>(value: T): T {
+  return isDraft(value) ? (current(value as Draft<T>) as T) : value;
+}
+
+export function inRange(s: GameState, i: number | undefined): i is number {
+  return i !== undefined && Number.isInteger(i) && i >= 0 && i < s.players.length;
+}
+
+export function captureSnapshot(s: GameState): Snapshot {
+  return {
+    players: plain(s.players),
+    commanderDamage: plain(s.commanderDamage),
+    deathQuips: plain(s.deathQuips),
+  };
+}
+
+export function markActivity(s: GameState, env: RulesEnv): void {
+  s.lastTableActivityAt = env.now();
+}
+
+export function hideReorderHandles(s: GameState): void {
+  s.reorderHandlesHidden = true;
+}
+
+/** Alive to dead picks a taunt; dead to alive removes it. */
+export function trackDeathQuipTransition(
+  s: GameState,
+  playerId: string,
+  oldLife: number,
+  newLife: number,
+  env: RulesEnv,
+): void {
+  if (oldLife > 0 && newLife <= 0) {
+    s.deathQuips[playerId] = env.randomDeathQuip();
+  } else if (oldLife <= 0 && newLife > 0) {
+    delete s.deathQuips[playerId];
+  }
+}
+
+/** Commander or poison knockouts can happen without life reaching 0. Keeps a taunt already set. */
+export function assignDeathQuipForElimination(s: GameState, playerId: string, env: RulesEnv): void {
+  if (s.deathQuips[playerId] !== undefined) return;
+  s.deathQuips[playerId] = env.randomDeathQuip();
+}
+
+export function hasCommanderTwentyOneAgainst(s: GameState, targetId: string): boolean {
+  for (const byTarget of Object.values(s.commanderDamage)) {
+    const slots = byTarget[targetId];
+    if (!slots) continue;
+    if (Object.values(slots).some((v) => (v ?? 0) >= 21)) return true;
+  }
+  return false;
+}
+
+export function setPendingDeath(s: GameState, index: number, snapshot: Snapshot): void {
+  const p = s.players[index];
+  p.deathConfirmationPending = true;
+  if (s.pendingDeathSnapshots[p.id] === undefined) {
+    s.pendingDeathSnapshots[p.id] = snapshot;
+  }
+}
+
+/**
+ * Life crossed from above 0 to 0 or below through something other than a life tap
+ * (commander damage). Auto-death keeps a revive point; otherwise asks "Did you Die?".
+ */
+export function handleLifeLethalTransition(
+  s: GameState,
+  index: number,
+  oldLife: number,
+  snapshot: Snapshot,
+  env: RulesEnv,
+): void {
+  if (!inRange(s, index)) return;
+  if (!(oldLife > 0 && s.players[index].currentLife <= 0)) return;
+  if (env.autoDeath) {
+    s.reviveSnapshots[s.players[index].id] = snapshot;
+  } else {
+    setPendingDeath(s, index, snapshot);
+  }
+}
+
+/** A pending death that no longer meets any kill condition is cancelled. */
+export function refreshDeathConfirmationValidity(s: GameState, index: number): void {
+  if (!inRange(s, index)) return;
+  const p = s.players[index];
+  if (!p.deathConfirmationPending) return;
+  const wouldDie =
+    p.currentLife <= 0 || p.toxicPoison >= 10 || hasCommanderTwentyOneAgainst(s, p.id);
+  if (!wouldDie) {
+    p.deathConfirmationPending = false;
+    delete s.pendingDeathSnapshots[p.id];
+    delete s.deathQuips[p.id];
+  }
+}
+
+export function clearCommanderModeState(s: GameState): void {
+  s.commanderDamageMode = undefined;
+  s.draftBySourceIndex = {};
+  s.draftByTargetIndex = {};
+}
+
+export function clearToxicModeState(s: GameState): void {
+  s.toxicModeSeatIndex = undefined;
+  s.toxicDraft = 0;
+}
+
+export function dismissSeatOptions(s: GameState): void {
+  s.expandedSeatOptionsIndex = undefined;
+}
+
+/** New session id and clock; clears victory, knockout order, counters and swap flash. */
+export function mintNewMatchSession(s: GameState, keepPod: boolean, env: RulesEnv): void {
+  s.sessionId = env.newId();
+  s.matchStartedAt = env.now();
+  markActivity(s, env);
+  s.victory = undefined;
+  s.eliminationOrder = [];
+  s.matchReviveCount = 0;
+  s.matchResignCount = 0;
+  s.seatSwapFlashGeneration += 1;
+  s.seatSwapFlashIndices = [];
+  if (!keepPod) s.activePodGroupId = undefined;
+}
+
+export function pruneCommanderDamage(s: GameState, validIds: Set<string>): void {
+  const next: GameState['commanderDamage'] = {};
+  for (const [fromId, inner] of Object.entries(plain(s.commanderDamage))) {
+    if (!validIds.has(fromId)) continue;
+    const innerNext: Record<string, (typeof inner)[string]> = {};
+    for (const [toId, slots] of Object.entries(inner)) {
+      if (validIds.has(toId)) innerNext[toId] = slots;
+    }
+    if (Object.keys(innerNext).length > 0) next[fromId] = innerNext;
+  }
+  s.commanderDamage = next;
+}
+
+export function filterKeys<V>(
+  record: Record<string, V>,
+  keep: (key: string) => boolean,
+): Record<string, V> {
+  const out: Record<string, V> = {};
+  for (const [k, v] of Object.entries(record)) if (keep(k)) out[k] = v;
+  return out;
+}
+
+/** Drops ids no longer knocked out; appends newly knocked-out ids in seat order. */
+export function syncEliminationOrder(s: GameState): void {
+  const byId = new Map(s.players.map((p) => [p.id, p]));
+  s.eliminationOrder = s.eliminationOrder.filter((id) => {
+    const p = byId.get(id);
+    return p !== undefined && isEliminated(p);
+  });
+  for (const p of s.players) {
+    if (isEliminated(p) && !s.eliminationOrder.includes(p.id)) s.eliminationOrder.push(p.id);
+  }
+}
+
+/** Runs after every change that might end the match. */
+export function notePossibleMatchEnd(s: GameState): void {
+  syncEliminationOrder(s);
+  s.matchLifecycleTick += 1;
+  const standing = standingIndices(s);
+  if (standing.length === 1) {
+    const i = standing[0];
+    const p = s.players[i];
+    if (s.victory === undefined || s.victory.playerId !== p.id) {
+      s.victory = { seatIndex: i, playerName: p.name, playerId: p.id };
+    }
+  } else {
+    s.victory = undefined;
+  }
+}
