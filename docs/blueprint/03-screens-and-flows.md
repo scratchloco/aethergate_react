@@ -38,7 +38,7 @@ Launch screen
 
 ### A seat, normal state
 
-- Big life number (rounded bold, about 70 pt, shrinks to fit), name under it (about 29 pt), "Poison N" line when poison > 0.
+- Big life number (rounded bold, about 70 pt, shrinks to fit), name under it (about 29 pt), a poison line (toxic icon and the count, step 13) when poison > 0. The Toxic and commander damage editors show no - and + marks (step 13).
 - Faint "-" and "+" at the left and right edges (40% strength).
 - **Tap left half -1, right half +1.** Light haptic and click on each change.
 - **Hold a half:** after 0.45 s it starts repeating (speed count by default, or fixed jumps; see rules).

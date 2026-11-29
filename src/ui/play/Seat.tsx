@@ -63,6 +63,7 @@ import {
   alpha,
   color,
   motion,
+  numbers,
   opacity,
   radius,
   roundedFamily,
@@ -107,6 +108,8 @@ const SEAT_CONTENT_PAD = 12;
 
 /** Swift: the handle's touch area is 96 wide. */
 const HANDLE_HIT_WIDTH = 96;
+/** The poison icon is drawn a little taller than the count beside it. */
+const POISON_ICON_SCALE = 1.1;
 /** The first-time hint lifts the options grid this far (Swift: half way). */
 const HINT_PEEK = 0.5;
 
@@ -406,8 +409,9 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const lifeHalves = !isFocus && !isEditor && !isToxic && !view.lostForGood;
   const halvesEnabled = !view.optionsOpen && (isEditor || isToxic || lifeHalves);
   const showGlyphs = halvesEnabled && (isEditor || isToxic || !distractionFree);
-  // The - and + marks. Commander damage screens leave them out (step 13); the tap chip stays.
-  const showSigns = showGlyphs && !isEditor;
+  // The - and + marks: life only. Commander damage and Toxic leave them out (step 13); the tap
+  // chip stays.
+  const showSigns = showGlyphs && !isEditor && !isToxic;
   const showName = !distractionFree;
   const showHandle =
     view.playerCount >= 2 &&
@@ -509,7 +513,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       </View>
     );
 
-  /** Height the "Poison N" line takes, so the life stack does not grow toward the hub. */
+  /** Height the poison line (icon and count) takes, so the life stack does not grow toward the hub. */
   function poisonRoom(nameSize: number): number {
     return player!.toxicPoison > 0 && showName ? nameSize * 0.5 * 1.3 + sizes.spacing : 0;
   }
@@ -678,15 +682,20 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     );
   }
 
+  /** Poison under the life: the toxic icon and the count (step 13: no "Poison" word). */
   function poisonLine(nameSize: number) {
+    const fontSize = nameSize * 0.5;
     return (
-      <Text
-        allowFontScaling={false}
-        numberOfLines={1}
-        style={[styles.poison, { color: secondary, fontSize: nameSize * 0.5 }]}
-      >
-        Poison {player!.toxicPoison}
-      </Text>
+      <View style={styles.poisonRow}>
+        <Icon name="toxic" size={fontSize * POISON_ICON_SCALE} color={secondary} />
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={[styles.poison, numbers, { color: secondary, fontSize }]}
+        >
+          {player!.toxicPoison}
+        </Text>
+      </View>
     );
   }
   function nameLine(nameSize: number) {
@@ -1093,6 +1102,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   wrapped: { fontFamily: roundedFamily, textAlign: 'center' },
   poison: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
+  poisonRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   name: { fontFamily: roundedFamily, fontWeight: '500', textAlign: 'center' },
   slotLabel: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
   outlineButton: {
