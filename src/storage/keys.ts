@@ -1,7 +1,7 @@
 /**
  * Saved setting names. Kept identical to the Swift app's UserDefaults keys
  * (docs/blueprint/04-settings-and-data.md) so a later import stays simple.
- * Quip lists and table layouts get their keys with their own step.
+ * Quip lists get their keys with their own step.
  */
 export const KEYS = {
   distractionFree: 'app.distractionFree',
@@ -21,6 +21,7 @@ export const KEYS = {
   hubWheelCountdownSeconds: 'app.hubWheel.countdownSeconds',
   allowNSFWQuips: 'app.quips.allowNSFW',
   seatSwipeHintHasShown: 'app.seatSwipeHint.hasShown',
+  tableLayoutStyleByPlayerCount: 'app.tableLayoutStyleByPlayerCount',
 
   lastPodGroupId: 'session.lastPodGroupID',
   forceConfigureNewGame: 'session.forceConfigureNewGame',

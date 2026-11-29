@@ -1,6 +1,13 @@
 import { KEYS } from '../../storage/keys';
 import { createMemoryKv } from '../../storage/kv';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, updateSettings } from '../settings';
+import {
+  DEFAULT_SETTINGS,
+  layoutStyleFor,
+  layoutStylePatch,
+  loadSettings,
+  saveSettings,
+  updateSettings,
+} from '../settings';
 
 describe('settings', () => {
   it('uses the Swift defaults when nothing is saved', () => {
@@ -67,5 +74,33 @@ describe('settings', () => {
     const s = updateSettings(DEFAULT_SETTINGS, { hubWheelShowDice: false });
     expect(s.hubWheelShowDice).toBe(false);
     expect(s.hubWheelShowCountdown).toBe(true);
+  });
+
+  it('remembers a table layout per player count and reads it back', () => {
+    const kv = createMemoryKv();
+    const next = updateSettings(
+      DEFAULT_SETTINGS,
+      layoutStylePatch(DEFAULT_SETTINGS, 4, 'splitBands'),
+    );
+    saveSettings(kv, next, DEFAULT_SETTINGS);
+    expect(kv.dump()).toEqual({ [KEYS.tableLayoutStyleByPlayerCount]: '{"4":"splitBands"}' });
+    const loaded = loadSettings(kv);
+    expect(layoutStyleFor(loaded, 4)).toBe('splitBands');
+    expect(layoutStyleFor(loaded, 5)).toBe('classic');
+  });
+
+  it('a layout the player count does not offer becomes Classic', () => {
+    const patch = layoutStylePatch(DEFAULT_SETTINGS, 3, 'splitBands');
+    expect(patch.tableLayoutStyles).toEqual({ '3': 'classic' });
+    const kv = createMemoryKv({
+      [KEYS.tableLayoutStyleByPlayerCount]:
+        '{"5":"splitBands","6":"onePlusMany","x":"classic","4":7}',
+    });
+    const s = loadSettings(kv);
+    expect(s.tableLayoutStyles).toEqual({ '5': 'classic', '6': 'onePlusMany' });
+    expect(
+      loadSettings(createMemoryKv({ [KEYS.tableLayoutStyleByPlayerCount]: '[1,2]' }))
+        .tableLayoutStyles,
+    ).toEqual({});
   });
 });

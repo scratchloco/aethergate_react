@@ -1,7 +1,8 @@
 /**
  * App settings: names, defaults, checks and saving. Ported from `AppSettings.swift`.
- * Quip lists and table layouts are added with their own step.
+ * Quip lists are added with their own step.
  */
+import { resolveLayoutStyle, type TableLayoutStyle } from '../rules/layout';
 import { KEYS } from '../storage/keys';
 import { readJson, writeJson, type KeyValueStore } from '../storage/kv';
 
@@ -30,6 +31,8 @@ export type Settings = {
   hubWheelCountdownSeconds: number;
   allowNSFWQuips: boolean;
   seatSwipeHintHasShown: boolean;
+  /** Table layout chosen per player count ("4" -> "splitBands"). Missing counts use Classic. */
+  tableLayoutStyles: Partial<Record<string, TableLayoutStyle>>;
 };
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
@@ -50,6 +53,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   hubWheelCountdownSeconds: 90,
   allowNSFWQuips: false,
   seatSwipeHintHasShown: false,
+  tableLayoutStyles: {},
 };
 
 const WHEEL_SHORTCUTS = [
@@ -117,7 +121,10 @@ function readInt(kv: KeyValueStore, key: string, fallback: number): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback;
 }
 
-const FIELD_KEYS: { [K in keyof Settings]: string } = {
+/** Settings saved as one plain true/false or number each. */
+type ScalarField = Exclude<keyof Settings, 'tableLayoutStyles'>;
+
+const FIELD_KEYS: { [K in ScalarField]: string } = {
   distractionFree: KEYS.distractionFree,
   autoDeath: KEYS.autoDeath,
   longPressSpeedCount: KEYS.longPressSpeedCount,
@@ -140,20 +147,61 @@ const FIELD_KEYS: { [K in keyof Settings]: string } = {
 /** Reads every setting, using the default for anything missing or damaged. */
 export function loadSettings(kv: KeyValueStore): Settings {
   const out = { ...DEFAULT_SETTINGS } as Settings;
-  for (const field of Object.keys(FIELD_KEYS) as (keyof Settings)[]) {
+  for (const field of Object.keys(FIELD_KEYS) as ScalarField[]) {
     const fallback = DEFAULT_SETTINGS[field];
-    (out as Record<keyof Settings, boolean | number>)[field] =
+    (out as Record<ScalarField, boolean | number>)[field] =
       typeof fallback === 'boolean'
         ? readBool(kv, FIELD_KEYS[field], fallback)
         : readInt(kv, FIELD_KEYS[field], fallback);
   }
+  out.tableLayoutStyles = readLayoutStyles(kv);
   return normalizeSettings(out);
 }
 
 /** Saves the settings that differ from `previous` (all of them when there is none). */
 export function saveSettings(kv: KeyValueStore, next: Settings, previous?: Settings): void {
-  for (const field of Object.keys(FIELD_KEYS) as (keyof Settings)[]) {
+  for (const field of Object.keys(FIELD_KEYS) as ScalarField[]) {
     if (previous && previous[field] === next[field]) continue;
     writeJson(kv, FIELD_KEYS[field], next[field]);
   }
+  if (!previous || previous.tableLayoutStyles !== next.tableLayoutStyles) {
+    writeJson(kv, KEYS.tableLayoutStyleByPlayerCount, next.tableLayoutStyles);
+  }
+}
+
+// ---- Table layouts ----
+
+/**
+ * Saved as a JSON object keyed by player count, e.g. {"4":"splitBands"}. (The Swift app
+ * encoded its [Int: String] dictionary differently; we are not importing iPhone data, decision 1.)
+ */
+function readLayoutStyles(kv: KeyValueStore): Settings['tableLayoutStyles'] {
+  const raw = readJson(kv, KEYS.tableLayoutStyleByPlayerCount);
+  const out: Settings['tableLayoutStyles'] = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [count, style] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Number(count);
+    if (!Number.isInteger(n) || typeof style !== 'string') continue;
+    out[String(n)] = resolveLayoutStyle(n, style);
+  }
+  return out;
+}
+
+/** The layout style for a player count (Classic unless another offered style was picked). */
+export function layoutStyleFor(s: Settings, playerCount: number): TableLayoutStyle {
+  return resolveLayoutStyle(playerCount, s.tableLayoutStyles[String(playerCount)]);
+}
+
+/** Patch that picks a layout for one player count. A style that count does not offer saves Classic. */
+export function layoutStylePatch(
+  s: Settings,
+  playerCount: number,
+  style: TableLayoutStyle,
+): Partial<Settings> {
+  return {
+    tableLayoutStyles: {
+      ...s.tableLayoutStyles,
+      [String(playerCount)]: resolveLayoutStyle(playerCount, style),
+    },
+  };
 }
