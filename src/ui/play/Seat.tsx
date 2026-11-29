@@ -51,7 +51,15 @@ import {
   type CommanderSlot,
   type HoldRepeatMode,
 } from '../../rules';
-import { applyGame, useGame, useSettings } from '../../state';
+import {
+  applyGame,
+  rouletteSeatView,
+  setTableUi,
+  useGame,
+  useSettings,
+  useTableUi,
+} from '../../state';
+import { Icon } from '../components';
 import { damageTick, longPressFeedback, tapFeedback } from '../feedback';
 import {
   alpha,
@@ -97,8 +105,15 @@ const DEATH_LINE = 30;
 /** Matches SEAT_TEXT_BASE.padding. */
 const SEAT_CONTENT_PAD = 12;
 
-/** Features whose screens arrive in later steps. */
-export type ComingSoon = 'profile' | 'color' | 'commander';
+/** Go-first roulette: a go-last seat's outline and side marks dim to this (Swift). */
+const ROULETTE_LOSER_CHROME = 0.25;
+/** The roulette highlight darkens the seat by this much (Swift: black at 65%). */
+const ROULETTE_PULSE_DIM = 0.65;
+/** Go-last quips are a size up from the death quip (Swift: 1.25x). */
+const ROULETTE_QUIP_SCALE = 1.25;
+/** Winner crown: a little smaller than the life number, pulsing to 1.18x every 0.6 s. */
+const ROULETTE_CROWN_SCALE = 0.85;
+const ROULETTE_CROWN_PULSE_MS = 600;
 
 type Props = {
   index: number;
@@ -109,21 +124,13 @@ type Props = {
   cornerRadius: number;
   /** System text size multiplier (already capped). */
   fontScale: number;
-  onComingSoon: (feature: ComingSoon) => void;
   /** How far the hub button reaches into this seat from its edge toward the table middle (0 if it does not). */
   hubClearance: number;
 };
 
-function SeatView({
-  index,
-  isTopRow,
-  rotation,
-  cornerRadius,
-  fontScale,
-  onComingSoon,
-  hubClearance,
-}: Props) {
+function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClearance }: Props) {
   const view = useGame(useShallow((g) => seatView(g, index)));
+  const roulette = useTableUi(useShallow((ui) => rouletteSeatView(ui.roulette, index)));
   const { player, role } = view;
   const distractionFree = useSettings((s) => s.distractionFree);
   const speedCount = useSettings((s) => s.longPressSpeedCount);
@@ -334,10 +341,10 @@ function SeatView({
           applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env)));
           return;
         default:
-          onComingSoon(option);
+          setTableUi({ comingSoon: option });
       }
     },
-    [index, onComingSoon],
+    [index],
   );
 
   const playerId = player?.id;
@@ -705,6 +712,55 @@ function SeatView({
     );
   };
 
+  const rouletteLoser = roulette.quip !== undefined;
+  const rouletteQuipView = (quip: string) => {
+    const quipFont = fitFontSize(quip, {
+      base: deathLine * ROULETTE_QUIP_SCALE,
+      min: 8,
+      width: innerW,
+      height: innerH,
+      glyph: GLYPH_WIDTH.heavy,
+      wordGap: QUIP_WORD_GAP,
+    });
+    return (
+      <View style={[styles.center, { padding: pad }]} pointerEvents="none">
+        <DeathQuip
+          key={`${quip}|${roulette.quipShownAtOnce}`}
+          quip={quip}
+          fontSize={quipFont}
+          color={textColor}
+          animate={!roulette.quipShownAtOnce && !reduceMotion}
+        />
+      </View>
+    );
+  };
+  const rouletteWinnerView = () => {
+    const crown = sizes.life * ROULETTE_CROWN_SCALE;
+    return (
+      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
+        <Animated.View
+          style={
+            reduceMotion
+              ? undefined
+              : {
+                  animationName: {
+                    from: { transform: [{ scale: 1 }] },
+                    to: { transform: [{ scale: 1.18 }] },
+                  },
+                  animationDuration: `${ROULETTE_CROWN_PULSE_MS}ms`,
+                  animationIterationCount: 'infinite',
+                  animationDirection: 'alternate',
+                  animationTimingFunction: 'ease-in-out',
+                }
+          }
+        >
+          <Icon name="crown" size={crown} color={textColor} />
+        </Animated.View>
+        {nameLine(sizes.name)}
+      </View>
+    );
+  };
+
   let content: ReactNode;
   switch (role) {
     case 'incomingFocus':
@@ -739,6 +795,8 @@ function SeatView({
     default:
       content = lifeView();
   }
+  if (roulette.quip !== undefined) content = rouletteQuipView(roulette.quip);
+  else if (roulette.winner) content = rouletteWinnerView();
 
   // ---- Screen reader ----
 
@@ -866,7 +924,7 @@ function SeatView({
             styles.chrome,
             {
               borderRadius: cornerRadius,
-              borderColor: strokeColor,
+              borderColor: rouletteLoser ? alpha(strokeColor, ROULETTE_LOSER_CHROME) : strokeColor,
               opacity: knockedOut && faded ? ELIMINATED_SEAT_OPACITY : 1,
               transitionProperty: 'opacity',
               transitionDuration: motion.fadeSlow.duration,
@@ -883,7 +941,10 @@ function SeatView({
                 : null}
           </View>
           {showGlyphs ? (
-            <View style={styles.halves} pointerEvents="none">
+            <View
+              style={[styles.halves, rouletteLoser && { opacity: ROULETTE_LOSER_CHROME }]}
+              pointerEvents="none"
+            >
               {bands ? [glyphRow('a'), glyphRow('b')] : glyphRow('a')}
             </View>
           ) : null}
@@ -909,6 +970,21 @@ function SeatView({
               onSelect={onOption}
             />
           </Animated.View>
+          {/* Go-first roulette highlight: fades in and out as it runs around the table. */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.fillAbs,
+              styles.roulettePulse,
+              {
+                borderRadius: cornerRadius,
+                opacity: roulette.pulsing ? 1 : 0,
+                transitionProperty: 'opacity',
+                transitionDuration: motion.fade.duration,
+                transitionTimingFunction: 'ease-in-out',
+              },
+            ]}
+          />
         </Animated.View>
       </GestureDetector>
     </View>
@@ -960,4 +1036,10 @@ const styles = StyleSheet.create({
   glyph: { fontFamily: roundedFamily, fontWeight: '800' },
   halves: { ...StyleSheet.absoluteFill },
   halfRow: { flex: 1, flexDirection: 'row' },
+  roulettePulse: {
+    backgroundColor: alpha(color.field, ROULETTE_PULSE_DIM),
+    borderWidth: stroke.highlight,
+    borderColor: color.line.strong,
+    borderCurve: 'continuous',
+  },
 });

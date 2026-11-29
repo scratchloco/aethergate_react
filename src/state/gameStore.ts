@@ -11,7 +11,11 @@ import {
   createGame,
   DEFEAT_QUIPS,
   FALLBACK_DEATH_QUIP,
+  FALLBACK_GO_LAST_QUIP,
+  FALLBACK_PACE_QUIP,
   FALLBACK_VICTORY_QUIP,
+  GO_LAST_QUIPS,
+  PACE_QUIPS,
   flushPendingDeathsForAutoDeathOn,
   hasMatchProgress,
   isResumable,
@@ -66,6 +70,18 @@ export function rulesEnv(): RulesEnv {
 export function randomVictoryQuip(): string {
   const { allowNSFWQuips } = settingsStore.getState().settings;
   return pickQuip(VICTORY_QUIPS, allowNSFWQuips, FALLBACK_VICTORY_QUIP);
+}
+
+/** A line for the pace nudge. */
+export function randomPaceQuip(): string {
+  const { allowNSFWQuips } = settingsStore.getState().settings;
+  return pickQuip(PACE_QUIPS, allowNSFWQuips, FALLBACK_PACE_QUIP);
+}
+
+/** A line for a seat that has to go last in the go-first roulette. */
+export function randomGoLastQuip(): string {
+  const { allowNSFWQuips } = settingsStore.getState().settings;
+  return pickQuip(GO_LAST_QUIPS, allowNSFWQuips, FALLBACK_GO_LAST_QUIP);
 }
 
 // ---- Saving the table in progress ----
@@ -195,9 +211,13 @@ export function resumeSavedGame(): boolean {
   return true;
 }
 
-/** Return Home: leaves the table. It stays saved, so the launch screen can offer Resume Game. */
-export function leaveTable(): void {
-  flushSavedGame();
+/**
+ * Return Home: leaves the table. It stays saved, so the launch screen can offer Resume Game.
+ * `discard` drops it instead (the game was just ended with "Who won?").
+ */
+export function leaveTable(options: { discard?: boolean } = {}): void {
+  if (options.discard) clearSavedGame();
+  else flushSavedGame();
   setForceConfigureNewGame(services().kv, false);
   gameStore.setState({ game: undefined });
 }

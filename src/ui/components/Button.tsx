@@ -1,13 +1,19 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
+import { Icon, type IconName } from './Icon';
 
 type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   accessibilityHint?: string;
+  accessibilityLabel?: string;
+  /** Icon before the label, tinted like it. */
+  icon?: IconName;
+  /** As wide as the label instead of the full width. */
+  compact?: boolean;
 };
 
 /** The main next step on a screen. Solid orange, black label. At most one per screen. */
@@ -25,13 +31,17 @@ function BaseButton({
   onPress,
   disabled,
   accessibilityHint,
+  accessibilityLabel,
+  icon,
+  compact,
   variant,
 }: Props & { variant: 'primary' | 'secondary' }) {
   const isPrimary = variant === 'primary';
+  const tint = isPrimary ? color.field : color.text.primary;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -41,17 +51,21 @@ function BaseButton({
       }}
       style={({ pressed }) => [
         styles.base,
+        compact && styles.compact,
         isPrimary ? styles.primary : styles.secondary,
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      <Text
-        maxFontSizeMultiplier={maxFontScale}
-        style={[type.button, isPrimary ? styles.primaryLabel : styles.secondaryLabel]}
-      >
-        {label}
-      </Text>
+      <View style={styles.content}>
+        {icon ? <Icon name={icon} size={type.button.fontSize * 1.2} color={tint} /> : null}
+        <Text
+          maxFontSizeMultiplier={maxFontScale}
+          style={[type.button, styles.label, { color: tint }]}
+        >
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -71,6 +85,7 @@ const styles = StyleSheet.create({
   secondary: { borderWidth: stroke.hairline, borderColor: color.line.standard },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
-  primaryLabel: { color: color.field },
-  secondaryLabel: { color: color.text.primary },
+  compact: { alignSelf: 'auto' },
+  content: { flexDirection: 'row', alignItems: 'center', gap: space.s, flexShrink: 1 },
+  label: { flexShrink: 1, textAlign: 'center' },
 });

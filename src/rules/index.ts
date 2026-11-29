@@ -12,3 +12,5 @@ export * from './savedGame';
 export * from './recording';
 export * from './layout';
 export * from './quips';
+export * from './roulette';
+export * from './pace';

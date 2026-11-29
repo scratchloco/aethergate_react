@@ -76,3 +76,67 @@ export function pickQuip(
   }
   return pool[pool.length - 1].text;
 }
+
+/** Shown full screen when the table has been idle too long, or from the Pace shortcut. */
+export const PACE_QUIPS: readonly QuipLine[] = [
+  line('Somebody better make a move before I power down.'),
+  line('The table is getting cold — throw hands or pass the turn.'),
+  line("Clock's ticking. Shuffle less, smash more."),
+  line("If nobody takes damage soon, we're calling a judge named Boredom."),
+  line('This game has entered geological time. Do something.'),
+  line("I've seen glaciers advance faster than this table."),
+  line("Someone take a point of damage so we know you're alive."),
+  line("We're not playing Solitaire"),
+  line('Untap, upkeep, draw — then actually do something.'),
+  line('The stack is empty and so is my patience.'),
+  line("The board is full and nobody's swinging. Cowards."),
+  line('Less foreplay, more combat step.', true),
+  line('Stop blue-balling the pod and pass combat.', true),
+  line('Fuck the slow roll — swing your board.', true),
+  line("Shit's getting stale. Make a play.", true),
+  line("Damn, y'all — somebody attack somebody.", true),
+  line('What the fuck are we waiting for — permission to think?', true),
+  line("This table's slower than hell. Move.", true),
+  line('Quit stroking off your mana and spend it.', true),
+  line('The only thing taking beats is my will to live.', true),
+];
+
+export const FALLBACK_PACE_QUIP = 'Do something already.';
+
+/** Go-first roulette: shown on each seat that has to go after the others. */
+export const GO_LAST_QUIPS: readonly QuipLine[] = [
+  line('The wheel said fuck you, specifically.', true),
+  line('Go last. Skill issue.', true),
+  line('The dice bent you over. No lube.', true),
+  line('Turn order screwed you. Again.', true),
+  line('Not first. Shit luck, buddy.', true),
+  line("You go last. Foreplay's over.", true),
+  line('The dice said no. Deal with it.', true),
+  line('Everyone else goes first. Cry.', true),
+  line('Fuck going first. You wait.', true),
+  line("The pod came. You didn't.", true),
+  line('The dice hate your guts. Sit down.', true),
+  line("You're the encore nobody asked for.", true),
+  line('Turn order sends its regrets.'),
+  line('The table has spoken. You wait.'),
+  line("Go last. Maybe you'll learn something."),
+  line('Last pick. Shuffle harder next time.'),
+  line("You're not going first. Cope."),
+  line('First is for someone else. You wait.'),
+  line('Last means everyone else untaps first.'),
+  line("The pod picked an order. You're at the end."),
+  line("Go last. Watch how it's done."),
+  line('Turn order said no. So did we.'),
+  line('The dice rolled cold. You wait.'),
+  line('The wheel passed you by. Again.'),
+  line('The dice said no. Your turn waits.'),
+  line('Bad roll. You go last.'),
+  line("The dice weren't feeling you today."),
+  line('Go last. Tough break.'),
+  line('Not first. Rough luck, buddy.'),
+  line('You wanted first? Cute.'),
+  line('Last seat. Warm the bench.'),
+  line("You're the encore. Take a seat."),
+];
+
+export const FALLBACK_GO_LAST_QUIP = 'You go last.';
