@@ -24,8 +24,10 @@ import {
   resumeSavedGame,
   SAVE_DEBOUNCE_MS,
   startFromPod,
+  startFromSetup,
   startNewGame,
 } from '../gameStore';
+import { linkSeatToPlayer, podSeatCaption, savePodAndRemember, savedPods } from '../people';
 import { configureServices } from '../services';
 import { settingsStore } from '../settingsStore';
 
@@ -210,5 +212,68 @@ describe('settings that change the table', () => {
   it('every setting change is saved straight away', () => {
     settingsStore.getState().update({ shakeDiceSides: 20 });
     expect(kv.getString(KEYS.shakeDiceSides)).toBe('20');
+  });
+});
+
+describe('New Game Setup', () => {
+  it('starts guest seats with the chosen count and life', () => {
+    startFromSetup({ playerCount: 3, startingLife: 25, seatProfileIds: [] });
+    expect(game().players.map((p) => p.name)).toEqual(['Player 1', 'Player 2', 'Player 3']);
+    expect(game().players.every((p) => p.currentLife === 25 && p.startingLife === 25)).toBe(true);
+    expect(game().players.every((p) => p.linkedProfileId === undefined)).toBe(true);
+  });
+
+  it('puts saved players on their seats with their colors, others stay guests', () => {
+    const red = { r: 1, g: 0, b: 0 };
+    const ann = saveProfile(db, { displayName: 'Ann', seatStroke: red })!;
+    const bo = saveProfile(db, { displayName: 'Bo' })!;
+    startFromSetup({
+      playerCount: 4,
+      startingLife: 40,
+      seatProfileIds: [undefined, ann.id, undefined, bo.id],
+    });
+    const names = game().players.map((p) => p.name);
+    expect(names).toEqual(['Player 1', 'Ann', 'Player 3', 'Bo']);
+    expect(game().players[1].linkedProfileId).toBe(ann.id);
+    expect(game().players[1].seatStroke).toEqual(red);
+    expect(game().activePodGroupId).toBeUndefined();
+  });
+
+  it('leaves a seat as a guest when its player was deleted', () => {
+    startFromSetup({ playerCount: 2, startingLife: 40, seatProfileIds: ['gone', undefined] });
+    expect(game().players[0].name).toBe('Player 1');
+  });
+
+  it('replaces a saved game in progress', () => {
+    startNewGame({ playerCount: 4 });
+    applyGame((g, env) => adjustLife(g, 0, -5, env));
+    flushSavedGame();
+    startFromSetup({ playerCount: 2, startingLife: 20, seatProfileIds: [] });
+    expect(kv.getString(KEYS.gameInProgress)).toBeUndefined();
+  });
+});
+
+describe('pods and players from the launch flow', () => {
+  it('a saved pod becomes the last pod and counts only filled seats', () => {
+    const me = ensureCorePlayer(db);
+    const bo = saveProfile(db, { displayName: 'Bo' })!;
+    const pod = savePodAndRemember({ name: '  ', seatProfileIds: [me.id, undefined, bo.id] });
+    expect(pod.name).toBe('Tuesday pod');
+    expect(getLastPodId(kv)).toBe(pod.id);
+    expect(podSeatCaption(pod)).toBe('2 seats');
+    expect(savedPods()).toHaveLength(1);
+    expect(launchOptions().lastPod).toEqual({ id: pod.id, name: 'Tuesday pod' });
+  });
+
+  it('linking a seat to a saved player uses their name and colors', () => {
+    const blue = { r: 0, g: 0, b: 1 };
+    const cy = saveProfile(db, { displayName: 'Cy', seatStroke: blue })!;
+    startNewGame({ playerCount: 3 });
+    expect(linkSeatToPlayer(2, cy.id)).toBe(true);
+    expect(game().players[2].name).toBe('Cy');
+    expect(game().players[2].linkedProfileId).toBe(cy.id);
+    expect(game().players[2].seatStroke).toEqual(blue);
+    expect(linkSeatToPlayer(0, 'missing')).toBe(false);
+    expect(game().players[0].name).toBe('Player 1');
   });
 });

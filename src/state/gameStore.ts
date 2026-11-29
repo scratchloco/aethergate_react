@@ -7,6 +7,7 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
 import {
+  applySavedProfileToSeat,
   createEnv,
   createGame,
   DEFEAT_QUIPS,
@@ -180,6 +181,31 @@ export function startNewGame(options: { playerCount?: number; startingLife?: num
 
 /** Starts an already-built table (New Game Setup with players and commanders picked). */
 export function startPreparedGame(game: GameState): void {
+  begin(game);
+}
+
+/** What New Game Setup collected. A seat without a profile id plays as a guest. */
+export type GameSetup = {
+  playerCount: number;
+  startingLife: number;
+  seatProfileIds: (string | undefined)[];
+};
+
+/**
+ * New Game Setup's Start: guest seats, then each picked saved player's name and colors on
+ * their seat. A player deleted since they were picked stays a guest.
+ */
+export function startFromSetup(setup: GameSetup): void {
+  const { db } = services();
+  const env = rulesEnv();
+  let game = createGame(env, {
+    playerCount: setup.playerCount,
+    startingLife: setup.startingLife,
+  });
+  setup.seatProfileIds.slice(0, setup.playerCount).forEach((id, index) => {
+    const profile = id ? getProfile(db, id) : undefined;
+    if (profile) game = applySavedProfileToSeat(game, index, profile);
+  });
   begin(game);
 }
 

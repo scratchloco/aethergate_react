@@ -19,3 +19,14 @@ export function seatStrokeHex(p: Player): string {
 export function seatTextHex(p: Player): string {
   return rgbToHex(p.seatTextMatchesStroke ? p.seatStroke : p.seatText);
 }
+
+/** "#FF9E0A" -> {r: 1, g: 0.62, b: 0.04}. */
+export function hexToRgb(hex: string): RGB {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
+}
+
+/** Same color once both are rounded to 8-bit channels (Swift: isApproximatelyEqual). */
+export function sameColor(a: RGB, b: RGB): boolean {
+  return rgbToHex(a) === rgbToHex(b);
+}

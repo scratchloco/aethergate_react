@@ -97,5 +97,5 @@ export const motion = {
   press: { type: 'timing', duration: 120, easing: 'easeOut' },
 } as const;
 
-/** Fixed sizes: page content width (tablets), popup width, launch logo height. */
-export const layout = { contentMaxWidth: 420, popupMaxWidth: 380, logoHero: 160 } as const;
+/** Fixed sizes: page content width (tablets), popup width, launch logo height (Swift: 96). */
+export const layout = { contentMaxWidth: 420, popupMaxWidth: 380, logoHero: 96 } as const;
