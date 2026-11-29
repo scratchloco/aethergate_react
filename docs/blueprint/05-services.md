@@ -42,7 +42,7 @@ Same document as today:
 
 ### Privacy
 
-- iOS privacy manifest via `ios.privacyManifests` in app config: no tracking; product interaction for analytics and feedback text for app functionality, neither linked to identity; UserDefaults reason `CA92.1` (MMKV and Firebase both use it).
+- iOS privacy manifest via `ios.privacyManifests` in app config: no tracking; product interaction for analytics and feedback text for app functionality, neither linked to identity; UserDefaults reason `CA92.1` (Firebase uses it).
 - Android: fill the Play Console **Data safety** form with the same answers.
 - Privacy policy URL stays `https://github.com/scratchloco/aethergate-legal/blob/main/PRIVACY_POLICY.md`; add Android wording.
 

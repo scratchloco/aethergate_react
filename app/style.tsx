@@ -1,7 +1,10 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { services } from '../src/state';
+import { countMatches, getCoreProfile, listProfiles, readJson, writeJson } from '../src/storage';
 import { Badge, Card, SecondaryButton } from '../src/ui/components';
 import { color, layout, maxFontScale, numbers, radius, space, stroke, type } from '../src/ui/theme';
 
@@ -17,6 +20,49 @@ const lineLevels = [
   { label: 'Standard line', color: color.line.standard },
   { label: 'Subtle line', color: color.line.subtle },
 ];
+
+/** Only for this check screen: a number that should survive closing the app. */
+const STORAGE_CHECK_KEY = 'dev.storageCheck.count';
+
+function readCheckCount(): number {
+  const v = readJson(services().kv, STORAGE_CHECK_KEY);
+  return typeof v === 'number' ? v : 0;
+}
+
+/** Shows that things saved on the phone come back after the app is fully closed. */
+function StorageCheckCard() {
+  const [count, setCount] = useState(readCheckCount);
+  const { db } = services();
+  const players = listProfiles(db).length;
+  const me = getCoreProfile(db)?.displayName ?? 'missing';
+  const games = countMatches(db);
+
+  const bump = () => {
+    const next = count + 1;
+    writeJson(services().kv, STORAGE_CHECK_KEY, next);
+    setCount(next);
+  };
+
+  return (
+    <Card
+      filled
+      title="Saved on this phone"
+      subtitle="Tap the button a few times, close the app completely, then open it again. The number should still be there."
+    >
+      <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.primary]}>
+        Saved players: {players} (you are {me})
+      </Text>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.primary]}>
+        Finished games in history: {games}
+      </Text>
+      <SecondaryButton
+        label={`Saved taps: ${count}`}
+        accessibilityHint="Adds one to a number saved on this phone"
+        onPress={bump}
+      />
+    </Card>
+  );
+}
 
 /** A quick visual check of the design tokens on a real phone. */
 export default function StyleGuideScreen() {
@@ -61,6 +107,8 @@ export default function StyleGuideScreen() {
         <Card title="Badge">
           <Badge label="Beta" />
         </Card>
+
+        <StorageCheckCard />
 
         <SecondaryButton label="Back" onPress={() => router.back()} />
       </ScrollView>

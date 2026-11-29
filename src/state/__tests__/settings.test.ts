@@ -1,0 +1,71 @@
+import { KEYS } from '../../storage/keys';
+import { createMemoryKv } from '../../storage/kv';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, updateSettings } from '../settings';
+
+describe('settings', () => {
+  it('uses the Swift defaults when nothing is saved', () => {
+    const s = loadSettings(createMemoryKv());
+    expect(s).toEqual(DEFAULT_SETTINGS);
+    expect(s.autoDeath).toBe(true);
+    expect(s.longPressSpeedCount).toBe(true);
+    expect(s.hubWheelCountdownSeconds).toBe(90);
+  });
+
+  it('saves under the Swift key names and reads them back', () => {
+    const kv = createMemoryKv();
+    const next = updateSettings(DEFAULT_SETTINGS, { longPressStep: 15, distractionFree: true });
+    saveSettings(kv, next, DEFAULT_SETTINGS);
+    expect(kv.dump()).toEqual({ [KEYS.longPressStep]: '15', [KEYS.distractionFree]: 'true' });
+    expect(loadSettings(kv)).toEqual(next);
+  });
+
+  it('ignores damaged or wrong-type values', () => {
+    const kv = createMemoryKv({
+      [KEYS.autoDeath]: 'not json',
+      [KEYS.paceNudgeMinutes]: '"ten"',
+      [KEYS.shakeDiceEnabled]: '0',
+    });
+    const s = loadSettings(kv);
+    expect(s.autoDeath).toBe(true);
+    expect(s.paceNudgeMinutes).toBe(15);
+    expect(s.shakeDiceEnabled).toBe(true);
+  });
+
+  it('keeps numbers to their allowed values', () => {
+    const s = updateSettings(DEFAULT_SETTINGS, {
+      longPressStep: 7,
+      shakeDiceSides: 12,
+      paceNudgeMinutes: 500,
+      hubWheelCountdownSeconds: 3,
+    });
+    expect(s.longPressStep).toBe(5);
+    expect(s.shakeDiceSides).toBe(6);
+    expect(s.paceNudgeMinutes).toBe(120);
+    expect(s.hubWheelCountdownSeconds).toBe(10);
+    expect(updateSettings(DEFAULT_SETTINGS, { shakeDiceSides: 20 }).shakeDiceSides).toBe(20);
+    expect(updateSettings(DEFAULT_SETTINGS, { paceNudgeMinutes: 0 }).paceNudgeMinutes).toBe(1);
+    expect(
+      updateSettings(DEFAULT_SETTINGS, { hubWheelCountdownSeconds: 900 }).hubWheelCountdownSeconds,
+    ).toBe(600);
+  });
+
+  it('turning the shortcut wheel off turns every shortcut off', () => {
+    const off = updateSettings(DEFAULT_SETTINGS, { hubWheelLongPressEnabled: false });
+    expect(off.hubWheelShowDice).toBe(false);
+    expect(off.hubWheelShowStartingPlayer).toBe(false);
+    // Shortcuts cannot be turned on while the wheel is off.
+    expect(updateSettings(off, { hubWheelShowDice: true }).hubWheelShowDice).toBe(false);
+  });
+
+  it('turning the wheel back on with every shortcut off turns them all on', () => {
+    const off = updateSettings(DEFAULT_SETTINGS, { hubWheelLongPressEnabled: false });
+    const on = updateSettings(off, { hubWheelLongPressEnabled: true });
+    expect(on.hubWheelShowDice && on.hubWheelShowCountdown && on.hubWheelShowResetLife).toBe(true);
+  });
+
+  it('keeps the chosen shortcuts when the wheel stays on', () => {
+    const s = updateSettings(DEFAULT_SETTINGS, { hubWheelShowDice: false });
+    expect(s.hubWheelShowDice).toBe(false);
+    expect(s.hubWheelShowCountdown).toBe(true);
+  });
+});

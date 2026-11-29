@@ -53,6 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-image',
+    'expo-sqlite',
     [
       'expo-splash-screen',
       {

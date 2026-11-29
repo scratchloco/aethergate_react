@@ -1,6 +1,6 @@
 /**
  * Saving the game in progress so it survives the app being closed (blueprint decision 3),
- * and reading it back for "Resume Game". Storage itself (MMKV) comes in a later step;
+ * and reading it back for "Resume Game". Storage itself is in `state/gameStore.ts`;
  * this is the format and its checks.
  */
 import { standingIndices } from './elimination';

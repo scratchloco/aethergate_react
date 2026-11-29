@@ -21,7 +21,7 @@ The Swift app is one big piece: rules, screens and storage are mixed into the sa
 | Gestures | **react-native-gesture-handler** v2 | Native gesture recognizers; supports tap, long press, pan and running them together like SwiftUI does |
 | Animation | **react-native-reanimated** | Runs on the UI thread so swipes and reveals stay smooth |
 | Saved data (players, pods, games, stats) | **expo-sqlite** + **Drizzle ORM** | Real database with transactions, so recording a game and updating stats happen together or not at all |
-| Settings and small values | **react-native-mmkv** | Fast key/value store, the UserDefaults equivalent |
+| Settings and small values | **expo-sqlite kv-store** (was react-native-mmkv; changed in the storage step) | Synchronous key/value store, the UserDefaults equivalent. Unlike MMKV it runs in Expo Go, so every step stays testable on a phone without our own build, and it is the store Expo recommends |
 | Haptics | **expo-haptics** | Light, medium, heavy and success feedback on both platforms |
 | Tap click sound | **expo-audio** with a short bundled click, preloaded | iOS system sound 1104 is not reachable from Expo; see 07-hard-parts.md |
 | Keep screen awake during play | **expo-keep-awake** | Same as `isIdleTimerDisabled` |
@@ -62,7 +62,7 @@ src/
     roulette.ts              go-first roulette order and spin math
     __tests__/
   state/                     Zustand stores (gameStore, settingsStore, uiStore)
-  storage/                   sqlite schema (Drizzle), MMKV keys, repositories
+  storage/                   sqlite schema (Drizzle), key/value keys, repositories
   services/                  scryfall.ts, telemetry.ts, feedback.ts, firebase.ts
   ui/
     theme/                   tokens.ts (see 06-design-system.md)
@@ -79,7 +79,7 @@ assets/                      logo, dice faces, skull, click sound, fonts, app ic
 | `GameState.swift`, `Player.swift` | Table state, life, poison, commander damage, death, revive, resets | `src/rules/game.ts` (pure) + `state/gameStore.ts` |
 | `RecordedMatchModels.swift` | Saved games, seats, commander stats, recording and retracting | `rules/recording.ts` (math) + `storage/matches.ts` (sqlite) |
 | `PlayerProfileModels.swift` | Players, pods, pod seats, session prefs, "Me" bootstrap, seat-from-profile | `storage/profiles.ts`, `storage/pods.ts`, `storage/sessionPrefs.ts` |
-| `AppSettings.swift`, `QuipLine.swift`, `QuipCatalog+GameState.swift` | All settings, quip pools and catalogs | `state/settingsStore.ts` (MMKV) + `rules/quips.ts` + `content/quips.ts` |
+| `AppSettings.swift`, `QuipLine.swift`, `QuipCatalog+GameState.swift` | All settings, quip pools and catalogs | `state/settingsStore.ts` (kv-store) + `rules/quips.ts` + `content/quips.ts` |
 | `PlayTableLayout.swift`, `TableLayoutPickerSheet.swift` | Seat layouts for 2 to 6 players, 5 styles | `rules/layout.ts` + `ui/play/TableGrid.tsx` + `app/settings/layout.tsx` |
 | `PlayView.swift`, `ContentView.swift`, `RootView.swift` | Table, hub, overlay stack, observers (victory, pace, shake, recording) | `app/play.tsx` + `ui/play/*` + `state/uiStore.ts` |
 | `PlayerSeat*.swift`, `SeatTapHalfViews.swift`, `SeatOptionsGridPanel.swift` | A seat: tap halves, hold repeat, swipes, modes, death, options grid | `ui/play/Seat/*` (split by mode) |
