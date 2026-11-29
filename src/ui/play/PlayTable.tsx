@@ -18,6 +18,7 @@ import {
   confirmCommanderDamage,
   confirmToxic,
   hubPoint,
+  isTopRowSeat,
   SEAT_SWAP_FLASH_MS,
   seatFrames,
   tableLayout,
@@ -39,13 +40,12 @@ import {
   REORDER_HOVER_STROKE,
   reorderHover,
   reorderLifted,
-  reorderOffsetX,
-  reorderOffsetY,
   resetReorder,
   SWAP_FLASH_SCALE,
   SWAP_FLASH_STROKE,
   tableGeometry,
 } from './reorder';
+import { ReorderGhost } from './ReorderGhost';
 import { Seat } from './Seat';
 import { tableToScreen } from './wheelGeometry';
 
@@ -142,6 +142,12 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
 
   if (playerCount < 2) return null;
   const cornerRadius = SEAT_CORNER_RADIUS * fontScale;
+  const liftFrame =
+    liftSeat === undefined
+      ? undefined
+      : seatFrames(layout, grid.width, grid.height, SEAT_GUTTER).find(
+          (f) => f.playerIndex === liftSeat,
+        );
 
   return (
     <View style={styles.screen}>
@@ -164,16 +170,14 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
           }
         >
           {layout.rows.map((row, r) => {
-            const lifted = row.cells.some((c) => c.playerIndex === liftSeat);
             return (
-              <View key={r} style={[styles.row, lifted && styles.lifted]}>
+              <View key={r} style={styles.row}>
                 {row.cells.map((cell) => (
                   <SeatCell
                     key={cell.playerIndex}
                     index={cell.playerIndex}
                     flex={cellFlex(row, cell)}
                     cornerRadius={cornerRadius}
-                    lifted={cell.playerIndex === liftSeat}
                   >
                     <Seat
                       index={cell.playerIndex}
@@ -189,6 +193,14 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
             );
           })}
         </View>
+
+        <ReorderGhost
+          index={liftSeat}
+          frame={liftFrame}
+          isTopRow={liftSeat !== undefined && isTopRowSeat(layout, liftSeat)}
+          cornerRadius={cornerRadius}
+          fontScale={fontScale}
+        />
 
         {grid.width > 0 ? (
           <View
@@ -224,24 +236,23 @@ const SeatCell = memo(function SeatCell({
   index,
   flex,
   cornerRadius,
-  lifted,
   children,
 }: {
   index: number;
   flex: number;
   cornerRadius: number;
-  lifted: boolean;
   children: ReactNode;
 }) {
   const swapFlash = useGame((g) => g?.seatSwapFlashIndices.includes(index) ?? false);
-  const move = useAnimatedStyle(() =>
-    reorderLifted.get() === index
-      ? { transform: [{ translateX: reorderOffsetX.get() }, { translateY: reorderOffsetY.get() }] }
-      : { transform: [{ translateX: 0 }, { translateY: 0 }] },
-  );
+  // While this seat is picked up, its lifted copy (ReorderGhost) follows the finger and the
+  // seat itself stays put, faded. Moving or re-stacking the seat itself mid-drag would make
+  // the phone drop the finger.
+  const pickedUp = useAnimatedStyle(() => ({
+    opacity: reorderLifted.get() === index ? PICKED_UP_OPACITY : 1,
+  }));
   const hover = useAnimatedStyle(() => ({ opacity: reorderHover.get() === index ? 1 : 0 }));
   return (
-    <Animated.View style={[{ flex }, lifted && styles.lifted, move]}>
+    <Animated.View style={[{ flex }, pickedUp]}>
       <Animated.View
         style={[
           styles.fill,
@@ -273,9 +284,11 @@ const SeatCell = memo(function SeatCell({
   );
 });
 
+/** The seat being dragged stays in place at this strength while its copy follows the finger. */
+const PICKED_UP_OPACITY = 0.3;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  lifted: { zIndex: 10 },
   outline: { ...StyleSheet.absoluteFill, borderCurve: 'continuous' },
   hover: { borderWidth: REORDER_HOVER_STROKE, borderColor: color.line.strong },
   flash: { borderWidth: SWAP_FLASH_STROKE, borderColor: color.accent },

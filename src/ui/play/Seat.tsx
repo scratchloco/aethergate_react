@@ -73,14 +73,9 @@ import {
   stroke,
 } from '../theme';
 import { quipRevealMs, DeathQuip, QUIP_WORD_GAP } from './DeathQuip';
-import { lifeTextWidth, SEAT_TEXT_BASE, seatTextSizes } from './geometry';
+import { SEAT_TEXT_BASE, seatTextSizes } from './geometry';
 import { NumberRow } from './NumberRow';
-import {
-  REORDER_HANDLE_TOP,
-  ReorderHandle,
-  reorderHandleBottom,
-  reorderHandleRadius,
-} from './ReorderHandle';
+import { REORDER_HANDLE_TOP, ReorderHandle, reorderHandleBottom } from './ReorderHandle';
 import { reorderSource } from './reorder';
 import { SeatButton } from './SeatButton';
 import { SeatOptionsPanel, type SeatOption } from './SeatOptionsPanel';
@@ -112,10 +107,10 @@ const DEATH_LINE = 30;
 /** Matches SEAT_TEXT_BASE.padding. */
 const SEAT_CONTENT_PAD = 12;
 
-/** The first-time hint lifts the options grid this far (Swift: half way). */
-const HINT_PEEK = 0.5;
 /** Swift: the handle's touch area is 96 wide. */
 const HANDLE_HIT_WIDTH = 96;
+/** The first-time hint lifts the options grid this far (Swift: half way). */
+const HINT_PEEK = 0.5;
 
 /** Go-first roulette: a go-last seat's outline and side marks dim to this (Swift). */
 const ROULETTE_LOSER_CHROME = 0.25;
@@ -414,34 +409,15 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   // Seats next to the hub button keep their content clear of it: the hub sits on the seat's
   // top edge (the edge toward the table middle), so the content area starts below it.
   const hubInset = Math.max(0, hubClearance + space.xs - SEAT_CONTENT_PAD * fontScale);
-  // The reorder handle sits on the top edge. Beside the hub when the hub is on this seat;
-  // otherwise to the left of the life number and name when there is room, and when there is
-  // not (short seats), centered with the content moved down below it. It goes away after the
-  // first damage, and the content gets its full room back.
-  const handleRadius = reorderHandleRadius(fontScale);
-  let handleShift = 0;
-  let handleInset = 0;
-  if (showHandle && hubClearance > 0) {
-    handleShift = -(hubClearance + space.xs + HANDLE_HIT_WIDTH / 2);
-  } else if (showHandle) {
-    const full = seatTextSizes(Math.max(0, size.height - hubInset), fontScale, showName);
-    const lifeHalf = lifeTextWidth(full.life, String(player?.currentLife ?? 0).length) / 2;
-    const nameHalf = showName
-      ? Math.min(
-          (player?.name.length ?? 0) * GLYPH_WIDTH.medium * full.name,
-          size.width - 2 * cornerRadius * 0.45,
-        ) / 2
+  // The reorder handle sits at the top center of the seat, and the content moves down below it
+  // while it shows (handles go away after the first damage). On a seat whose top center is
+  // taken by the hub button, it sits right beside the hub instead.
+  const handleBesideHub = hubClearance > 0;
+  const handleShift = handleBesideHub ? -(hubClearance + space.xs + HANDLE_HIT_WIDTH / 2) : 0;
+  const handleInset =
+    showHandle && !handleBesideHub
+      ? Math.max(0, reorderHandleBottom(fontScale) + space.xs - SEAT_CONTENT_PAD * fontScale)
       : 0;
-    const centerX = size.width / 2 - Math.max(lifeHalf, nameHalf) - space.m - handleRadius;
-    if (centerX >= cornerRadius * 0.45 + handleRadius) {
-      handleShift = centerX - size.width / 2;
-    } else {
-      handleInset = Math.max(
-        0,
-        reorderHandleBottom(fontScale) + space.xs - SEAT_CONTENT_PAD * fontScale,
-      );
-    }
-  }
   const topInset = Math.max(hubInset, handleInset);
   const contentH = Math.max(0, size.height - topInset);
   const sizes = seatTextSizes(contentH, fontScale, showName);
@@ -1036,6 +1012,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
                 textColor={textColor}
                 enabled={!hintRunning}
                 fontScale={fontScale}
+                seatSwipe={pan}
               />
             </View>
           ) : null}

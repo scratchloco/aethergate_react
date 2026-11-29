@@ -11,6 +11,7 @@ import { memo, useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   GestureDetector,
+  type PanGesture,
   usePanGesture,
   useSimultaneousGestures,
   useTapGesture,
@@ -47,16 +48,11 @@ const BACKDROP = alpha(color.field, 0.92);
 /** Gap between the seat's top edge and the handle (Swift: Space.s). */
 export const REORDER_HANDLE_TOP = space.s;
 
-/** Half the drawn circle's size. */
-export function reorderHandleRadius(fontScale: number): number {
-  return (ICON_SIZE * fontScale + space.s * 2) / 2;
-}
-
 /** How far down from the seat's top edge the handle's circle reaches. */
-export function reorderHandleBottom(fontScale: number): number {
+export function reorderHandleBottom(fontScale: number, top: number = REORDER_HANDLE_TOP): number {
   const circle = ICON_SIZE * fontScale + space.s * 2;
   const hit = Math.max(HIT_HEIGHT, circle);
-  return REORDER_HANDLE_TOP + (hit + circle) / 2;
+  return top + (hit + circle) / 2;
 }
 
 type Props = {
@@ -66,6 +62,11 @@ type Props = {
   enabled: boolean;
   /** Text size multiplier (already capped). */
   fontScale: number;
+  /**
+   * The seat's swipe. It waits while the handle is held, so once the hold is long enough the
+   * drag stays with the handle (Swift: highPriorityGesture on the handle).
+   */
+  seatSwipe: PanGesture;
 };
 
 function onArmed() {
@@ -88,9 +89,10 @@ function onDropped() {
   setTableUi({ reorderLiftSeat: undefined });
 }
 
-function ReorderHandleView({ index, textColor, enabled, fontScale }: Props) {
+function ReorderHandleView({ index, textColor, enabled, fontScale, seatSwipe }: Props) {
   const pan = usePanGesture({
     enabled,
+    block: seatSwipe,
     activateAfterLongPress: REORDER_HOLD_MS,
     onActivate: () => {
       'worklet';
@@ -125,11 +127,11 @@ function ReorderHandleView({ index, textColor, enabled, fontScale }: Props) {
       } else {
         reorderOffsetX.set(withSpring(0, springs.standard));
         reorderOffsetY.set(
-          withSpring(0, springs.standard, (finished) => {
-            if (finished) reorderLifted.set(-1);
+          withSpring(0, springs.standard, () => {
+            reorderLifted.set(-1);
+            scheduleOnRN(onDropped);
           }),
         );
-        scheduleOnRN(onDropped);
       }
     },
     onFinalize: () => {
