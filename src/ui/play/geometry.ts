@@ -1,3 +1,5 @@
+import { cellFlex, type TableLayout } from '../../rules/layout';
+
 /**
  * Geometry for the sideways table (07-hard-parts.md, item 2).
  *
@@ -110,4 +112,32 @@ export function chipSlotSize(
   const textRoom = Math.max(0, slotWidth - chrome);
   const fits = textRoom / (Math.max(1, characters) * DIGIT_WIDTH_RATIO);
   return { slotWidth, fontSize: Math.max(CHIP_MIN_FONT, Math.min(chipFont, fits)) };
+}
+
+/**
+ * How far the hub reaches into a seat: half the hub size for a seat on either side of the hub's
+ * seam whose span covers the middle of the table (where the hub sits), otherwise 0.
+ */
+export function hubReach(
+  layout: TableLayout,
+  rowIndex: number,
+  playerIndex: number,
+  hubSize: number,
+): number {
+  const rows = layout.rows;
+  const lastTop = rows.reduce((last, row, i) => (row.isTopRow ? i : last), -1);
+  if (lastTop < 0 || lastTop === rows.length - 1) return 0;
+  if (rowIndex !== lastTop && rowIndex !== lastTop + 1) return 0;
+  const row = rows[rowIndex];
+  const total = row.cells.reduce((sum, c) => sum + cellFlex(row, c), 0);
+  let start = 0;
+  for (const c of row.cells) {
+    const end = start + cellFlex(row, c) / total;
+    if (c.playerIndex === playerIndex) {
+      const margin = 0.02;
+      return start < 0.5 - margin && end > 0.5 + margin ? hubSize / 2 : 0;
+    }
+    start = end;
+  }
+  return 0;
 }

@@ -9,9 +9,13 @@ import { createStore } from 'zustand/vanilla';
 import {
   createEnv,
   createGame,
+  DEFEAT_QUIPS,
+  FALLBACK_DEATH_QUIP,
+  FALLBACK_VICTORY_QUIP,
   flushPendingDeathsForAutoDeathOn,
   hasMatchProgress,
   isResumable,
+  pickQuip,
   restoreGame,
   seatingFromProfiles,
   serializeGame,
@@ -19,6 +23,7 @@ import {
   type GameState,
   type RecordedMatch,
   type RulesEnv,
+  VICTORY_QUIPS,
 } from '../rules';
 import { KEYS } from '../storage/keys';
 import { recordEarlyEnd, syncMatchRecord } from '../storage/matches';
@@ -48,7 +53,19 @@ export function useGame<T>(select: (game: GameState | undefined) => T): T {
 /** The rules' view of the outside world: current settings, clock and ids. */
 export function rulesEnv(): RulesEnv {
   const { now, newId } = services();
-  return createEnv({ autoDeath: settingsStore.getState().settings.autoDeath, now, newId });
+  const { autoDeath, allowNSFWQuips } = settingsStore.getState().settings;
+  return createEnv({
+    autoDeath,
+    now,
+    newId,
+    randomDeathQuip: () => pickQuip(DEFEAT_QUIPS, allowNSFWQuips, FALLBACK_DEATH_QUIP),
+  });
+}
+
+/** A line for the victory screen. */
+export function randomVictoryQuip(): string {
+  const { allowNSFWQuips } = settingsStore.getState().settings;
+  return pickQuip(VICTORY_QUIPS, allowNSFWQuips, FALLBACK_VICTORY_QUIP);
 }
 
 // ---- Saving the table in progress ----
