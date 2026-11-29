@@ -368,9 +368,6 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
         case 'profile':
         case 'color':
           setTableUi({ seatSheet: { kind: option, seatIndex: index } });
-          return;
-        case 'commander':
-          setTableUi({ comingSoon: 'commander' });
       }
     },
     [index],
@@ -1029,7 +1026,6 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
               strokeColor={strokeColor}
               iconOnly={distractionFree}
               linkedProfile={player.linkedProfileId !== undefined}
-              commanderName={player.commander?.name}
               enabled={view.optionsOpen}
               toxicDisabled={view.lostForGood}
               fontScale={fontScale}

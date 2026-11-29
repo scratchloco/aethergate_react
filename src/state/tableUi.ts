@@ -9,9 +9,6 @@ import { createStore } from 'zustand/vanilla';
 /** Resets that ask "Who won?" first when the game is not over. */
 export type PendingReset = 'restart' | 'rematch' | 'newGame' | 'returnHome';
 
-/** Features whose screens arrive in later steps. */
-export type ComingSoon = 'commander';
-
 /** A sheet opened from a seat's options: pick a saved player, or the seat's colors. */
 export type SeatSheet = { kind: 'profile' | 'color'; seatIndex: number };
 
@@ -47,7 +44,6 @@ export type TableUi = {
   newGameOpen: boolean;
   /** Menu > Life log. */
   lifeLogOpen: boolean;
-  comingSoon?: ComingSoon;
   seatSheet?: SeatSheet;
   wheelOpen: boolean;
   /** Dice popup; `rerollTick` goes up when a shake should roll again. */
@@ -70,7 +66,6 @@ const CLOSED: TableUi = {
   whoWon: undefined,
   newGameOpen: false,
   lifeLogOpen: false,
-  comingSoon: undefined,
   seatSheet: undefined,
   wheelOpen: false,
   dice: undefined,
@@ -103,7 +98,6 @@ export function isAnythingOpen(ui: TableUi): boolean {
     ui.whoWon !== undefined ||
     ui.newGameOpen ||
     ui.lifeLogOpen ||
-    ui.comingSoon !== undefined ||
     ui.seatSheet !== undefined ||
     ui.wheelOpen ||
     ui.dice !== undefined ||

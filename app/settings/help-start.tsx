@@ -18,7 +18,7 @@ export default function HelpStartGame() {
           />
           <HelpBullet
             emphasis="New Game"
-            text="configure seats, profiles, and commanders before the table opens."
+            text="pick the player count, starting life, layout, and who sits where before the table opens."
           />
           <HelpBullet
             emphasis="Quickstart from Pod"

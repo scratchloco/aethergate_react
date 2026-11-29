@@ -1,6 +1,6 @@
 import { Redirect, router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text } from 'react-native';
+import { AppState } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -38,11 +38,9 @@ import {
   useSwipeHintReplayPending,
   useTableUi,
   wheelShortcuts,
-  type ComingSoon,
   type PendingReset,
   type WheelShortcut,
 } from '../src/state';
-import { Popup, SecondaryButton } from '../src/ui/components';
 import { LifeLogPopup } from '../src/ui/play/LifeLogPopup';
 import { successFeedback, tapFeedback } from '../src/ui/feedback';
 import { SeatColorSheet } from '../src/ui/play/SeatColorSheet';
@@ -62,14 +60,6 @@ import { hintDecision, startHint, stopHint } from '../src/ui/play/swipeHint';
 import { ShortcutWheel } from '../src/ui/play/ShortcutWheel';
 import { VictoryOverlay } from '../src/ui/play/VictoryOverlay';
 import { WhoWonPopup } from '../src/ui/play/WhoWonPopup';
-import { color, maxFontScale, type } from '../src/ui/theme';
-
-const COMING_SOON: Record<ComingSoon, { title: string; body: string }> = {
-  commander: {
-    title: 'Commander',
-    body: 'Commander search and favorites arrive with the Scryfall step.',
-  },
-};
 
 /** Opening anything over the table applies an open commander or toxic edit and closes seat options. */
 function settleTable() {
@@ -333,7 +323,6 @@ export default function PlayScreen() {
 
   if (!hasGame) return <Redirect href="/" />;
 
-  const soon = ui.comingSoon ? COMING_SOON[ui.comingSoon] : undefined;
   const roulettePhase = ui.roulette.phase;
 
   return (
@@ -404,20 +393,6 @@ export default function PlayScreen() {
         seatIndex={ui.seatSheet?.seatIndex ?? 0}
         onClose={closeSeatSheet}
       />
-      <Popup visible={soon !== undefined} onClose={() => setTableUi({ comingSoon: undefined })}>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
-          {soon?.title}
-        </Text>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.subtitle]}>
-          {soon?.body}
-        </Text>
-        <SecondaryButton label="OK" onPress={() => setTableUi({ comingSoon: undefined })} />
-      </Popup>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { color: color.text.primary },
-  subtitle: { color: color.text.secondary },
-});

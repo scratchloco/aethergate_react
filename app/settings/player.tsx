@@ -1,37 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import {
   careerAverageFinishPlace,
   careerWinRatePercent,
   DEFAULT_ORANGE,
-  splitCommanderStats,
   type RGB,
 } from '../../src/rules';
-import { deletePlayer, playerCommanderStats, savedPlayer, savePlayer } from '../../src/state';
-import { Icon, SecondaryButton, SettingsSection, TextField, Toggle } from '../../src/ui/components';
-import { tapFeedback } from '../../src/ui/feedback';
+import { deletePlayer, savedPlayer, savePlayer } from '../../src/state';
+import { SecondaryButton, SettingsSection, TextField, Toggle } from '../../src/ui/components';
 import { rgbToHex } from '../../src/ui/play/seatColors';
 import { Swatches } from '../../src/ui/play/SeatColorSheet';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
-import {
-  color,
-  maxFontScale,
-  numbers,
-  opacity,
-  space,
-  stroke,
-  tap,
-  type,
-} from '../../src/ui/theme';
-
-const ICON = 16;
+import { color, maxFontScale, numbers, space, type } from '../../src/ui/theme';
 
 /**
- * Player editor: name, "This is me", seat colors, favorite commanders, recorded games and deck
- * links. Port of `ProfileEditorSheet` in `ProfilePodEditors.swift`. Saving never changes career
- * numbers. Searching for new favorites arrives with the commander search step.
+ * Player editor: name, "This is me", seat colors, recorded games and deck links. Port of
+ * `ProfileEditorSheet` in `ProfilePodEditors.swift`. Saving never changes career numbers.
+ * Swift's favorite commanders and per-commander stats are left out: commander selection is
+ * not part of the rebuild.
  */
 export default function PlayerEditor() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -41,16 +29,8 @@ export default function PlayerEditor() {
   const [unified, setUnified] = useState(profile?.seatTextMatchesStroke ?? true);
   const [strokeColor, setStrokeColor] = useState<RGB>(profile?.seatStroke ?? DEFAULT_ORANGE);
   const [textColor, setTextColor] = useState<RGB>(profile?.seatText ?? DEFAULT_ORANGE);
-  const [favorites, setFavorites] = useState<string[]>(() =>
-    [...(profile?.favoriteCommanders ?? [])].sort((a, b) =>
-      a.localeCompare(b, undefined, { sensitivity: 'base' }),
-    ),
-  );
   const [links, setLinks] = useState<string[]>(() =>
     profile && profile.deckLinks.length > 0 ? profile.deckLinks : [''],
-  );
-  const [stats] = useState(() =>
-    profile ? splitCommanderStats(playerCommanderStats(profile.id)) : undefined,
   );
   const canSave = name.trim().length > 0;
   /** The one core player stays core; making someone else "me" moves it (exactly one "Me"). */
@@ -61,7 +41,8 @@ export default function PlayerEditor() {
       id: profile?.id,
       displayName: name,
       isCore,
-      favoriteCommanders: favorites,
+      // Kept as saved; commander selection is not part of the rebuild.
+      favoriteCommanders: profile?.favoriteCommanders,
       deckLinks: links,
       seatStroke: strokeColor,
       seatText: unified ? strokeColor : textColor,
@@ -146,42 +127,7 @@ export default function PlayerEditor() {
         )}
       </SettingsSection>
 
-      <SettingsSection title="Favorite commanders" variant="outlined">
-        {favorites.length === 0 ? (
-          <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
-            No favorites yet. Searching for commanders to add arrives with the commander search
-            step.
-          </Text>
-        ) : (
-          favorites.map((f) => (
-            <View key={f} style={styles.favorite}>
-              <Text
-                maxFontSizeMultiplier={maxFontScale}
-                numberOfLines={2}
-                style={[type.rowTitle, styles.favoriteName]}
-              >
-                {f}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Remove favorite commander ${f}`}
-                onPress={() => {
-                  tapFeedback();
-                  setFavorites((all) => all.filter((x) => x !== f));
-                }}
-                style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-              >
-                <Icon name="trash" size={ICON} color={color.text.secondary} />
-              </Pressable>
-            </View>
-          ))
-        )}
-        {favorites.length > 0 ? (
-          <SecondaryButton label="Clear all favorites" onPress={() => setFavorites([])} />
-        ) : null}
-      </SettingsSection>
-
-      {profile && stats ? (
+      {profile ? (
         <SettingsSection title="Recorded games" variant="outlined">
           {profile.career.matchesPlayed === 0 ? (
             <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
@@ -201,34 +147,6 @@ export default function PlayerEditor() {
                   label="Avg place"
                   value={`${careerAverageFinishPlace(profile.career)!.toFixed(1)} (lower is better)`}
                 />
-              ) : null}
-              {stats.played.length > 0 ? (
-                <View style={styles.group}>
-                  <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.label]}>
-                    Your commanders
-                  </Text>
-                  {stats.played.map((s) => (
-                    <CommanderStat
-                      key={s.key}
-                      name={s.commanderName}
-                      line={`W ${s.winsWith} · L ${s.lossesWith}`}
-                    />
-                  ))}
-                </View>
-              ) : null}
-              {stats.lostTo.length > 0 ? (
-                <View style={styles.group}>
-                  <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.label]}>
-                    Commanders you lost to
-                  </Text>
-                  {stats.lostTo.map((s) => (
-                    <CommanderStat
-                      key={s.key}
-                      name={s.commanderName}
-                      line={`Lost to ${s.lossesTo}`}
-                    />
-                  ))}
-                </View>
               ) : null}
             </>
           )}
@@ -275,53 +193,14 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CommanderStat({ name, line }: { name: string; line: string }) {
-  return (
-    <View style={styles.commander} accessible accessibilityLabel={`${name}, ${line}`}>
-      <Text
-        maxFontSizeMultiplier={maxFontScale}
-        numberOfLines={2}
-        style={[type.rowTitle, styles.primary]}
-      >
-        {name}
-      </Text>
-      <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, numbers, styles.secondary]}>
-        {line}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  group: {
-    gap: space.s,
-    paddingTop: space.m,
-    borderTopWidth: stroke.hairline,
-    borderTopColor: color.line.subtle,
-  },
   primary: { color: color.text.primary },
   secondary: { color: color.text.secondary },
-  label: { color: color.text.secondary, fontWeight: '600' },
-  favorite: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.m,
-    borderBottomWidth: stroke.hairline,
-    borderBottomColor: color.line.subtle,
-  },
-  favoriteName: { flex: 1, color: color.text.primary },
-  iconButton: {
-    width: tap.minimum,
-    height: tap.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: opacity.pressed },
+
   stat: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: space.m,
   },
-  commander: { gap: space.xs },
 });

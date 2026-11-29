@@ -38,11 +38,7 @@ export default function HelpAtTable() {
           />
           <HelpBullet
             emphasis="Swipe up"
-            text="for a grid of seat options: profile, toxic counters, resign, color, and commanders when a profile is linked."
-          />
-          <HelpBullet
-            emphasis="Commander menu:"
-            text="when a profile is linked, choose Add Commander to search Scryfall and save favorites for that player, then apply one to the seat."
+            text="for a grid of seat options: profile, toxic counters, resign, and color."
           />
         </HelpTopic>
         <SubsectionDivider />

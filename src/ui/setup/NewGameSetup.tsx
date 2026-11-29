@@ -4,23 +4,14 @@
  * configure step in `SessionLaunchView.swift`. Opens from the launch screen (4 players)
  * and from the table's Menu (current player count).
  *
- * Choose Commander is shown but stays off until commander search arrives (Scryfall step).
+ * Swift also had Choose Commander per seat; commander selection is not part of the rebuild.
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DEFAULT_STARTING_LIFE, MAX_PLAYERS, MIN_PLAYERS, TABLE_LAYOUT_INFO } from '../../rules';
 import { layoutStyleFor, savedPlayers, useSettings, type GameSetup } from '../../state';
-import {
-  Chip,
-  Icon,
-  PrimaryButton,
-  Row,
-  SecondaryButton,
-  Sheet,
-  SheetPage,
-  Stepper,
-} from '../components';
+import { Chip, Icon, PrimaryButton, Row, Sheet, SheetPage, Stepper } from '../components';
 import { tapFeedback } from '../feedback';
 import { TableLayoutPicker } from '../TableLayoutPicker';
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
@@ -222,25 +213,12 @@ function SetupFlow({
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.seatLabel]}>
             Seat {seat + 1}
           </Text>
-          <View style={styles.seatRow}>
-            <View style={styles.seatPlayer}>
-              <Row
-                title={nameOf(id)}
-                accessibilityLabel={`Seat ${seat + 1} player: ${nameOf(id)}`}
-                accessibilityHint="Choose Guest or a saved player for this seat."
-                onPress={() => setPage({ name: 'pickPlayer', seat })}
-              />
-            </View>
-            {/* Wraps to two lines on narrow phones so the player name never gets squeezed. */}
-            <View style={styles.seatCommander}>
-              <SecondaryButton
-                disabled
-                label="Choose Commander"
-                accessibilityHint="Commander search arrives in a later update."
-                onPress={() => {}}
-              />
-            </View>
-          </View>
+          <Row
+            title={nameOf(id)}
+            accessibilityLabel={`Seat ${seat + 1} player: ${nameOf(id)}`}
+            accessibilityHint="Choose Guest or a saved player for this seat."
+            onPress={() => setPage({ name: 'pickPlayer', seat })}
+          />
         </View>
       ))}
     </SheetPage>
@@ -279,7 +257,4 @@ const styles = StyleSheet.create({
     paddingTop: space.xl,
   },
   seatLabel: { color: color.text.secondary, fontWeight: '600' },
-  seatRow: { flexDirection: 'row', alignItems: 'center', gap: space.m },
-  seatPlayer: { flex: 1, minWidth: '40%' },
-  seatCommander: { flexShrink: 1 },
 });

@@ -10,7 +10,7 @@ export default function PodPeopleSettings() {
       <SettingsSection title="Pod People">
         <Row
           title="Player Manager"
-          accessibilityHint="Saved player profiles, colors, and favorite commanders."
+          accessibilityHint="Saved player profiles, colors, and stats."
           onPress={() => router.push('/settings/players')}
         />
         <Row
