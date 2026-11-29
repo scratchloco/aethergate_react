@@ -26,6 +26,18 @@ const ICONS = {
   check: { sf: 'checkmark.circle.fill', fallback: '✓' },
   reorder: { sf: 'arrow.up.arrow.down.circle.fill', fallback: '⇅' },
   shortcuts: { sf: 'circle.grid.cross.fill', fallback: '✚' },
+  chevronBack: { sf: 'chevron.left', fallback: '‹' },
+  resume: { sf: 'arrow.counterclockwise.circle.fill', fallback: '↺' },
+  playPod: { sf: 'play.circle.fill', fallback: '▶' },
+  newGame: { sf: 'slider.horizontal.3', fallback: '☰' },
+  pod: { sf: 'rectangle.stack.person.crop', fallback: '☷' },
+  podEmpty: { sf: 'person.3.fill', fallback: '☷' },
+  settings: { sf: 'gearshape.fill', fallback: '⚙' },
+  pencil: { sf: 'pencil', fallback: '✎' },
+  plus: { sf: 'plus', fallback: '+' },
+  minus: { sf: 'minus', fallback: '−' },
+  addPerson: { sf: 'person.crop.circle.badge.plus', fallback: '+' },
+  selected: { sf: 'checkmark', fallback: '✓' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

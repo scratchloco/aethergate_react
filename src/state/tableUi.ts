@@ -10,7 +10,10 @@ import { createStore } from 'zustand/vanilla';
 export type PendingReset = 'restart' | 'rematch' | 'newGame' | 'returnHome';
 
 /** Features whose screens arrive in later steps. */
-export type ComingSoon = 'profile' | 'color' | 'commander' | 'history' | 'settings';
+export type ComingSoon = 'commander' | 'history' | 'settings';
+
+/** A sheet opened from a seat's options: pick a saved player, or the seat's colors. */
+export type SeatSheet = { kind: 'profile' | 'color'; seatIndex: number };
 
 export type RoulettePhase = 'idle' | 'spinning' | 'quip' | 'winner';
 
@@ -43,6 +46,7 @@ export type TableUi = {
   whoWon?: PendingReset;
   newGameOpen: boolean;
   comingSoon?: ComingSoon;
+  seatSheet?: SeatSheet;
   wheelOpen: boolean;
   /** Dice popup; `rerollTick` goes up when a shake should roll again. */
   dice?: { rerollTick: number };
@@ -64,6 +68,7 @@ const CLOSED: TableUi = {
   whoWon: undefined,
   newGameOpen: false,
   comingSoon: undefined,
+  seatSheet: undefined,
   wheelOpen: false,
   dice: undefined,
   countdownSeconds: undefined,
@@ -95,6 +100,7 @@ export function isAnythingOpen(ui: TableUi): boolean {
     ui.whoWon !== undefined ||
     ui.newGameOpen ||
     ui.comingSoon !== undefined ||
+    ui.seatSheet !== undefined ||
     ui.wheelOpen ||
     ui.dice !== undefined ||
     ui.countdownSeconds !== undefined ||

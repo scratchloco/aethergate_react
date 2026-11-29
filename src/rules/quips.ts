@@ -140,3 +140,30 @@ export const GO_LAST_QUIPS: readonly QuipLine[] = [
 ];
 
 export const FALLBACK_GO_LAST_QUIP = 'You go last.';
+
+/**
+ * Hidden lines on the launch screen: long-press the logo to show them one at a time, in
+ * order, then hide them again. Editing this list (order, on/off) arrives with the Quips
+ * settings page.
+ */
+export const LAUNCH_LOGO_QUIPS: readonly QuipLine[] = [
+  line("Perhaps today is the day that Matt kills Bryson's Dragons!!!"),
+  line("Or Robbie's goblins kill us all before he gets the chance."),
+];
+
+/** The launch logo lines to reveal, in order. Without NSFW allowed, NSFW lines are left out. */
+export function launchLogoLines(lines: readonly QuipLine[], allowNSFW: boolean): string[] {
+  const pool = allowNSFW ? lines : lines.filter((l) => !l.isNSFW);
+  const safe = pool.length > 0 ? pool : LAUNCH_LOGO_QUIPS.filter((l) => !l.isNSFW);
+  return safe.map((l) => l.text);
+}
+
+/**
+ * Long-pressing the launch logo: hidden, then line 1, line 2, ..., then hidden again.
+ * `undefined` means hidden.
+ */
+export function nextLaunchLogoLine(current: number | undefined, count: number): number | undefined {
+  if (count <= 0) return undefined;
+  if (current === undefined) return 0;
+  return current + 1 < count ? current + 1 : undefined;
+}

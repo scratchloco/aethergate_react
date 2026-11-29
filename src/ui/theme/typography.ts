@@ -17,7 +17,9 @@ export const type = {
   body: { fontSize: 15, fontWeight: '400' },
   caption: { fontSize: 12, fontWeight: '400' },
   badge: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
-  /** Big rounded wordmark on the launch screen. */
+  /** "AetherGate" on the launch screen (Swift: largeTitle, bold). */
+  largeTitle: { fontSize: 34, fontWeight: '700' },
+  /** Big rounded numbers (style guide). */
   display: { fontSize: 38, fontWeight: '800', fontFamily: roundedFamily },
 } as const satisfies Record<string, TextStyle>;
 

@@ -31,7 +31,7 @@ import {
   resetTableUi,
   setTableUi,
   settingsStore,
-  startNewGame,
+  startFromSetup,
   tableUiStore,
   useGame,
   useSettings,
@@ -45,7 +45,9 @@ import {
 } from '../src/state';
 import { Popup, SecondaryButton } from '../src/ui/components';
 import { successFeedback, tapFeedback } from '../src/ui/feedback';
-import { NewGamePopup } from '../src/ui/NewGamePopup';
+import { SeatColorSheet } from '../src/ui/play/SeatColorSheet';
+import { SeatProfileSheet } from '../src/ui/play/SeatProfileSheet';
+import { NewGameSetup } from '../src/ui/setup/NewGameSetup';
 import { DicePopup } from '../src/ui/play/DicePopup';
 import {
   CountdownOverlay,
@@ -63,11 +65,6 @@ import { WhoWonPopup } from '../src/ui/play/WhoWonPopup';
 import { color, maxFontScale, type } from '../src/ui/theme';
 
 const COMING_SOON: Record<ComingSoon, { title: string; body: string }> = {
-  profile: {
-    title: 'Profile',
-    body: 'Linking a seat to a saved player arrives with the players and pods step.',
-  },
-  color: { title: 'Seat color', body: 'The seat color picker arrives with the settings step.' },
   commander: {
     title: 'Commander',
     body: 'Commander search and favorites arrive with the Scryfall step.',
@@ -325,6 +322,11 @@ export default function PlayScreen() {
   const closeCountdown = useCallback(() => setTableUi({ countdownSeconds: undefined }), []);
   const closeDice = useCallback(() => setTableUi({ dice: undefined }), []);
 
+  const sheetPlayer = useGame((g) =>
+    ui.seatSheet ? g?.players[ui.seatSheet.seatIndex] : undefined,
+  );
+  const closeSeatSheet = useCallback(() => setTableUi({ seatSheet: undefined }), []);
+
   if (!hasGame) return <Redirect href="/" />;
 
   const soon = ui.comingSoon ? COMING_SOON[ui.comingSoon] : undefined;
@@ -377,14 +379,25 @@ export default function PlayScreen() {
         />
       ) : null}
 
-      <NewGamePopup
+      <NewGameSetup
         visible={ui.newGameOpen}
         initialPlayerCount={playerCount}
         onClose={() => setTableUi({ newGameOpen: false })}
-        onStart={(count) => {
+        onStart={(setup) => {
           setTableUi({ newGameOpen: false });
-          startNewGame({ playerCount: count });
+          startFromSetup(setup);
         }}
+      />
+      <SeatProfileSheet
+        visible={ui.seatSheet?.kind === 'profile'}
+        seatIndex={ui.seatSheet?.seatIndex ?? 0}
+        linkedProfileId={sheetPlayer?.linkedProfileId}
+        onClose={closeSeatSheet}
+      />
+      <SeatColorSheet
+        player={ui.seatSheet?.kind === 'color' ? sheetPlayer : undefined}
+        seatIndex={ui.seatSheet?.seatIndex ?? 0}
+        onClose={closeSeatSheet}
       />
       <Popup visible={soon !== undefined} onClose={() => setTableUi({ comingSoon: undefined })}>
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>

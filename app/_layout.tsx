@@ -39,6 +39,8 @@ export default function RootLayout() {
           name="play"
           options={{ gestureEnabled: false, fullScreenGestureEnabled: false }}
         />
+        <Stack.Screen name="settings" options={{ presentation: 'modal', animation: 'default' }} />
+        <Stack.Screen name="settings" options={{ presentation: 'modal', animation: 'default' }} />
       </Stack>
     </GestureHandlerRootView>
   );

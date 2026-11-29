@@ -2,8 +2,9 @@
  * Table Layout: one card per layout style for a player count, with a picture of the table and
  * a check on the chosen one. Choosing saves it for that player count right away.
  * Port of `TableLayoutPickerSheet.swift` (opened from New Game Setup with a fixed count).
+ * Selections are saved per player count.
  */
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { supportedLayoutStyles, TABLE_LAYOUT_INFO, type TableLayoutStyle } from '../rules';
 import {
@@ -13,37 +14,30 @@ import {
   updateSettingsNow,
   useSettings,
 } from '../state';
-import { Icon, PrimaryButton } from './components';
+import { Icon, SheetPage } from './components';
 import { tapFeedback } from './feedback';
 import { LayoutPreview } from './play/LayoutPreview';
 import { color, maxFontScale, opacity, radius, space, stroke, type } from './theme';
 
 /** Swift: the table picture is 132 tall. */
 const PREVIEW_HEIGHT = 132;
-/** The list scrolls inside the popup past this share of the screen height. */
-const LIST_MAX_SHARE = 0.62;
 const CHECK_SIZE = 22;
 
 type Props = { playerCount: number; onDone: () => void };
 
+/** A page inside New Game Setup's sheet: back and Done both return to setup. */
 export function TableLayoutPicker({ playerCount, onDone }: Props) {
-  const { height } = useWindowDimensions();
   const selected = useSettings((s) => layoutStyleFor(s, playerCount));
   return (
-    <>
-      <View style={styles.header}>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
-          Table Layout
-        </Text>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
-          Showing layouts for {playerCount} players
-        </Text>
-      </View>
-      <ScrollView
-        style={{ maxHeight: height * LIST_MAX_SHARE }}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-      >
+    <SheetPage
+      title="Table Layout"
+      back={{ label: 'Back', onPress: onDone }}
+      action={{ label: 'Done', onPress: onDone }}
+    >
+      <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
+        Showing layouts for {playerCount} players
+      </Text>
+      <View style={styles.list}>
         {supportedLayoutStyles(playerCount).map((s) => (
           <LayoutCard
             key={s}
@@ -58,15 +52,8 @@ export function TableLayoutPicker({ playerCount, onDone }: Props) {
             }}
           />
         ))}
-      </ScrollView>
-      <PrimaryButton
-        label="Done"
-        onPress={() => {
-          tapFeedback();
-          onDone();
-        }}
-      />
-    </>
+      </View>
+    </SheetPage>
   );
 }
 
@@ -114,7 +101,6 @@ function LayoutCard({
 }
 
 const styles = StyleSheet.create({
-  header: { gap: space.xs, alignItems: 'center' },
   title: { color: color.text.primary },
   secondary: { color: color.text.secondary },
   list: { gap: space.l },

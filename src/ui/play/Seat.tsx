@@ -365,8 +365,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           longPressFeedback();
           applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env)));
           return;
-        default:
-          setTableUi({ comingSoon: option });
+        case 'profile':
+        case 'color':
+          setTableUi({ seatSheet: { kind: option, seatIndex: index } });
+          return;
+        case 'commander':
+          setTableUi({ comingSoon: 'commander' });
       }
     },
     [index],
