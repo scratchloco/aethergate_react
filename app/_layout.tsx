@@ -32,7 +32,14 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: color.field },
           animation: 'fade',
         }}
-      />
+      >
+        {/* No swipe back from the table: the fade makes iOS treat the whole screen as a back
+            swipe, which fights the seat swipes. Leave through the hub menu. */}
+        <Stack.Screen
+          name="play"
+          options={{ gestureEnabled: false, fullScreenGestureEnabled: false }}
+        />
+      </Stack>
     </GestureHandlerRootView>
   );
 }

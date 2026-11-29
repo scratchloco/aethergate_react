@@ -69,7 +69,7 @@ export default function LaunchScreen() {
         <Card
           hero
           title="Try the table"
-          subtitle="Seats, taps and holds work. Swipes, commander damage and the full menu come in the next steps."
+          subtitle="Tap and hold to change life. Swipe sideways for commander damage taken, down for damage dealt, up for seat options (toxic, resign). The full menu comes next."
         />
 
         <View style={styles.actions}>

@@ -7,28 +7,55 @@
  * big rounded corners follow the screen corners, and seat content sits in the middle,
  * clear of the notch and home bar.
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { hubPoint, tableLayout, cellFlex } from '../../rules';
-import { layoutStyleFor, useGame, useSettings } from '../../state';
+import {
+  cellFlex,
+  closeSeatOptions,
+  confirmCommanderDamage,
+  confirmToxic,
+  hubPoint,
+  tableLayout,
+} from '../../rules';
+import { applyGame, layoutStyleFor, useGame, useSettings } from '../../state';
+import { longPressFeedback, tapFeedback } from '../feedback';
 import { color, maxFontScale } from '../theme';
-import { seatFontScale, shouldRotateTable } from './geometry';
-import { HUB_SIZE, HubButton } from './HubButton';
-import { Seat } from './Seat';
+import { hubReach, seatFontScale, shouldRotateTable } from './geometry';
+import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
+import { Seat, type ComingSoon } from './Seat';
 
 /** Space between seats (Swift: 4 pt). */
 export const SEAT_GUTTER = 4;
 /** Seat corner radius (Swift: 75, scaled with text size). */
 export const SEAT_CORNER_RADIUS = 75;
 
-type Props = { onOpenMenu: () => void };
+type Props = { onOpenMenu: () => void; onComingSoon: (feature: ComingSoon) => void };
 
-export function PlayTable({ onOpenMenu }: Props) {
+export function PlayTable({ onOpenMenu, onComingSoon }: Props) {
   const { width, height } = useWindowDimensions();
   const playerCount = useGame((g) => g?.players.length ?? 0);
   const style = useSettings((s) => layoutStyleFor(s, playerCount));
   const [grid, setGrid] = useState({ width: 0, height: 0 });
+  const hubMode: HubMode = useGame((g) =>
+    g?.toxicModeSeatIndex !== undefined
+      ? 'applyToxic'
+      : g?.commanderDamageMode !== undefined
+        ? 'applyCommander'
+        : 'menu',
+  );
+  const onHub = useCallback(() => {
+    if (hubMode === 'applyToxic') {
+      longPressFeedback();
+      applyGame((g, env) => confirmToxic(closeSeatOptions(g), env));
+    } else if (hubMode === 'applyCommander') {
+      longPressFeedback();
+      applyGame((g, env) => confirmCommanderDamage(closeSeatOptions(g), env));
+    } else {
+      tapFeedback();
+      onOpenMenu();
+    }
+  }, [hubMode, onOpenMenu]);
 
   if (playerCount < 2) return null;
 
@@ -67,6 +94,9 @@ export function PlayTable({ onOpenMenu }: Props) {
                   <Seat
                     index={cell.playerIndex}
                     isTopRow={row.isTopRow}
+                    rotation={(rotate ? 90 : 0) + (row.isTopRow ? 180 : 0)}
+                    onComingSoon={onComingSoon}
+                    hubClearance={hubReach(layout, r, cell.playerIndex, hubSize)}
                     cornerRadius={SEAT_CORNER_RADIUS * fontScale}
                     fontScale={fontScale}
                   />
@@ -86,7 +116,7 @@ export function PlayTable({ onOpenMenu }: Props) {
               },
             ]}
           >
-            <HubButton size={hubSize} onPress={onOpenMenu} />
+            <HubButton size={hubSize} mode={hubMode} onPress={onHub} />
           </View>
         ) : null}
       </View>

@@ -1,59 +1,134 @@
 /**
- * One player's seat: outline, life and name, tap halves with hold repeat, the tap burst chip,
- * the 6/9 underline and distraction free. Port of the normal state of `PlayerSeat.swift`.
+ * One player's seat. Port of `PlayerSeat.swift` and its extensions: life and name, tap halves
+ * with hold repeat, the tap total chip, swipes (commander damage received and dealt, seat
+ * options, applying an edit), the commander and toxic editors, "Did you Die?", the death quip
+ * and Revive.
  *
- * Modes (commander damage, toxic), swipes, seat options, the death quip and Revive are
- * added in the next step; here a knocked-out seat simply fades to 25%.
- *
- * Each seat reads only its own player from the store, so a tap on one seat does not
+ * Feel: the swipe is decided on the UI thread. The options grid follows the finger there and
+ * springs open or shut the moment the finger lifts; only the resulting table change goes to
+ * JavaScript. Each seat reads only its own slice of the table, so a tap on one seat does not
  * redraw the others.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
-import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import { useShallow } from 'zustand/react/shallow';
 
-import { adjustLife, isEliminated, needsLifeMark, type HoldRepeatMode } from '../../rules';
+import {
+  adjustCommanderDamageDraft,
+  adjustLife,
+  adjustToxicDraft,
+  closeSeatOptions,
+  confirmCommanderDamage,
+  confirmPendingDeath,
+  confirmToxic,
+  needsLifeMark,
+  openCommanderDamageMode,
+  openCommanderDamageOutMode,
+  openSeatOptions,
+  openToxicMode,
+  resignSeat,
+  revive,
+  settleTransientModes,
+  type CommanderSlot,
+  type HoldRepeatMode,
+} from '../../rules';
 import { applyGame, useGame, useSettings } from '../../state';
-import { damageTick } from '../feedback';
+import { damageTick, longPressFeedback, tapFeedback } from '../feedback';
 import {
   alpha,
   color,
   motion,
-  numbers,
   opacity,
   radius,
   roundedFamily,
   space,
+  springs,
   stroke,
 } from '../theme';
-import { chipSlotSize, lifeFontToFit, lifeTextWidth, seatTextSizes } from './geometry';
+import { quipRevealMs, DeathQuip, QUIP_WORD_GAP } from './DeathQuip';
+import { SEAT_TEXT_BASE, seatTextSizes } from './geometry';
+import { NumberRow } from './NumberRow';
+import { SeatButton } from './SeatButton';
+import { SeatOptionsPanel, type SeatOption } from './SeatOptionsPanel';
 import { seatStrokeHex, seatTextHex } from './seatColors';
+import { seatView } from './seatView';
+import {
+  canRevealOptions,
+  decideSwipe,
+  isVertical,
+  revealProgress,
+  SWIPE_MIN_DISTANCE,
+  toSeatFrame,
+  type SeatRoleKind,
+  type SwipeAction,
+  type SwipeFlags,
+} from './swipe';
 import { createTapBurst, formatTapBurst, type TapBurstState } from './tapBurst';
 import { TapHalf } from './TapHalf';
+import { fitFontSize, GLYPH_WIDTH } from './textFit';
 
 /** A knocked-out seat fades to this strength (Swift: eliminatedSeatOpacityTarget). */
 export const ELIMINATED_SEAT_OPACITY = 0.25;
-/** How long a new life number takes to roll in. */
-const NUMBER_ROLL_MS = 140;
-/** Space the chip takes around its text: gap to the number, side padding, outline. */
-const CHIP_CHROME = space.xs + space.xs * 2 + stroke.hairline * 2;
-/** The chip's black fill lets a little of the seat show through. */
-const CHIP_FILL_OPACITY = 0.94;
+/** The full quip stays at full strength this long before the seat fades (Swift: 3 s). */
+export const QUIP_HOLD_BEFORE_FADE_MS = 3000;
+/** Distraction free has no quip: the seat fades this soon after the knockout. */
+const DISTRACTION_FREE_FADE_MS = 120;
+/** Swift: death line 30 pt (quip, Did you Die?, mode subtitles). */
+const DEATH_LINE = 30;
+/** Matches SEAT_TEXT_BASE.padding. */
+const SEAT_CONTENT_PAD = 12;
+
+/** Features whose screens arrive in later steps. */
+export type ComingSoon = 'profile' | 'color' | 'commander';
 
 type Props = {
   index: number;
   /** Far side of the table: turned 180 degrees so that player reads it. */
   isTopRow: boolean;
+  /** Total turn of this seat on screen, in degrees clockwise (table turn plus far side). */
+  rotation: number;
   cornerRadius: number;
   /** System text size multiplier (already capped). */
   fontScale: number;
+  onComingSoon: (feature: ComingSoon) => void;
+  /** How far the hub button reaches into this seat from its edge toward the table middle (0 if it does not). */
+  hubClearance: number;
 };
 
-function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
-  const player = useGame((g) => g?.players[index]);
+function SeatView({
+  index,
+  isTopRow,
+  rotation,
+  cornerRadius,
+  fontScale,
+  onComingSoon,
+  hubClearance,
+}: Props) {
+  const view = useGame(useShallow((g) => seatView(g, index)));
+  const { player, role } = view;
   const distractionFree = useSettings((s) => s.distractionFree);
   const speedCount = useSettings((s) => s.longPressSpeedCount);
   const step = useSettings((s) => s.longPressStep);
+  const reduceMotion = useReducedMotion();
   const holdMode: HoldRepeatMode = useMemo(
     () => (speedCount ? { kind: 'speedCount' } : { kind: 'fixedStep', step }),
     [speedCount, step],
@@ -64,50 +139,608 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
   const burstRef = useRef<ReturnType<typeof createTapBurst> | null>(null);
   if (burstRef.current === null) burstRef.current = createTapBurst(setBurst);
   useEffect(() => () => burstRef.current?.dispose(), []);
+  // Direction of the last change, so the new number rolls in from that side. Tagged with the
+  // seat's role: the first number of a new mode appears without rolling.
+  const [roll, setRoll] = useState<{ dir: 'below' | 'above'; role: SeatRoleKind } | undefined>(
+    undefined,
+  );
+  const rollFrom = roll?.role === role ? roll.dir : undefined;
+  const [lastSlot, setLastSlot] = useState<CommanderSlot>(0);
 
-  // Direction of the last change, so the new number rolls in from that side (Swift: numericText).
-  const [rollFrom, setRollFrom] = useState<'below' | 'above' | undefined>(undefined);
+  // ---- Taps: one dispatcher for life, commander drafts and the poison draft ----
 
-  const changeLife = useCallback(
-    (delta: number) => {
+  const roleRef = useRef(role);
+  useLayoutEffect(() => {
+    roleRef.current = role;
+  });
+  const changeBy = useCallback(
+    (delta: number, slot: CommanderSlot) => {
       // Feedback first, then the table (07-hard-parts.md, item 3).
       damageTick();
-      setRollFrom(delta > 0 ? 'below' : 'above');
-      applyGame((g, env) => adjustLife(g, index, delta, env));
+      setRoll({ dir: delta > 0 ? 'below' : 'above', role: roleRef.current });
+      setLastSlot(slot);
+      const r = roleRef.current;
+      if (r === 'commanderEditor') {
+        applyGame((g) => adjustCommanderDamageDraft(g, index, slot, delta));
+      } else if (r === 'toxicEditor') {
+        applyGame((g) => adjustToxicDraft(g, delta));
+      } else if (r === 'normal' || r === 'otherDuringToxic') {
+        applyGame((g, env) => adjustLife(g, index, delta, env));
+      } else {
+        return;
+      }
       burstRef.current?.record(delta);
     },
     [index],
   );
+  const stepSlot0 = useCallback((d: number) => changeBy(d, 0), [changeBy]);
+  const stepSlot1 = useCallback((d: number) => changeBy(d, 1), [changeBy]);
 
-  const lostForGood = !!player && (player.lostToCommanderDamage || player.lostToToxicPoison);
-  const canTap = !!player && !lostForGood;
-  const showSideGlyphs = canTap && !distractionFree;
-
-  // A seat that can no longer be tapped drops its running total.
+  // A new mode starts a fresh running total.
   useEffect(() => {
-    if (!showSideGlyphs) burstRef.current?.cancel();
-  }, [showSideGlyphs]);
+    burstRef.current?.cancel();
+  }, [role]);
+
+  // ---- Swipes ----
+
+  const runSwipe = useCallback(
+    (action: SwipeAction) => {
+      switch (action) {
+        case 'confirmCommander':
+          longPressFeedback();
+          applyGame((g, env) => confirmCommanderDamage(g, env));
+          return;
+        case 'confirmToxic':
+          longPressFeedback();
+          applyGame((g, env) => confirmToxic(g, env));
+          return;
+        case 'openIncoming':
+          tapFeedback();
+          // An open poison edit is applied, not thrown away (02-game-rules.md, Poison).
+          applyGame((g, env) => openCommanderDamageMode(confirmToxic(g, env), index));
+          return;
+        case 'openOutgoing':
+          tapFeedback();
+          applyGame((g, env) => openCommanderDamageOutMode(confirmToxic(g, env), index));
+          return;
+        case 'openOptions':
+          tapFeedback();
+          applyGame((g, env) => openSeatOptions(settleTransientModes(g, env), index));
+          return;
+        case 'closeOptions':
+          tapFeedback();
+          applyGame((g) => closeSeatOptions(g));
+          return;
+        case 'none':
+          return;
+      }
+    },
+    [index],
+  );
+
+  const flags = useSharedValue<SwipeFlags>({
+    role,
+    commanderModeOpen: view.commanderModeOpen,
+    lostForGood: view.lostForGood,
+    optionsOpen: view.optionsOpen,
+  });
+  useEffect(() => {
+    flags.set({
+      role,
+      commanderModeOpen: view.commanderModeOpen,
+      lostForGood: view.lostForGood,
+      optionsOpen: view.optionsOpen,
+    });
+  }, [flags, role, view.commanderModeOpen, view.lostForGood, view.optionsOpen]);
+
+  /** 0 = life showing, 1 = options grid fully up. */
+  const reveal = useSharedValue(view.optionsOpen ? 1 : 0);
+  const dragging = useSharedValue(false);
+  const seatHeight = useSharedValue(0);
+  const start = useSharedValue({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const target = view.optionsOpen ? 1 : 0;
+    reveal.set(reduceMotion ? target : withSpring(target, springs.standard));
+  }, [view.optionsOpen, reveal, reduceMotion]);
+
+  const pan = usePanGesture({
+    minDistance: SWIPE_MIN_DISTANCE,
+    enabled: !!player,
+    onBegin: (e) => {
+      'worklet';
+      start.set({ x: e.absoluteX, y: e.absoluteY });
+    },
+    onUpdate: (e) => {
+      'worklet';
+      const s = start.get();
+      const local = toSeatFrame(e.absoluteX - s.x, e.absoluteY - s.y, rotation);
+      const f = flags.get();
+      if (!canRevealOptions(f)) return;
+      if (!dragging.get() && !isVertical(local.x, local.y)) return;
+      dragging.set(true);
+      reveal.set(revealProgress(local.y, f.optionsOpen, seatHeight.get()));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      const s = start.get();
+      const local = toSeatFrame(e.absoluteX - s.x, e.absoluteY - s.y, rotation);
+      const f = flags.get();
+      const action = decideSwipe(local.x, local.y, f, seatHeight.get());
+      const wasDragging = dragging.get();
+      dragging.set(false);
+      // The grid springs to where it ends up right away, before JavaScript hears about it.
+      let target = f.optionsOpen ? 1 : 0;
+      if (action === 'openOptions') target = 1;
+      else if (action === 'closeOptions' || action === 'openOutgoing') target = 0;
+      if (wasDragging || action === 'openOptions' || action === 'closeOptions') {
+        reveal.set(
+          withSpring(target, {
+            ...springs.standard,
+            velocity: 0,
+            reduceMotion: ReduceMotion.System,
+          }),
+        );
+      }
+      if (action !== 'none') scheduleOnRN(runSwipe, action);
+    },
+  });
+
+  const contentSlide = useAnimatedStyle(() => ({
+    transform: [{ translateY: -reveal.get() * seatHeight.get() }],
+  }));
+  const panelSlide = useAnimatedStyle(() => ({
+    opacity: reveal.get(),
+    transform: [{ translateY: (1 - reveal.get()) * seatHeight.get() }],
+  }));
+
+  // ---- Knockout: quip, Revive, fade ----
+
+  const knockedOut = view.knockedOut;
+  // Revive shows after the last word, the seat fades 3 s later (distraction free: Revive at
+  // once, fade after 120 ms). Timers are tied to this knockout so a revive resets them.
+  const knockoutKey = knockedOut ? `${player?.id}|${view.quip}|${distractionFree}` : undefined;
+  const [phase, setPhase] = useState<{ key: string; reviveReady: boolean; faded: boolean }>();
+  const current = phase && phase.key === knockoutKey ? phase : undefined;
+  const reviveReady = distractionFree || (current?.reviveReady ?? false);
+  const faded = current?.faded ?? false;
+  useEffect(() => {
+    if (!knockoutKey) return;
+    const revealMs = distractionFree ? 0 : quipRevealMs(view.quip);
+    const fadeMs = distractionFree ? DISTRACTION_FREE_FADE_MS : revealMs + QUIP_HOLD_BEFORE_FADE_MS;
+    const t1 = setTimeout(
+      () => setPhase({ key: knockoutKey, reviveReady: true, faded: false }),
+      revealMs,
+    );
+    const t2 = setTimeout(
+      () => setPhase({ key: knockoutKey, reviveReady: true, faded: true }),
+      fadeMs,
+    );
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [knockoutKey, distractionFree, view.quip]);
+
+  const onOption = useCallback(
+    (option: SeatOption) => {
+      tapFeedback();
+      switch (option) {
+        case 'toxic':
+          applyGame((g, env) => openToxicMode(settleTransientModes(g, env), index));
+          return;
+        case 'resign':
+          longPressFeedback();
+          applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env)));
+          return;
+        default:
+          onComingSoon(option);
+      }
+    },
+    [index, onComingSoon],
+  );
+
+  const playerId = player?.id;
+  const onConfirmDeath = useCallback(() => {
+    if (!playerId) return;
+    longPressFeedback();
+    applyGame((g, env) => confirmPendingDeath(g, playerId, env));
+  }, [playerId]);
+  const onRevive = useCallback(() => {
+    if (!playerId) return;
+    tapFeedback();
+    applyGame((g, env) => revive(g, playerId, env));
+  }, [playerId]);
 
   if (!player) return <View style={[styles.fill, { borderRadius: cornerRadius }, styles.empty]} />;
 
+  // ---- What shows ----
+
   const strokeColor = seatStrokeHex(player);
   const textColor = seatTextHex(player);
-  const knockedOut = isEliminated(player) && !player.deathConfirmationPending;
-  const sizes = seatTextSizes(size.height, fontScale, !distractionFree);
-  // Room each side of the number for the tap total chip ("-100" fits).
-  // The life number is sized first; the chip slots use only the space left beside it,
-  // so the chip never shrinks or moves the number.
-  const lifeChars = String(player.currentLife).length;
-  const lifeSize = lifeFontToFit(sizes.life, lifeChars, size.width, sizes.padding);
+  const isEditor = role === 'commanderEditor';
+  const isToxic = role === 'toxicEditor';
+  const isFocus = role === 'incomingFocus' || role === 'outgoingFocus';
+  const lifeHalves = !isFocus && !isEditor && !isToxic && !view.lostForGood;
+  const halvesEnabled = !view.optionsOpen && (isEditor || isToxic || lifeHalves);
+  const showGlyphs = halvesEnabled && (isEditor || isToxic || !distractionFree);
+  const showName = !distractionFree;
+
+  const width = size.width;
+  // Seats next to the hub button keep their content clear of it: the hub sits on the seat's
+  // top edge (the edge toward the table middle), so the content area starts below it.
+  const hubInset = Math.max(0, hubClearance + space.xs - SEAT_CONTENT_PAD * fontScale);
+  const contentH = Math.max(0, size.height - hubInset);
+  const sizes = seatTextSizes(contentH, fontScale, showName);
+  const pad = sizes.padding;
+  // Wrapped text keeps clear of the seat's big rounded corners.
+  const innerW = Math.max(0, width - 2 * Math.max(pad, cornerRadius * 0.45));
+  const innerH = Math.max(0, contentH - pad * 2);
+  const deathLine = DEATH_LINE * fontScale;
+  const nameBase = sizes.name;
   const chipLabel = formatTapBurst(burst.net);
-  const freeSide =
-    size.width > 0
-      ? (size.width - sizes.padding * 2 - lifeTextWidth(lifeSize, lifeChars)) / 2
-      : sizes.chip * 4;
-  const chip = chipSlotSize(sizes.chip, chipLabel.length, freeSide, CHIP_CHROME);
-  const chipSlot = chip.slotWidth;
   const chipShown = burst.visible && burst.net !== 0;
-  const underline = needsLifeMark(player.currentLife);
+
+  const number = (
+    value: number,
+    base: number,
+    opts: { underline?: boolean; chip?: boolean; seatWidth?: number } = {},
+  ) => (
+    <NumberRow
+      value={value}
+      size={base}
+      seatWidth={opts.seatWidth ?? width}
+      padding={pad}
+      textColor={textColor}
+      withChip={showGlyphs}
+      chipBase={sizes.chip}
+      chipLabel={chipLabel}
+      chipShown={chipShown && (opts.chip ?? true)}
+      rollFrom={rollFrom}
+      underline={opts.underline}
+    />
+  );
+
+  const wrapped = (
+    text: string,
+    base: number,
+    room: number,
+    weight: 'medium' | 'semibold' | 'heavy',
+    tint: string,
+    maxLines?: number,
+  ) => {
+    const fontSize = fitFontSize(text, {
+      base,
+      min: 8,
+      width: innerW,
+      height: room,
+      glyph: GLYPH_WIDTH[weight],
+      maxLines,
+    });
+    return (
+      <Text
+        allowFontScaling={false}
+        style={[
+          styles.wrapped,
+          {
+            color: tint,
+            fontSize,
+            lineHeight: fontSize * 1.2,
+            fontWeight: weight === 'heavy' ? '800' : weight === 'semibold' ? '600' : '500',
+          },
+        ]}
+      >
+        {text}
+      </Text>
+    );
+  };
+  const secondary = alpha(textColor, opacity.secondary);
+
+  const banner = (title: string, subtitle: string, dfTitle: string) =>
+    distractionFree ? (
+      <View style={[styles.center, { padding: pad }]}>
+        {wrapped(dfTitle, nameBase, innerH, 'semibold', textColor)}
+      </View>
+    ) : (
+      <View style={[styles.center, { padding: pad, gap: space.m }]}>
+        {wrapped(title, nameBase, innerH * 0.55 - space.m, 'semibold', textColor)}
+        {wrapped(subtitle, deathLine * 0.72, innerH * 0.45, 'medium', secondary)}
+      </View>
+    );
+
+  /** Height the "Poison N" line takes, so the life stack does not grow toward the hub. */
+  function poisonRoom(nameSize: number): number {
+    return player!.toxicPoison > 0 && showName ? nameSize * 0.5 * 1.3 + sizes.spacing : 0;
+  }
+
+  const lifeView = () => {
+    if (player.deathConfirmationPending) {
+      // Most seats put the button beside the life (two lines, "Did you / Die?"), so the number
+      // keeps its full size and stays clear of the hub button. Narrow seats stack it underneath.
+      const sideFont = Math.min(deathLine * 0.8, Math.max(12, innerH * 0.2));
+      const sideBtnW = 'Did you'.length * GLYPH_WIDTH.semibold * sideFont + space.l * 2;
+      const contentW = width - pad * 2;
+      const sideBySide = contentW - sideBtnW - space.l >= contentW * 0.45;
+      const btnFont = sideBySide
+        ? sideFont
+        : Math.max(
+            10,
+            Math.min(
+              deathLine * 0.85,
+              Math.max(12, innerH * 0.16),
+              (innerW - space.l * 2) / ('Did you Die?'.length * GLYPH_WIDTH.semibold),
+            ),
+          );
+      const btnH = btnFont * 1.2 + space.m * 2;
+      const rest = sideBySide
+        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName)
+        : seatTextSizes(
+            Math.max(0, contentH - btnH - space.l - poisonRoom(sizes.name)),
+            fontScale,
+            showName,
+          );
+      const lifeWidth = sideBySide ? width - sideBtnW - space.l : width;
+      return (
+        <View
+          style={[styles.center, sideBySide && styles.row, { padding: pad, gap: space.l }]}
+          pointerEvents="box-none"
+        >
+          {wideBeside ? (
+            <View style={[styles.row, { gap: space.l, alignItems: 'center' }]} pointerEvents="none">
+              {wideLifeBlock(lifeWidth)}
+            </View>
+          ) : null}
+          <View
+            style={[styles.stack, { gap: rest.spacing }, wideBeside && styles.hidden]}
+            pointerEvents="none"
+          >
+            {number(player.currentLife, rest.life, {
+              underline: needsLifeMark(player.currentLife),
+              seatWidth: lifeWidth,
+            })}
+            {player.toxicPoison > 0 ? poisonLine(rest.name) : null}
+            {showName ? nameLine(rest.name) : null}
+          </View>
+          <SeatButton
+            style={[styles.outlineButton, { paddingHorizontal: space.l }]}
+            onPress={onConfirmDeath}
+            accessibilityLabel="Did you Die?"
+            accessibilityHint="Confirms you were eliminated and shows the defeat quip. Increase life or reduce poison if you are still in the game."
+          >
+            <Text
+              allowFontScaling={false}
+              numberOfLines={sideBySide ? 2 : 1}
+              style={[
+                styles.buttonText,
+                { color: textColor, fontSize: btnFont, lineHeight: btnFont * 1.2 },
+              ]}
+            >
+              {sideBySide ? 'Did you\nDie?' : 'Did you Die?'}
+            </Text>
+          </SeatButton>
+        </View>
+      );
+    }
+    if (knockedOut) {
+      const reviveFont = Math.max(11, nameBase * 0.55);
+      const reviveH = view.canRevive ? reviveFont * 1.2 + space.m * 2 + space.s : 0;
+      const quipFont = fitFontSize(view.quip, {
+        base: deathLine,
+        min: 8,
+        width: innerW,
+        height: Math.max(0, innerH - reviveH),
+        glyph: GLYPH_WIDTH.heavy,
+        wordGap: QUIP_WORD_GAP,
+      });
+      return (
+        <View style={[styles.fillAbs, { padding: pad }]} pointerEvents="box-none">
+          <View style={styles.center} pointerEvents="none">
+            {distractionFree ? (
+              number(player.currentLife, sizes.life)
+            ) : (
+              <DeathQuip
+                key={view.quip}
+                quip={view.quip}
+                fontSize={quipFont}
+                color={textColor}
+                animate
+              />
+            )}
+          </View>
+          {view.canRevive && reviveReady ? (
+            <Animated.View
+              entering={FadeIn.duration(motion.fade.duration)}
+              style={styles.reviveRow}
+              pointerEvents="box-none"
+            >
+              <SeatButton
+                style={[styles.outlineButton, { paddingHorizontal: space.page }]}
+                onPress={onRevive}
+                accessibilityLabel="Revive"
+                accessibilityHint="Restores this seat to just before you were eliminated."
+              >
+                <Text
+                  allowFontScaling={false}
+                  numberOfLines={1}
+                  style={[styles.buttonText, { color: textColor, fontSize: reviveFont }]}
+                >
+                  Revive
+                </Text>
+              </SeatButton>
+            </Animated.View>
+          ) : null}
+        </View>
+      );
+    }
+    if (wideBeside) {
+      return (
+        <View
+          style={[styles.center, styles.row, { padding: pad, gap: space.l }]}
+          pointerEvents="none"
+        >
+          {wideLifeBlock(width)}
+        </View>
+      );
+    }
+    const normal =
+      poisonRoom(sizes.name) > 0
+        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName)
+        : sizes;
+    return (
+      <View style={[styles.center, { padding: pad, gap: normal.spacing }]} pointerEvents="none">
+        {number(player.currentLife, normal.life, { underline: needsLifeMark(player.currentLife) })}
+        {showName && player.toxicPoison > 0 ? poisonLine(normal.name) : null}
+        {showName ? nameLine(normal.name) : null}
+      </View>
+    );
+  };
+
+  /**
+   * Long, low seats next to the hub (Focus Center, One + Many) put the name beside the number
+   * instead of under it, so the number keeps a readable size below the hub.
+   */
+  const wideBeside = showName && hubInset > 0 && width >= size.height * 2.4;
+  function wideLifeBlock(seatWidth: number) {
+    const lifeSize = seatTextSizes(contentH, fontScale, false).life;
+    const nameSize = Math.min(SEAT_TEXT_BASE.name * fontScale, (innerH - space.xs) / 1.25 / 1.5);
+    return (
+      <>
+        {number(player!.currentLife, lifeSize, {
+          underline: needsLifeMark(player!.currentLife),
+          seatWidth: seatWidth / 2,
+        })}
+        <View style={[styles.stack, { gap: space.xs, maxWidth: seatWidth * 0.35 }]}>
+          {player!.toxicPoison > 0 ? poisonLine(nameSize) : null}
+          {nameLine(nameSize)}
+        </View>
+      </>
+    );
+  }
+
+  function poisonLine(nameSize: number) {
+    return (
+      <Text
+        allowFontScaling={false}
+        numberOfLines={1}
+        style={[styles.poison, { color: secondary, fontSize: nameSize * 0.5 }]}
+      >
+        Poison {player!.toxicPoison}
+      </Text>
+    );
+  }
+  function nameLine(nameSize: number) {
+    return (
+      <Text
+        allowFontScaling={false}
+        numberOfLines={2}
+        adjustsFontSizeToFit
+        minimumFontScale={0.55}
+        style={[styles.name, { color: textColor, fontSize: nameSize }]}
+      >
+        {player!.name}
+      </Text>
+    );
+  }
+
+  const editorView = () => {
+    const captionRoom = distractionFree ? 0 : innerH * 0.3;
+    const caption = distractionFree
+      ? null
+      : wrapped(view.caption, nameBase * 0.72, captionRoom, 'medium', textColor, 2);
+    if (!view.partner) {
+      const numRoom = innerH - captionRoom - sizes.spacing;
+      return (
+        <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
+          {number(view.slot0, Math.min(70 * fontScale, numRoom / 1.2))}
+          {caption}
+        </View>
+      );
+    }
+    const labelSize = Math.max(9, nameBase * 0.42);
+    const rowRoom = (innerH - captionRoom - sizes.spacing * 2) / 2;
+    const num = Math.max(12, Math.min(70 * fontScale * 0.82, (rowRoom - labelSize * 1.25) / 1.2));
+    const row = (slot: CommanderSlot, label: string, value: number) => (
+      <View style={styles.stack}>
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          style={[styles.slotLabel, { color: secondary, fontSize: labelSize }]}
+        >
+          {label}
+        </Text>
+        {number(value, num, { chip: lastSlot === slot })}
+      </View>
+    );
+    return (
+      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
+        {row(0, view.slot0Label, view.slot0)}
+        {row(1, view.slot1Label, view.slot1)}
+        {caption}
+      </View>
+    );
+  };
+
+  const toxicView = () => {
+    const titleRoom = distractionFree ? 0 : innerH * 0.22;
+    const subRoom = distractionFree ? 0 : innerH * 0.26;
+    const numRoom = innerH - titleRoom - subRoom - sizes.spacing * 2;
+    return (
+      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
+        {distractionFree
+          ? null
+          : wrapped('Toxic', nameBase * 0.85, titleRoom, 'semibold', textColor, 1)}
+        {number(view.slot0, Math.min(70 * fontScale, numRoom / 1.2))}
+        {distractionFree
+          ? null
+          : wrapped(
+              'If this reaches 10+, you die!',
+              deathLine * 0.72,
+              subRoom,
+              'medium',
+              secondary,
+            )}
+      </View>
+    );
+  };
+
+  let content: ReactNode;
+  switch (role) {
+    case 'incomingFocus':
+      content = banner(
+        'Commander damage received',
+        'If any of these reach 21+, you die!',
+        'Received',
+      );
+      break;
+    case 'outgoingFocus':
+      content = banner(
+        'Commander damage dealt',
+        'What you’ve dealt to each opponent. Swipe up to return.',
+        'Dealt',
+      );
+      break;
+    case 'commanderEditor':
+      content = editorView();
+      break;
+    case 'toxicEditor':
+      content = toxicView();
+      break;
+    case 'otherDuringToxic':
+      content = distractionFree ? (
+        <View style={[styles.center, { padding: pad }]} pointerEvents="none">
+          {wrapped('Toxic', nameBase, innerH, 'semibold', textColor, 1)}
+        </View>
+      ) : (
+        lifeView()
+      );
+      break;
+    default:
+      content = lifeView();
+  }
+
+  // ---- Screen reader ----
 
   const label = knockedOut
     ? player.lostToToxicPoison
@@ -118,191 +751,166 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
     : player.deathConfirmationPending
       ? `${player.name}, confirm elimination`
       : player.name;
-  const value =
-    `${player.currentLife} life, starting total ${player.startingLife}` +
-    (player.toxicPoison > 0 ? `. Poison ${player.toxicPoison}` : '');
+  const value = (() => {
+    switch (role) {
+      case 'incomingFocus':
+        return 'Editing commander damage taken. Use the center return button, or swipe left or right on this seat to apply.';
+      case 'outgoingFocus':
+        return 'Editing commander damage dealt. Use the center return button, or swipe up, left or right on this seat to apply.';
+      case 'commanderEditor':
+        return view.partner
+          ? `Commander damage ${view.caption}: ${view.slot0} from commander, ${view.slot1} from partner`
+          : `Commander damage ${view.caption}: ${view.slot0}`;
+      case 'toxicEditor':
+        return `Editing toxic poison. Draft ${view.slot0}. Use the center return button, or swipe left or right on this seat to apply.`;
+    }
+    if (player.deathConfirmationPending)
+      return 'You may have been eliminated. Tap Did you Die? on this seat to confirm, or adjust life or poison if not.';
+    if (knockedOut) return `${view.quip}. Current life ${player.currentLife}`;
+    return (
+      `${player.currentLife} life, starting total ${player.startingLife}` +
+      (player.toxicPoison > 0 ? `. Poison ${player.toxicPoison}` : '')
+    );
+  })();
   const holdPhrase = speedCount
     ? 'touch and hold a half to keep counting, faster the longer you hold'
     : `touch and hold a half to change by ${step} every half second`;
-
   const onAccessibilityAction = (e: AccessibilityActionEvent) => {
-    if (!canTap) return;
     switch (e.nativeEvent.actionName) {
       case 'increment':
-        return changeLife(1);
+        return halvesEnabled ? changeBy(1, 0) : undefined;
       case 'decrement':
-        return changeLife(-1);
+        return halvesEnabled ? changeBy(-1, 0) : undefined;
       case 'increaseByStep':
-        return changeLife(step);
+        return halvesEnabled ? changeBy(step, 0) : undefined;
       case 'decreaseByStep':
-        return changeLife(-step);
+        return halvesEnabled ? changeBy(-step, 0) : undefined;
+      case 'partnerUp':
+        return view.partner ? changeBy(step, 1) : undefined;
+      case 'partnerDown':
+        return view.partner ? changeBy(-step, 1) : undefined;
+      case 'options':
+        return runSwipe(view.optionsOpen ? 'closeOptions' : 'openOptions');
     }
   };
+  const stepNoun = isEditor ? 'commander damage' : isToxic ? 'toxic poison' : 'life';
+
+  const halves = (onStep: (d: number) => void, key: string) => (
+    <View key={key} style={styles.halfRow}>
+      <TapHalf
+        direction={-1}
+        holdMode={holdMode}
+        enabled={halvesEnabled}
+        onStep={onStep}
+        pressColor={alpha(textColor, opacity.fillFaint)}
+      />
+      <TapHalf
+        direction={1}
+        holdMode={holdMode}
+        enabled={halvesEnabled}
+        onStep={onStep}
+        pressColor={alpha(textColor, opacity.fillFaint)}
+      />
+    </View>
+  );
+  const glyphRow = (key: string) => (
+    <View key={key} style={styles.glyphs} pointerEvents="none">
+      {['-', '+'].map((g) => (
+        <Text
+          key={g}
+          allowFontScaling={false}
+          style={[
+            styles.glyph,
+            { color: alpha(textColor, opacity.disabled), fontSize: sizes.glyph },
+          ]}
+        >
+          {g}
+        </Text>
+      ))}
+    </View>
+  );
+  const bands = isEditor && view.partner;
 
   return (
     <View
       style={[styles.fill, isTopRow && styles.flipped]}
-      onLayout={(e) =>
-        setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
-      }
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setSize({ width: w, height: h });
+        seatHeight.set(h);
+      }}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ text: value }}
-      accessibilityHint={`Use the left or right half of this tile to subtract or add one life, or ${holdPhrase}. Or swipe up or down to change by one when this element is selected.`}
+      accessibilityHint={`Use the left or right half of this tile to subtract or add one, or ${holdPhrase}. Swipe up on the seat for seat options. Swipe left or right to log commander damage taken by this player. Swipe down to see and edit commander damage this player has dealt, then swipe up to return.`}
       accessibilityActions={[
         { name: 'increment' },
         { name: 'decrement' },
-        { name: 'increaseByStep', label: `Increase life by ${step}` },
-        { name: 'decreaseByStep', label: `Decrease life by ${step}` },
+        { name: 'increaseByStep', label: `Increase ${stepNoun} by ${step}` },
+        { name: 'decreaseByStep', label: `Decrease ${stepNoun} by ${step}` },
+        ...(view.partner
+          ? [
+              { name: 'partnerUp', label: `Partner commander damage by ${step}` },
+              { name: 'partnerDown', label: `Partner commander damage by minus ${step}` },
+            ]
+          : []),
+        { name: 'options', label: 'Seat options' },
       ]}
       onAccessibilityAction={onAccessibilityAction}
     >
-      <Animated.View
-        style={[
-          styles.fill,
-          styles.chrome,
-          {
-            borderRadius: cornerRadius,
-            borderColor: strokeColor,
-            opacity: knockedOut ? ELIMINATED_SEAT_OPACITY : 1,
-            transitionProperty: 'opacity',
-            transitionDuration: motion.fadeSlow.duration,
-            transitionTimingFunction: 'ease-in-out',
-          },
-        ]}
-      >
-        {/* Number and name, drawn under the tap halves so touches always reach the halves. */}
-        <View
-          style={[styles.center, { padding: sizes.padding, gap: sizes.spacing }]}
-          pointerEvents="none"
+      <GestureDetector gesture={pan}>
+        <Animated.View
+          style={[
+            styles.fill,
+            styles.chrome,
+            {
+              borderRadius: cornerRadius,
+              borderColor: strokeColor,
+              opacity: knockedOut && faded ? ELIMINATED_SEAT_OPACITY : 1,
+              transitionProperty: 'opacity',
+              transitionDuration: motion.fadeSlow.duration,
+              transitionTimingFunction: 'ease-in-out',
+            },
+          ]}
         >
-          {/*
-            Three columns: an empty slot, the number, the chip slot. Both slots are the same
-            width, so the number stays centered and never shifts when the chip shows. The chip
-            stays mounted and only fades, which is light work on every tap.
-          */}
-          <View style={styles.numberRow}>
-            {showSideGlyphs ? <View style={{ width: chipSlot }} /> : null}
-            {/* Sized by lifeFontToFit rather than adjustsFontSizeToFit, which re-measures on every tap. */}
-            <Animated.Text
-              key={player.currentLife}
-              entering={
-                rollFrom === undefined
-                  ? undefined
-                  : (rollFrom === 'below' ? FadeInUp : FadeInDown)
-                      .duration(NUMBER_ROLL_MS)
-                      .reduceMotion(ReduceMotion.System)
-              }
-              allowFontScaling={false}
-              numberOfLines={1}
-              style={[
-                styles.life,
-                numbers,
-                {
-                  color: textColor,
-                  fontSize: lifeSize,
-                  lineHeight: lifeSize * 1.2,
-                  textDecorationLine: underline ? 'underline' : 'none',
-                  textDecorationColor: textColor,
-                },
-              ]}
-            >
-              {player.currentLife}
-            </Animated.Text>
-            {showSideGlyphs ? (
-              <View style={[styles.chipSlot, { width: chipSlot }]}>
-                <Animated.View
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: alpha(textColor, opacity.lineStandard),
-                      opacity: chipShown ? 1 : 0,
-                      transitionProperty: 'opacity',
-                      transitionDuration: chipShown ? motion.press.duration : motion.fade.duration,
-                    },
-                  ]}
-                >
-                  <Text
-                    allowFontScaling={false}
-                    numberOfLines={1}
-                    style={[
-                      styles.chipText,
-                      numbers,
-                      { color: textColor, fontSize: chip.fontSize },
-                    ]}
-                  >
-                    {chipLabel}
-                  </Text>
-                </Animated.View>
-              </View>
-            ) : null}
+          {/* Tap halves first, so touches reach them through the number and name. */}
+          <View style={styles.halves}>
+            {bands
+              ? [halves(stepSlot0, 'a'), halves(stepSlot1, 'b')]
+              : isEditor || isToxic || lifeHalves
+                ? halves(stepSlot0, 'a')
+                : null}
           </View>
-          {!distractionFree && player.toxicPoison > 0 ? (
-            <Text
-              allowFontScaling={false}
-              numberOfLines={1}
-              style={[
-                styles.poison,
-                { color: alpha(textColor, opacity.secondary), fontSize: sizes.name * 0.5 },
-              ]}
-            >
-              Poison {player.toxicPoison}
-            </Text>
+          {showGlyphs ? (
+            <View style={styles.halves} pointerEvents="none">
+              {bands ? [glyphRow('a'), glyphRow('b')] : glyphRow('a')}
+            </View>
           ) : null}
-          {!distractionFree ? (
-            <Text
-              allowFontScaling={false}
-              numberOfLines={2}
-              adjustsFontSizeToFit
-              minimumFontScale={0.55}
-              style={[styles.name, { color: textColor, fontSize: sizes.name }]}
-            >
-              {player.name}
-            </Text>
-          ) : null}
-        </View>
 
-        {showSideGlyphs ? (
-          <View style={styles.glyphs} pointerEvents="none">
-            <Text
-              allowFontScaling={false}
-              style={[
-                styles.glyph,
-                { color: alpha(textColor, opacity.disabled), fontSize: sizes.glyph },
-              ]}
-            >
-              -
-            </Text>
-            <Text
-              allowFontScaling={false}
-              style={[
-                styles.glyph,
-                { color: alpha(textColor, opacity.disabled), fontSize: sizes.glyph },
-              ]}
-            >
-              +
-            </Text>
-          </View>
-        ) : null}
-
-        <View style={styles.halves}>
-          <TapHalf
-            direction={-1}
-            holdMode={holdMode}
-            enabled={canTap}
-            onStep={changeLife}
-            pressColor={alpha(textColor, opacity.fillFaint)}
-          />
-          <TapHalf
-            direction={1}
-            holdMode={holdMode}
-            enabled={canTap}
-            onStep={changeLife}
-            pressColor={alpha(textColor, opacity.fillFaint)}
-          />
-        </View>
-      </Animated.View>
+          <Animated.View style={[styles.fillAbs, contentSlide]} pointerEvents="box-none">
+            <View style={[styles.fillAbs, { top: hubInset }]} pointerEvents="box-none">
+              {content}
+            </View>
+          </Animated.View>
+          <Animated.View
+            style={[styles.fillAbs, panelSlide]}
+            pointerEvents={view.optionsOpen ? 'box-none' : 'none'}
+          >
+            <SeatOptionsPanel
+              textColor={textColor}
+              strokeColor={strokeColor}
+              iconOnly={distractionFree}
+              linkedProfile={player.linkedProfileId !== undefined}
+              commanderName={player.commander?.name}
+              enabled={view.optionsOpen}
+              toxicDisabled={view.lostForGood}
+              fontScale={fontScale}
+              onSelect={onOption}
+            />
+          </Animated.View>
+        </Animated.View>
+      </GestureDetector>
     </View>
   );
 }
@@ -311,6 +919,7 @@ export const Seat = memo(SeatView);
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  fillAbs: { ...StyleSheet.absoluteFill },
   flipped: { transform: [{ rotate: '180deg' }] },
   empty: { borderWidth: stroke.standard, borderColor: color.line.subtle },
   chrome: {
@@ -324,27 +933,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numberRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
-  life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center' },
-  chipSlot: { paddingLeft: space.xs, alignItems: 'flex-start' },
-  chip: {
-    paddingHorizontal: space.xs,
-    paddingVertical: space.xs,
-    borderRadius: radius.small,
-    borderCurve: 'continuous',
-    borderWidth: stroke.hairline,
-    backgroundColor: alpha(color.field, CHIP_FILL_OPACITY),
-  },
-  chipText: { fontFamily: roundedFamily, fontWeight: '700' },
+  stack: { alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  hidden: { display: 'none' },
+  wrapped: { fontFamily: roundedFamily, textAlign: 'center' },
   poison: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
   name: { fontFamily: roundedFamily, fontWeight: '500', textAlign: 'center' },
+  slotLabel: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
+  outlineButton: {
+    paddingVertical: space.m,
+    borderRadius: radius.medium,
+    borderCurve: 'continuous',
+    borderWidth: stroke.standard,
+    borderColor: color.accent,
+    backgroundColor: color.field,
+  },
+  buttonText: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
+  reviveRow: { position: 'absolute', left: 0, right: 0, bottom: space.l, alignItems: 'center' },
   glyphs: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: space.m,
   },
   glyph: { fontFamily: roundedFamily, fontWeight: '800' },
-  halves: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
+  halves: { ...StyleSheet.absoluteFill },
+  halfRow: { flex: 1, flexDirection: 'row' },
 });

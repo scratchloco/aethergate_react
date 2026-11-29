@@ -11,3 +11,4 @@ export * from './clock';
 export * from './savedGame';
 export * from './recording';
 export * from './layout';
+export * from './quips';
