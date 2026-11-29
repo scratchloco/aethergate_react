@@ -75,6 +75,8 @@ import {
 import { quipRevealMs, DeathQuip, QUIP_WORD_GAP } from './DeathQuip';
 import { SEAT_TEXT_BASE, seatTextSizes } from './geometry';
 import { NumberRow } from './NumberRow';
+import { REORDER_HANDLE_TOP, ReorderHandle, reorderHandleBottom } from './ReorderHandle';
+import { reorderSource } from './reorder';
 import { SeatButton } from './SeatButton';
 import { SeatOptionsPanel, type SeatOption } from './SeatOptionsPanel';
 import { seatStrokeHex, seatTextHex } from './seatColors';
@@ -104,6 +106,11 @@ const DISTRACTION_FREE_FADE_MS = 120;
 const DEATH_LINE = 30;
 /** Matches SEAT_TEXT_BASE.padding. */
 const SEAT_CONTENT_PAD = 12;
+
+/** Swift: the handle's touch area is 96 wide. */
+const HANDLE_HIT_WIDTH = 96;
+/** The first-time hint lifts the options grid this far (Swift: half way). */
+const HINT_PEEK = 0.5;
 
 /** Go-first roulette: a go-last seat's outline and side marks dim to this (Swift). */
 const ROULETTE_LOSER_CHROME = 0.25;
@@ -136,6 +143,9 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const speedCount = useSettings((s) => s.longPressSpeedCount);
   const step = useSettings((s) => s.longPressStep);
   const reduceMotion = useReducedMotion();
+  const handlesHidden = useGame((g) => g?.reorderHandlesHidden ?? true);
+  const hintRunning = useTableUi((ui) => ui.hint.running);
+  const hintPeek = useTableUi((ui) => ui.hint.peekSeat === index);
   const holdMode: HoldRepeatMode = useMemo(
     () => (speedCount ? { kind: 'speedCount' } : { kind: 'fixedStep', step }),
     [speedCount, step],
@@ -251,9 +261,21 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     reveal.set(reduceMotion ? target : withSpring(target, springs.standard));
   }, [view.optionsOpen, reveal, reduceMotion]);
 
+  // First-time hint: the options grid peeks half way, then drops back.
+  const [peekShown, setPeekShown] = useState(false);
+  if (peekShown !== hintPeek) setPeekShown(hintPeek);
+  useEffect(() => {
+    if (!peekShown && reveal.get() === 0) return;
+    if (view.optionsOpen) return;
+    reveal.set(withSpring(peekShown ? HINT_PEEK : 0, springs.standard));
+    // Only a change of peek moves the grid; opening options has its own spring above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peekShown]);
+
   const pan = usePanGesture({
     minDistance: SWIPE_MIN_DISTANCE,
-    enabled: !!player,
+    // No swipes while the first-time hint shows them off.
+    enabled: !!player && !hintRunning,
     onBegin: (e) => {
       'worklet';
       start.set({ x: e.absoluteX, y: e.absoluteY });
@@ -263,6 +285,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       const s = start.get();
       const local = toSeatFrame(e.absoluteX - s.x, e.absoluteY - s.y, rotation);
       const f = flags.get();
+      // A seat is being reordered somewhere on the table.
+      if (reorderSource.get() >= 0) return;
       if (!canRevealOptions(f)) return;
       if (!dragging.get() && !isVertical(local.x, local.y)) return;
       dragging.set(true);
@@ -273,7 +297,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       const s = start.get();
       const local = toSeatFrame(e.absoluteX - s.x, e.absoluteY - s.y, rotation);
       const f = flags.get();
-      const action = decideSwipe(local.x, local.y, f, seatHeight.get());
+      const reordering = reorderSource.get() >= 0;
+      const action = reordering ? 'none' : decideSwipe(local.x, local.y, f, seatHeight.get());
       const wasDragging = dragging.get();
       dragging.set(false);
       // The grid springs to where it ends up right away, before JavaScript hears about it.
@@ -372,12 +397,29 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const halvesEnabled = !view.optionsOpen && (isEditor || isToxic || lifeHalves);
   const showGlyphs = halvesEnabled && (isEditor || isToxic || !distractionFree);
   const showName = !distractionFree;
+  const showHandle =
+    view.playerCount >= 2 &&
+    !view.commanderModeOpen &&
+    !view.toxicModeOpen &&
+    !view.optionsOpen &&
+    !peekShown &&
+    !handlesHidden;
 
   const width = size.width;
   // Seats next to the hub button keep their content clear of it: the hub sits on the seat's
   // top edge (the edge toward the table middle), so the content area starts below it.
   const hubInset = Math.max(0, hubClearance + space.xs - SEAT_CONTENT_PAD * fontScale);
-  const contentH = Math.max(0, size.height - hubInset);
+  // The reorder handle sits at the top center of the seat, and the content moves down below it
+  // while it shows (handles go away after the first damage). On a seat whose top center is
+  // taken by the hub button, it sits right beside the hub instead.
+  const handleBesideHub = hubClearance > 0;
+  const handleShift = handleBesideHub ? -(hubClearance + space.xs + HANDLE_HIT_WIDTH / 2) : 0;
+  const handleInset =
+    showHandle && !handleBesideHub
+      ? Math.max(0, reorderHandleBottom(fontScale) + space.xs - SEAT_CONTENT_PAD * fontScale)
+      : 0;
+  const topInset = Math.max(hubInset, handleInset);
+  const contentH = Math.max(0, size.height - topInset);
   const sizes = seatTextSizes(contentH, fontScale, showName);
   const pad = sizes.padding;
   // Wrapped text keeps clear of the seat's big rounded corners.
@@ -950,10 +992,30 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           ) : null}
 
           <Animated.View style={[styles.fillAbs, contentSlide]} pointerEvents="box-none">
-            <View style={[styles.fillAbs, { top: hubInset }]} pointerEvents="box-none">
+            <View style={[styles.fillAbs, { top: topInset }]} pointerEvents="box-none">
               {content}
             </View>
           </Animated.View>
+          {showHandle ? (
+            <View
+              style={[
+                styles.handle,
+                {
+                  top: REORDER_HANDLE_TOP,
+                  transform: [{ translateX: handleShift }],
+                },
+              ]}
+              pointerEvents="box-none"
+            >
+              <ReorderHandle
+                index={index}
+                textColor={textColor}
+                enabled={!hintRunning}
+                fontScale={fontScale}
+                seatSwipe={pan}
+              />
+            </View>
+          ) : null}
           <Animated.View
             style={[styles.fillAbs, panelSlide]}
             pointerEvents={view.optionsOpen ? 'box-none' : 'none'}
@@ -1035,6 +1097,7 @@ const styles = StyleSheet.create({
   },
   glyph: { fontFamily: roundedFamily, fontWeight: '800' },
   halves: { ...StyleSheet.absoluteFill },
+  handle: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   halfRow: { flex: 1, flexDirection: 'row' },
   roulettePulse: {
     backgroundColor: alpha(color.field, ROULETTE_PULSE_DIM),

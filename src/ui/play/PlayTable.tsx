@@ -7,15 +7,20 @@
  * big rounded corners follow the screen corners, and seat content sits in the middle,
  * clear of the notch and home bar.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import {
   cellFlex,
+  clearSeatSwapFlash,
   closeSeatOptions,
   confirmCommanderDamage,
   confirmToxic,
   hubPoint,
+  isTopRowSeat,
+  SEAT_SWAP_FLASH_MS,
+  seatFrames,
   tableLayout,
 } from '../../rules';
 import {
@@ -25,11 +30,22 @@ import {
   setTableUi,
   useGame,
   useSettings,
+  useTableUi,
 } from '../../state';
 import { longPressFeedback, tapFeedback } from '../feedback';
-import { color, maxFontScale } from '../theme';
+import { color, maxFontScale, motion } from '../theme';
 import { hubReach, seatFontScale, shouldRotateTable } from './geometry';
 import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
+import {
+  REORDER_HOVER_STROKE,
+  reorderHover,
+  reorderLifted,
+  resetReorder,
+  SWAP_FLASH_SCALE,
+  SWAP_FLASH_STROKE,
+  tableGeometry,
+} from './reorder';
+import { ReorderGhost } from './ReorderGhost';
 import { Seat } from './Seat';
 import { tableToScreen } from './wheelGeometry';
 
@@ -94,7 +110,44 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
     });
   }, [hubX, hubY]);
 
+  // Seat reorder finds the seat under the finger from these frames.
+  const gridW = grid.width;
+  const gridH = grid.height;
+  useEffect(() => {
+    tableGeometry.set({
+      frames: seatFrames(layout, gridW, gridH, SEAT_GUTTER),
+      table: { width: tableWidth, height: tableHeight },
+      screen: { width, height },
+      rotated: rotate,
+    });
+    // `layout` is rebuilt each render; its style and player count are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [style, playerCount, gridW, gridH, tableWidth, tableHeight, width, height, rotate]);
+  useEffect(() => () => resetReorder(), []);
+
+  // Both seats flash for 420 ms after a swap.
+  const flashGeneration = useGame((g) => g?.seatSwapFlashGeneration ?? 0);
+  const flashing = useGame((g) => (g?.seatSwapFlashIndices.length ?? 0) > 0);
+  useEffect(() => {
+    if (!flashing) return;
+    const t = setTimeout(
+      () => applyGame((g) => clearSeatSwapFlash(g, flashGeneration)),
+      SEAT_SWAP_FLASH_MS,
+    );
+    return () => clearTimeout(t);
+  }, [flashing, flashGeneration]);
+  const liftSeat = useTableUi((ui) => ui.reorderLiftSeat);
+  const hintRunning = useTableUi((ui) => ui.hint.running);
+  const hubPulsing = useTableUi((ui) => ui.hint.hubPulsing);
+
   if (playerCount < 2) return null;
+  const cornerRadius = SEAT_CORNER_RADIUS * fontScale;
+  const liftFrame =
+    liftSeat === undefined
+      ? undefined
+      : seatFrames(layout, grid.width, grid.height, SEAT_GUTTER).find(
+          (f) => f.playerIndex === liftSeat,
+        );
 
   return (
     <View style={styles.screen}>
@@ -116,23 +169,38 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
             setGrid({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
           }
         >
-          {layout.rows.map((row, r) => (
-            <View key={r} style={styles.row}>
-              {row.cells.map((cell) => (
-                <View key={cell.playerIndex} style={{ flex: cellFlex(row, cell) }}>
-                  <Seat
+          {layout.rows.map((row, r) => {
+            return (
+              <View key={r} style={styles.row}>
+                {row.cells.map((cell) => (
+                  <SeatCell
+                    key={cell.playerIndex}
                     index={cell.playerIndex}
-                    isTopRow={row.isTopRow}
-                    rotation={(rotate ? 90 : 0) + (row.isTopRow ? 180 : 0)}
-                    hubClearance={hubReach(layout, r, cell.playerIndex, hubSize)}
-                    cornerRadius={SEAT_CORNER_RADIUS * fontScale}
-                    fontScale={fontScale}
-                  />
-                </View>
-              ))}
-            </View>
-          ))}
+                    flex={cellFlex(row, cell)}
+                    cornerRadius={cornerRadius}
+                  >
+                    <Seat
+                      index={cell.playerIndex}
+                      isTopRow={row.isTopRow}
+                      rotation={(rotate ? 90 : 0) + (row.isTopRow ? 180 : 0)}
+                      hubClearance={hubReach(layout, r, cell.playerIndex, hubSize)}
+                      cornerRadius={cornerRadius}
+                      fontScale={fontScale}
+                    />
+                  </SeatCell>
+                ))}
+              </View>
+            );
+          })}
         </View>
+
+        <ReorderGhost
+          index={liftSeat}
+          frame={liftFrame}
+          isTopRow={liftSeat !== undefined && isTopRowSeat(layout, liftSeat)}
+          cornerRadius={cornerRadius}
+          fontScale={fontScale}
+        />
 
         {grid.width > 0 ? (
           <View
@@ -149,6 +217,8 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
               mode={hubMode}
               onPress={onHub}
               onHold={wheelAvailable ? onHubHold : undefined}
+              disabled={hintRunning}
+              pulsing={hubPulsing}
             />
           </View>
         ) : null}
@@ -157,7 +227,71 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   );
 }
 
+/**
+ * One seat's spot on the table: follows the finger while it is being reordered, lights up when
+ * a dragged seat is over it, and flashes after a swap. Port of the overlays on `playerSeat` in
+ * `PlayView.swift`.
+ */
+const SeatCell = memo(function SeatCell({
+  index,
+  flex,
+  cornerRadius,
+  children,
+}: {
+  index: number;
+  flex: number;
+  cornerRadius: number;
+  children: ReactNode;
+}) {
+  const swapFlash = useGame((g) => g?.seatSwapFlashIndices.includes(index) ?? false);
+  // While this seat is picked up, its lifted copy (ReorderGhost) follows the finger and the
+  // seat itself stays put, faded. Moving or re-stacking the seat itself mid-drag would make
+  // the phone drop the finger.
+  const pickedUp = useAnimatedStyle(() => ({
+    opacity: reorderLifted.get() === index ? PICKED_UP_OPACITY : 1,
+  }));
+  const hover = useAnimatedStyle(() => ({ opacity: reorderHover.get() === index ? 1 : 0 }));
+  return (
+    <Animated.View style={[{ flex }, pickedUp]}>
+      <Animated.View
+        style={[
+          styles.fill,
+          {
+            transform: [{ scale: swapFlash ? SWAP_FLASH_SCALE : 1 }],
+            transitionProperty: 'transform',
+            transitionDuration: motion.fade.duration,
+            transitionTimingFunction: 'ease-in-out',
+          },
+        ]}
+      >
+        {children}
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.outline, styles.hover, { borderRadius: cornerRadius }, hover]}
+        />
+        {swapFlash ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.outline,
+              styles.flash,
+              { borderRadius: cornerRadius, transform: [{ scale: 1.02 }] },
+            ]}
+          />
+        ) : null}
+      </Animated.View>
+    </Animated.View>
+  );
+});
+
+/** The seat being dragged stays in place at this strength while its copy follows the finger. */
+const PICKED_UP_OPACITY = 0.3;
+
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  outline: { ...StyleSheet.absoluteFill, borderCurve: 'continuous' },
+  hover: { borderWidth: REORDER_HOVER_STROKE, borderColor: color.line.strong },
+  flash: { borderWidth: SWAP_FLASH_STROKE, borderColor: color.accent },
   screen: { flex: 1, backgroundColor: color.field, overflow: 'hidden' },
   table: { position: 'absolute' },
   grid: { flex: 1, gap: SEAT_GUTTER },

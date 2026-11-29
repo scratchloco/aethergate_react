@@ -210,3 +210,45 @@ export function hubPoint(
   const rowHeight = (height - (n - 1) * gutter) / n;
   return { x: width / 2, y: top * rowHeight + (top - 1) * gutter + gutter / 2 };
 }
+
+export type SeatFrame = {
+  playerIndex: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/**
+ * Where each seat sits inside a grid of `width` x `height`: equal row heights, seats sized by
+ * `cellFlex`, `gutter` between rows and between seats. Same math as the play table's flex
+ * layout, so seat reorder can tell which seat is under the finger without measuring.
+ */
+export function seatFrames(
+  layout: TableLayout,
+  width: number,
+  height: number,
+  gutter: number,
+): SeatFrame[] {
+  const n = layout.rows.length;
+  if (n === 0) return [];
+  const rowHeight = (height - (n - 1) * gutter) / n;
+  const frames: SeatFrame[] = [];
+  layout.rows.forEach((row, r) => {
+    const total = row.cells.reduce((sum, c) => sum + cellFlex(row, c), 0);
+    const room = width - (row.cells.length - 1) * gutter;
+    let x = 0;
+    for (const cell of row.cells) {
+      const w = (room * cellFlex(row, cell)) / total;
+      frames.push({
+        playerIndex: cell.playerIndex,
+        x,
+        y: r * (rowHeight + gutter),
+        width: w,
+        height: rowHeight,
+      });
+      x += w + gutter;
+    }
+  });
+  return frames;
+}

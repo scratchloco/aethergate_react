@@ -6,24 +6,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useState } from 'react';
 
-import { supportedLayoutStyles, TABLE_LAYOUT_INFO, type TableLayoutStyle } from '../rules';
-import {
-  layoutStyleFor,
-  layoutStylePatch,
-  LONG_PRESS_STEPS,
-  settingsStore,
-  updateSettingsNow,
-  useSettings,
-} from '../state';
-import { Chip, Popup, PrimaryButton } from './components';
+import { TABLE_LAYOUT_INFO } from '../rules';
+import { layoutStyleFor, LONG_PRESS_STEPS, updateSettingsNow, useSettings } from '../state';
+import { Chip, Icon, Popup, PrimaryButton } from './components';
 import { tapFeedback } from './feedback';
-import { LayoutPreview } from './play/LayoutPreview';
+import { TableLayoutPicker } from './TableLayoutPicker';
 import { color, maxFontScale, opacity, radius, space, stroke, type } from './theme';
 
 const PLAYER_COUNTS = [2, 3, 4, 5, 6] as const;
-/** Layout picture tiles: two to a row in the popup, sideways like the table. */
-const LAYOUT_TILE_WIDTH = 96;
-const LAYOUT_PREVIEW_HEIGHT = 52;
+const CHEVRON_SIZE = 14;
 
 export function NewGamePopup({
   visible,
@@ -37,16 +28,26 @@ export function NewGamePopup({
   initialPlayerCount?: number;
 }) {
   const [count, setCount] = useState(initialPlayerCount);
+  const [pickingLayout, setPickingLayout] = useState(false);
   // Opening again starts from the count it was opened with.
   const [openedWith, setOpenedWith] = useState({ visible, initialPlayerCount });
   if (openedWith.visible !== visible || openedWith.initialPlayerCount !== initialPlayerCount) {
     setOpenedWith({ visible, initialPlayerCount });
     if (visible) setCount(initialPlayerCount);
+    setPickingLayout(false);
   }
   const style = useSettings((s) => layoutStyleFor(s, count));
   const speedCount = useSettings((s) => s.longPressSpeedCount);
   const step = useSettings((s) => s.longPressStep);
   const distractionFree = useSettings((s) => s.distractionFree);
+
+  if (pickingLayout) {
+    return (
+      <Popup visible={visible} onClose={() => setPickingLayout(false)}>
+        <TableLayoutPicker playerCount={count} onDone={() => setPickingLayout(false)} />
+      </Popup>
+    );
+  }
 
   return (
     <Popup visible={visible} onClose={onClose}>
@@ -61,17 +62,25 @@ export function NewGamePopup({
       </Section>
 
       <Section title="Table layout">
-        {supportedLayoutStyles(count).map((s) => (
-          <LayoutTile
-            key={s}
-            style={s}
-            playerCount={count}
-            selected={s === style}
-            onPress={() =>
-              updateSettingsNow(layoutStylePatch(settingsStore.getState().settings, count, s))
-            }
-          />
-        ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Table layout, ${count} players: ${TABLE_LAYOUT_INFO[style].title}`}
+          accessibilityHint="Choose how seats are arranged for this player count."
+          onPress={() => {
+            tapFeedback();
+            setPickingLayout(true);
+          }}
+          style={({ pressed }) => [styles.layoutRow, pressed && styles.pressed]}
+        >
+          <Text
+            maxFontSizeMultiplier={maxFontScale}
+            numberOfLines={1}
+            style={[type.rowTitle, styles.layoutRowText]}
+          >
+            {count} players: {TABLE_LAYOUT_INFO[style].title}
+          </Text>
+          <Icon name="chevron" size={CHEVRON_SIZE} color={color.text.secondary} />
+        </Pressable>
       </Section>
 
       <Section title="Touch and hold">
@@ -109,49 +118,6 @@ export function NewGamePopup({
   );
 }
 
-/** A layout choice: a small picture of the table with the style name under it. */
-function LayoutTile({
-  style,
-  playerCount,
-  selected,
-  onPress,
-}: {
-  style: TableLayoutStyle;
-  playerCount: number;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const info = TABLE_LAYOUT_INFO[style];
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${info.title} layout`}
-      accessibilityHint={info.subtitle}
-      accessibilityState={{ selected }}
-      onPress={() => {
-        tapFeedback();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        styles.tile,
-        selected && styles.tileSelected,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={styles.tilePreview}>
-        <LayoutPreview style={style} playerCount={playerCount} selected={selected} />
-      </View>
-      <Text
-        maxFontSizeMultiplier={maxFontScale}
-        numberOfLines={1}
-        style={[type.caption, selected ? styles.tileLabelSelected : styles.tileLabel]}
-      >
-        {info.title}
-      </Text>
-    </Pressable>
-  );
-}
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
@@ -168,19 +134,18 @@ const styles = StyleSheet.create({
   section: { gap: space.xs },
   sectionTitle: { color: color.text.secondary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  tile: {
-    width: LAYOUT_TILE_WIDTH,
-    padding: space.s,
-    gap: space.xs,
+  layoutRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s,
+    paddingVertical: space.m,
+    paddingHorizontal: space.l,
     borderRadius: radius.medium,
     borderCurve: 'continuous',
     borderWidth: stroke.hairline,
     borderColor: color.line.standard,
-    alignItems: 'center',
   },
-  tileSelected: { borderWidth: stroke.selected, borderColor: color.line.strong },
+  layoutRowText: { flex: 1, color: color.text.primary },
   pressed: { opacity: opacity.pressed },
-  tilePreview: { alignSelf: 'stretch', height: LAYOUT_PREVIEW_HEIGHT },
-  tileLabel: { color: color.text.secondary },
-  tileLabelSelected: { color: color.text.primary },
 });

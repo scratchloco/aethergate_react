@@ -25,6 +25,17 @@ export type RouletteState = {
   winnerSeat?: number;
 };
 
+export type HintState = {
+  running: boolean;
+  /** Seat whose options grid is peeking half way. */
+  peekSeat?: number;
+  hubPulsing: boolean;
+  /** The shortcut wheel preview is showing. */
+  wheelPreview: boolean;
+};
+
+export const IDLE_HINT: HintState = { running: false, hubPulsing: false, wheelPreview: false };
+
 export const IDLE_ROULETTE: RouletteState = { phase: 'idle', quips: {}, quipShownAtOnce: {} };
 
 export type TableUi = {
@@ -40,6 +51,10 @@ export type TableUi = {
   /** Pace nudge text while it shows. */
   paceQuip?: string;
   roulette: RouletteState;
+  /** Seat being dragged to a new place: its row draws above the others. */
+  reorderLiftSeat?: number;
+  /** First-time swipe hint, while it runs. */
+  hint: HintState;
   /** Middle of the hub button on screen (portrait coordinates), once the seats are measured. */
   hubCenter?: { x: number; y: number };
 };
@@ -54,6 +69,8 @@ const CLOSED: TableUi = {
   countdownSeconds: undefined,
   paceQuip: undefined,
   roulette: IDLE_ROULETTE,
+  reorderLiftSeat: undefined,
+  hint: IDLE_HINT,
 };
 
 export const tableUiStore = createStore<TableUi>()(() => ({ ...CLOSED }));
@@ -101,4 +118,20 @@ export function rouletteSeatView(r: RouletteState, index: number): RouletteSeatV
     quipShownAtOnce: r.quipShownAtOnce[index] ?? false,
     winner: r.phase === 'winner' && r.winnerSeat === index,
   };
+}
+
+/**
+ * Help's "Replay seat swipe hint": queued here (not saved) and run the next time the table
+ * shows with nothing open over it. Swift: `AppSettings.seatSwipeHintReplayPending`.
+ */
+export const swipeHintReplayStore = createStore<{ pending: boolean }>()(() => ({
+  pending: false,
+}));
+
+export function requestSwipeHintReplay(): void {
+  swipeHintReplayStore.setState({ pending: true });
+}
+
+export function useSwipeHintReplayPending(): boolean {
+  return useStore(swipeHintReplayStore, (s) => s.pending);
 }
