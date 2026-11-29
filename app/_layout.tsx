@@ -19,6 +19,17 @@ const NAV_THEME = {
   colors: { ...DarkTheme.colors, background: color.field, card: color.field },
 };
 
+/**
+ * The sheet's own native view is see-through unless given a color, so iOS draws its lighter
+ * see-through sheet edge at the rounded corners. An opaque black view matches the Swift sheets.
+ * (`style` replaces the default, so it keeps the default full-screen fill.)
+ */
+const MODAL_OPTIONS = {
+  presentation: 'modal',
+  animation: 'default',
+  unstable_nativeProps: { style: [StyleSheet.absoluteFill, { backgroundColor: color.field }] },
+} as const;
+
 // Open saved data before the first screen draws (all synchronous, a few milliseconds).
 bootstrapApp();
 
@@ -49,8 +60,8 @@ export default function RootLayout() {
             name="play"
             options={{ gestureEnabled: false, fullScreenGestureEnabled: false }}
           />
-          <Stack.Screen name="settings" options={{ presentation: 'modal', animation: 'default' }} />
-          <Stack.Screen name="history" options={{ presentation: 'modal', animation: 'default' }} />
+          <Stack.Screen name="settings" options={MODAL_OPTIONS} />
+          <Stack.Screen name="history" options={MODAL_OPTIONS} />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>
