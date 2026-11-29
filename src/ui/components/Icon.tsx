@@ -22,6 +22,9 @@ const ICONS = {
   pace: { sf: 'bubble.left.and.bubble.right.fill', fallback: '❝' },
   rematch: { sf: 'arrow.counterclockwise.circle.fill', fallback: '↺' },
   timer: { sf: 'timer', fallback: '◷' },
+  chevron: { sf: 'chevron.right', fallback: '›' },
+  check: { sf: 'checkmark.circle.fill', fallback: '✓' },
+  reorder: { sf: 'arrow.up.arrow.down.circle.fill', fallback: '⇅' },
   shortcuts: { sf: 'circle.grid.cross.fill', fallback: '✚' },
 } as const;
 

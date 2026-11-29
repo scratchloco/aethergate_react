@@ -54,3 +54,23 @@ export function wheelClockCenter(center: Point, screenHeight: number): Point {
   const below = Math.min(center.y + offset, screenHeight - WHEEL_CLOCK_HEIGHT / 2 - CLOCK_GAP);
   return { x: center.x, y: below };
 }
+
+/** The opposite of `tableToScreen`: a screen point in table coordinates. */
+export function screenToTable(
+  p: Point,
+  table: { width: number; height: number },
+  screen: { width: number; height: number },
+  rotated: boolean,
+): Point {
+  'worklet';
+  if (!rotated) {
+    return {
+      x: p.x - (screen.width - table.width) / 2,
+      y: p.y - (screen.height - table.height) / 2,
+    };
+  }
+  // Undo the 90 degree clockwise turn: screen (sx, sy) offsets become table (dy, -dx).
+  const sx = p.x - screen.width / 2;
+  const sy = p.y - screen.height / 2;
+  return { x: table.width / 2 + sy, y: table.height / 2 - sx };
+}

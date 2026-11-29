@@ -38,6 +38,7 @@ export type SeatView = {
   lostForGood: boolean;
   quip: string;
   canRevive: boolean;
+  playerCount: number;
 };
 
 function cardLabel(name: string | undefined, fallback: string): string {
@@ -63,6 +64,7 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
     lostForGood: false,
     quip: '',
     canRevive: false,
+    playerCount: game?.players.length ?? 0,
   };
   if (!game || !player) return base;
 

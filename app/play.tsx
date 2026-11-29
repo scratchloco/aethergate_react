@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Text } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
@@ -20,11 +20,14 @@ import {
   applyGame,
   gameStore,
   isAnythingOpen,
+  isWheelAvailable,
   layoutStyleFor,
   leaveTable,
   randomPaceQuip,
   randomVictoryQuip,
   recordEarlyEndForCurrentGame,
+  requestSwipeHintReplay,
+  swipeHintReplayStore,
   resetTableUi,
   setTableUi,
   settingsStore,
@@ -32,6 +35,8 @@ import {
   tableUiStore,
   useGame,
   useSettings,
+  updateSettingsNow,
+  useSwipeHintReplayPending,
   useTableUi,
   wheelShortcuts,
   type ComingSoon,
@@ -51,6 +56,7 @@ import { MenuPopup, type MenuItem } from '../src/ui/play/MenuPopup';
 import { PlayTable } from '../src/ui/play/PlayTable';
 import { startRoulette, stopRoulette, tapRoulette } from '../src/ui/play/rouletteRunner';
 import { useShake } from '../src/ui/play/shake';
+import { hintDecision, startHint, stopHint } from '../src/ui/play/swipeHint';
 import { ShortcutWheel } from '../src/ui/play/ShortcutWheel';
 import { VictoryOverlay } from '../src/ui/play/VictoryOverlay';
 import { WhoWonPopup } from '../src/ui/play/WhoWonPopup';
@@ -98,6 +104,7 @@ export default function PlayScreen() {
   // Leaving the table closes everything that was open over it.
   useEffect(() => {
     return () => {
+      stopHint();
       stopRoulette();
       resetTableUi();
     };
@@ -263,6 +270,58 @@ export default function PlayScreen() {
     applyGame((g, env) => noteTableActivity(g, env));
   }, []);
 
+  // ---- First-time swipe hint ----
+
+  const sessionId = useGame((g) => g?.sessionId);
+  const seatBusy = useGame(
+    (g) =>
+      g?.commanderDamageMode !== undefined ||
+      g?.toxicModeSeatIndex !== undefined ||
+      g?.expandedSeatOptionsIndex !== undefined,
+  );
+  const hintShown = useSettings((s) => s.seatSwipeHintHasShown);
+  const distractionFree = useSettings((s) => s.distractionFree);
+  const wheelAvailable = useSettings(isWheelAvailable);
+  const replayPending = useSwipeHintReplayPending();
+  const gateOpen = !isAnythingOpen(ui) && !celebrating && !ui.hint.running && hasGame;
+  const hintSessions = useRef(new Set<string>());
+  useEffect(() => {
+    if (!gateOpen || !sessionId) return;
+    const decision = hintDecision({
+      hasShown: hintShown,
+      replayPending,
+      distractionFree,
+      alreadyRanThisGame: hintSessions.current.has(sessionId),
+      seatBusy,
+    });
+    if (decision === 'wait') return;
+    hintSessions.current.add(sessionId);
+    const markShown = () => {
+      swipeHintReplayStore.setState({ pending: false });
+      updateSettingsNow({ seatSwipeHintHasShown: true });
+    };
+    if (decision === 'skip') {
+      markShown();
+      return;
+    }
+    startHint({
+      playerCount: gameStore.getState().game?.players.length ?? 0,
+      reduceMotion,
+      wheelPreview: wheelAvailable,
+      tap: tapFeedback,
+      onDone: markShown,
+    });
+  }, [
+    gateOpen,
+    sessionId,
+    hintShown,
+    replayPending,
+    distractionFree,
+    seatBusy,
+    wheelAvailable,
+    reduceMotion,
+  ]);
+
   const closeCountdown = useCallback(() => setTableUi({ countdownSeconds: undefined }), []);
   const closeDice = useCallback(() => setTableUi({ dice: undefined }), []);
 
@@ -288,6 +347,16 @@ export default function PlayScreen() {
           startedAt={startedAt}
           onSelect={onShortcut}
           onClose={() => setTableUi({ wheelOpen: false })}
+        />
+      ) : null}
+      {ui.hint.wheelPreview ? (
+        <ShortcutWheel
+          preview
+          shortcuts={shortcuts}
+          center={ui.hubCenter}
+          startedAt={startedAt}
+          onSelect={() => {}}
+          onClose={() => {}}
         />
       ) : null}
       {roulettePhase !== 'idle' ? (
@@ -324,6 +393,16 @@ export default function PlayScreen() {
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.subtitle]}>
           {soon?.body}
         </Text>
+        {ui.comingSoon === 'settings' ? (
+          // Help's replay button arrives with the settings step; this lets it be tried now.
+          <SecondaryButton
+            label="Replay seat swipe hint"
+            onPress={() => {
+              requestSwipeHintReplay();
+              setTableUi({ comingSoon: undefined });
+            }}
+          />
+        ) : null}
         <SecondaryButton label="OK" onPress={() => setTableUi({ comingSoon: undefined })} />
       </Popup>
     </>

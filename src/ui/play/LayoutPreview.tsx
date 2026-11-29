@@ -1,25 +1,29 @@
 /**
- * A small picture of a table layout: one rounded box per seat, rows as they sit at the table.
- * Port of the preview in `TableLayoutPickerSheet.swift`.
+ * A small picture of a table layout: one numbered rounded box per seat, rows as they sit at
+ * the table (far side on top). Port of `layoutPreview` in `TableLayoutPickerSheet.swift`.
  */
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { cellFlex, tableLayout, type TableLayoutStyle } from '../../rules';
-import { color, radius, space, stroke } from '../theme';
+import { color, maxFontScale, radius, space, stroke, type } from '../theme';
 
-type Props = { style: TableLayoutStyle; playerCount: number; selected: boolean };
+/** Swift: each mini seat is at least 28 tall. */
+const MIN_CELL_HEIGHT = 28;
 
-export function LayoutPreview({ style, playerCount, selected }: Props) {
+type Props = { style: TableLayoutStyle; playerCount: number };
+
+export function LayoutPreview({ style, playerCount }: Props) {
   const layout = tableLayout(style, playerCount);
   return (
     <View style={styles.grid} accessible={false}>
       {layout.rows.map((row, r) => (
         <View key={r} style={styles.row}>
           {row.cells.map((cell) => (
-            <View
-              key={cell.playerIndex}
-              style={[styles.seat, { flex: cellFlex(row, cell) }, selected && styles.seatSelected]}
-            />
+            <View key={cell.playerIndex} style={[styles.seat, { flex: cellFlex(row, cell) }]}>
+              <Text maxFontSizeMultiplier={maxFontScale} style={[type.badge, styles.number]}>
+                {cell.playerIndex + 1}
+              </Text>
+            </View>
           ))}
         </View>
       ))}
@@ -31,11 +35,14 @@ const styles = StyleSheet.create({
   grid: { flex: 1, gap: space.xs },
   row: { flex: 1, flexDirection: 'row', gap: space.xs },
   seat: {
+    minHeight: MIN_CELL_HEIGHT,
     borderRadius: radius.small,
     borderCurve: 'continuous',
     borderWidth: stroke.hairline,
-    borderColor: color.line.standard,
-    backgroundColor: color.fillFaint,
+    borderColor: color.line.strong,
+    backgroundColor: color.field,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  seatSelected: { borderColor: color.line.strong },
+  number: { color: color.text.secondary },
 });
