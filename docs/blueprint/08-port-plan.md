@@ -9,8 +9,10 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 | Foundation | 0 to 3 | Nothing to tap yet; the rules are proven by about 60 automated tests |
 | Play screen | 4 to 7 | A full game at the table: life, poison, commander damage, death, revive, hub, shortcuts, history saving |
 | Getting in and settings | 8 to 9 | Launch screen, new game setup, pods, players, settings, quips, history, help |
-| Online pieces | 11 | Moved to a future milestone (Casper, after step 9): analytics, Bug / Feedback. Step 10, commander search, was dropped |
-| Ship | 12 | TestFlight and Google Play internal testing builds |
+| Polish and new play features | 11 to 13 | Table polish and partner split, Two-Headed Giant, home and settings cleanup (added by Casper after step 9) |
+| Test build | 14 | "AetherGate Dev" installed from EAS next to the Swift app, with sound |
+| Online pieces | 15 | Analytics, Bug / Feedback (step 10, commander search, was dropped) |
+| Ship | 16 | TestFlight and Google Play internal testing builds (final step) |
 
 ## The PRs
 
@@ -27,8 +29,12 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 | 8 | **Launch and setup** | Launch screen with logo secret lines, Resume Game (restores the saved game) and Play last pod, New Game Setup, manual starting life, Select Pod, player picker, seat color sheet, profile link from seat | Start a game every way: new, pod, resume |
 | 9 | **Settings, people, history, help** | Settings hub and General, Play shortcuts, Quips (+ editors, secret editor), Pod People (Player Manager, player editor with stats, Pod Manager, pod editor), Game History list and detail, Help pages, version footer | Change every setting and see it take effect at the table |
 | 10 | ~~**Scryfall**~~ (dropped) | Dropped (Casper, step 9): commander selection is not brought into the rebuild because few players use it. No commander picker, Add Commander sheet, seat Commander menu or profile favorites. Commander damage tracking is unchanged. | n/a |
-| 11 | ~~**Firebase**~~ (future milestone) | Moved to a future milestone (Casper, after step 9). Bug / Feedback goes with it, because reports are sent through Firebase (Firestore); until then Settings has no Bug / Feedback row. Original scope: Analytics wrapper with every event and user property; feedback form and service with 15 s timeout; App Check (App Attest / Play Integrity, debug tokens); Android Firebase app registration; privacy manifest | Port of the feedback length tests; events show in Firebase DebugView; a report arrives by email from both platforms |
-| 12 | **Store readiness** (only when you say go) | Switch to the real ids so the App Store update replaces the Swift app, App icons (release and dev), splash, store screenshots, Android Data safety, EAS Submit to TestFlight and Play internal testing, README and CHANGELOG | Installed from TestFlight and Play internal testing |
+| 11 | **Table polish and partner split** | Screen stays awake only on the play table (normal sleep on Settings, setup and other screens); audit every background for true OLED black (#000000); remove "Swipe up to return" from Commander Damage Dealt; partner split on the fly: no partner setup before the game, every seat starts with one commander damage tracker, and a small + in the commander damage view splits that seat into two trackers mid-game | Rules tests for splitting (damage so far stays on the first commander); wake lock checked on device |
+| 12 | **Two-Headed Giant** | One-tap 2HG toggle (4 or 6 players) that pairs neighboring seats into teams with one shared life total starting at 30; commander damage and poison stay per player; team death, victory and history recording | Rules tests for team life, elimination and recording; play a 2HG game on device |
+| 13 | **Home and settings cleanup** | Quickstart from Pod moves into New Game Setup; Play last pod removed from the launch screen; more prominent sheet titles and top-bar buttons (Done, Close, Save, Start) with more space from the sheet edge; hidden Dev Mode (tap the version 5 times) that shows a Developer Settings row holding the Style Guide; Game History row on the main Settings page; deck links removed from players | Each change checked on a phone; contrast and screen-reader labels checked |
+| 14 | **Test build** | EAS development build "AetherGate Dev" installed on Casper's iPhone next to the Swift app; sound (tap click) turned on | Installs and plays a full game outside Expo Go |
+| 15 | **Firebase** | Analytics wrapper with every event and user property; feedback form and service with 15 s timeout (Bug / Feedback row in Settings); App Check (App Attest / Play Integrity, debug tokens); Android Firebase app registration; privacy manifest | Port of the feedback length tests; events show in Firebase DebugView; a report arrives by email from both platforms |
+| 16 | **Store readiness** (final step, only when you say go) | Switch to the real ids so the App Store update replaces the Swift app, App icons (release and dev), splash, store screenshots, Android Data safety, EAS Submit to TestFlight and Play internal testing, README and CHANGELOG | Installed from TestFlight and Play internal testing |
 
 ## Rules for every PR
 
@@ -40,4 +46,4 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 
 ## After launch (not in this plan)
 
-Ideas the Swift roadmap already lists, kept out of scope here: Moxfield / Archidekt deck links doing something, Live Activities / widgets, commander art on seats, an iPhone data import (decision 1).
+Ideas the Swift roadmap already lists, kept out of scope here: Live Activities / widgets, commander art on seats, an iPhone data import (decision 1).
