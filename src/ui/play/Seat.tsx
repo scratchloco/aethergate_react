@@ -848,15 +848,18 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
 
   // ---- Screen reader ----
 
-  const label = knockedOut
+  const status = knockedOut
     ? player.lostToToxicPoison
       ? `${player.name}, lost to toxic poison`
       : player.lostToCommanderDamage
         ? `${player.name}, lost to commander damage`
-        : `${player.name}, eliminated`
+        : player.lostWithTeam
+          ? `${player.name}, lost with their team`
+          : `${player.name}, eliminated`
     : player.deathConfirmationPending
       ? `${player.name}, confirm elimination`
       : player.name;
+  const label = view.teamLabel ? `${status}. ${view.teamLabel}` : status;
   const value = (() => {
     switch (role) {
       case 'incomingFocus':
@@ -873,9 +876,10 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     if (player.deathConfirmationPending)
       return 'You may have been eliminated. Tap Did you Die? on this seat to confirm, or adjust life or poison if not.';
     if (knockedOut) return `${view.quip}. Current life ${player.currentLife}`;
+    const shared = view.teamLabel ? 'team ' : '';
     return (
-      `${player.currentLife} life, starting total ${player.startingLife}` +
-      (player.toxicPoison > 0 ? `. Poison ${player.toxicPoison}` : '')
+      `${player.currentLife} ${shared}life, starting total ${player.startingLife}` +
+      (player.toxicPoison > 0 ? `. ${shared ? 'Team poison' : 'Poison'} ${player.toxicPoison}` : '')
     );
   })();
   const holdPhrase = speedCount

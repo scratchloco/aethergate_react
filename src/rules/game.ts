@@ -8,11 +8,12 @@
 import { produce } from 'immer';
 
 import { confirmCommanderDraft } from './commanderDamage';
-import { isEliminated } from './elimination';
+import { isEliminated, isLostForGood } from './elimination';
 import {
   assignDeathQuipForElimination,
   captureSnapshot,
   clearCommanderModeState,
+  deriveTeamPools,
   clearToxicModeState,
   dismissSeatOptions,
   filterKeys,
@@ -28,7 +29,14 @@ import {
   setPendingDeath,
   trackDeathQuipTransition,
 } from './internal';
-import { confirmToxicDraft, POISON_LETHAL } from './poison';
+import { confirmToxicDraft } from './poison';
+import {
+  poisonLethal,
+  supportsTwoHeadedGiant,
+  teamIndexOf,
+  teammateIndices,
+  TWO_HEADED_GIANT_LIFE,
+} from './teams';
 import {
   DEFAULT_ORANGE,
   type GameState,
@@ -36,6 +44,7 @@ import {
   type RGB,
   type RulesEnv,
   type SeatCard,
+  type TeamPools,
 } from './types';
 
 export const MIN_PLAYERS = 2;
@@ -78,13 +87,22 @@ export function guestPlayer(index: number, life: number, env: RulesEnv): Player 
 
 export function createGame(
   env: RulesEnv,
-  options: { playerCount?: number; startingLife?: number; podId?: string } = {},
+  options: {
+    playerCount?: number;
+    startingLife?: number;
+    podId?: string;
+    /** Two-Headed Giant (4 or 6 seats only): teams share life, starting at 30. */
+    twoHeadedGiant?: boolean;
+  } = {},
 ): GameState {
   const playerCount = options.playerCount ?? 4;
-  const startingLife = options.startingLife ?? DEFAULT_STARTING_LIFE;
   assertPlayerCount(playerCount);
+  const teams = options.twoHeadedGiant === true && supportsTwoHeadedGiant(playerCount);
+  const startingLife = teams
+    ? TWO_HEADED_GIANT_LIFE
+    : (options.startingLife ?? DEFAULT_STARTING_LIFE);
   const now = env.now();
-  return {
+  const game: GameState = {
     players: Array.from({ length: playerCount }, (_, i) => guestPlayer(i, startingLife, env)),
     sessionId: env.newId(),
     matchStartedAt: now,
@@ -105,6 +123,11 @@ export function createGame(
     reviveSnapshots: {},
     pendingDeathSnapshots: {},
   };
+  if (!teams) return game;
+  return produce(game, (s) => {
+    s.twoHeadedGiant = { life: [], poison: [] };
+    deriveTeamPools(s);
+  });
 }
 
 function applyColorsInPlace(p: Player, stroke: RGB, text: RGB, matches: boolean): void {
@@ -172,7 +195,7 @@ export function adjustLife(
   return produce(state, (s) => {
     if (!inRange(s, index)) return;
     const p = s.players[index];
-    if (p.lostToCommanderDamage || p.lostToToxicPoison) return;
+    if (isLostForGood(p)) return;
     const id = p.id;
     const oldLife = p.currentLife;
     const snap = captureSnapshot(s);
@@ -196,31 +219,48 @@ export function adjustLife(
       if (!p.deathConfirmationPending) trackDeathQuipTransition(s, id, oldLife, newLife, env);
     }
     refreshDeathConfirmationValidity(s, index);
-    notePossibleMatchEnd(s);
+    notePossibleMatchEnd(s, env);
   });
 }
 
 // ---- Death, resign, revive ----
 
-function confirmPendingDeathInPlace(s: GameState, playerId: string, env: RulesEnv): void {
+/** `settle: false` leaves the end-of-change bookkeeping to the caller (for confirming several at once). */
+function confirmPendingDeathInPlace(
+  s: GameState,
+  playerId: string,
+  env: RulesEnv,
+  settle = true,
+): boolean {
   const idx = s.players.findIndex((p) => p.id === playerId);
-  if (idx < 0 || !s.players[idx].deathConfirmationPending) return;
+  if (idx < 0 || !s.players[idx].deathConfirmationPending) return false;
   const pre = s.pendingDeathSnapshots[playerId];
-  if (pre === undefined) return;
+  if (pre === undefined) return false;
   delete s.pendingDeathSnapshots[playerId];
   s.reviveSnapshots[playerId] = plain(pre);
   const p = s.players[idx];
   p.deathConfirmationPending = false;
-  if (p.toxicPoison >= POISON_LETHAL) p.lostToToxicPoison = true;
+  if (p.toxicPoison >= poisonLethal(s)) p.lostToToxicPoison = true;
   if (hasCommanderTwentyOneAgainst(s, playerId)) p.lostToCommanderDamage = true;
   assignDeathQuipForElimination(s, playerId, env);
   markActivity(s, env);
-  notePossibleMatchEnd(s);
+  if (settle) notePossibleMatchEnd(s, env);
+  return true;
 }
 
-/** "Did you Die?" answered yes. Makes the knockout final and enables Revive. */
+/**
+ * "Did you Die?" answered yes. Makes the knockout final and enables Revive. In Two-Headed
+ * Giant the whole team goes out together (CR 810.8a).
+ */
 export function confirmPendingDeath(state: GameState, playerId: string, env: RulesEnv): GameState {
-  return produce(state, (s) => confirmPendingDeathInPlace(s, playerId, env));
+  return produce(state, (s) => {
+    const seat = s.players.findIndex((p) => p.id === playerId);
+    const teammateIds = seat < 0 ? [] : teammateIndices(s, seat).map((i) => s.players[i].id);
+    let changed = confirmPendingDeathInPlace(s, playerId, env, false);
+    for (const id of teammateIds)
+      changed = confirmPendingDeathInPlace(s, id, env, false) || changed;
+    if (changed) notePossibleMatchEnd(s, env);
+  });
 }
 
 /** Turning Auto-death on confirms every pending death that is from life alone (not poison or 21). */
@@ -231,11 +271,12 @@ export function flushPendingDeathsForAutoDeathOn(state: GameState, env: RulesEnv
         (p) =>
           p.deathConfirmationPending &&
           p.currentLife <= 0 &&
-          p.toxicPoison < POISON_LETHAL &&
+          p.toxicPoison < poisonLethal(s) &&
           !hasCommanderTwentyOneAgainst(s, p.id),
       )
       .map((p) => p.id);
-    for (const id of ids) confirmPendingDeathInPlace(s, id, env);
+    for (const id of ids) confirmPendingDeathInPlace(s, id, env, false);
+    if (ids.length > 0) notePossibleMatchEnd(s, env);
   });
 }
 
@@ -255,7 +296,7 @@ export function resignSeat(state: GameState, index: number, env: RulesEnv): Game
     s.reviveSnapshots[p.id] = pre;
     assignDeathQuipForElimination(s, p.id, env);
     markActivity(s, env);
-    notePossibleMatchEnd(s);
+    notePossibleMatchEnd(s, env);
     s.matchResignCount += 1;
   });
 }
@@ -275,10 +316,16 @@ export function revive(state: GameState, playerId: string, env: RulesEnv): GameS
     s.commanderDamage = snap.commanderDamage;
     s.deathQuips = snap.deathQuips;
     delete s.reviveSnapshots[playerId];
+    // Teammates went out together and come back together.
+    const seat = s.players.findIndex((p) => p.id === playerId);
+    if (seat >= 0) {
+      for (const i of teammateIndices(s, seat)) delete s.reviveSnapshots[s.players[i].id];
+    }
+    deriveTeamPools(s);
     clearCommanderModeState(s);
     clearToxicModeState(s);
     markActivity(s, env);
-    notePossibleMatchEnd(s);
+    notePossibleMatchEnd(s, env);
     s.matchReviveCount += 1;
   });
 }
@@ -309,13 +356,15 @@ export function resetToStartingLife(state: GameState, env: RulesEnv): GameState 
     for (const p of s.players) {
       p.currentLife = p.startingLife;
       delete p.commanderSplit;
+      delete p.lostWithTeam;
       p.lostToCommanderDamage = false;
       p.toxicPoison = 0;
       p.lostToToxicPoison = false;
       p.deathConfirmationPending = false;
     }
+    deriveTeamPools(s);
     markActivity(s, env);
-    notePossibleMatchEnd(s);
+    notePossibleMatchEnd(s, env);
   });
 }
 
@@ -329,13 +378,15 @@ function setUniformLifeInPlace(s: GameState, value: number, env: RulesEnv): void
     p.deathConfirmationPending = false;
     trackDeathQuipTransition(s, p.id, oldLife, value, env);
   }
+  deriveTeamPools(s);
   markActivity(s, env);
-  notePossibleMatchEnd(s);
+  notePossibleMatchEnd(s, env);
 }
 
 function resizeInPlace(s: GameState, newCount: number, fallbackLife: number, env: RulesEnv): void {
   assertPlayerCount(newCount);
   if (newCount === s.players.length) return;
+  if (!supportsTwoHeadedGiant(newCount)) delete s.twoHeadedGiant;
   s.reorderHandlesHidden = false;
   const templateLife = s.players[0]?.startingLife ?? fallbackLife;
   if (newCount > s.players.length) {
@@ -363,7 +414,7 @@ function resizeInPlace(s: GameState, newCount: number, fallbackLife: number, env
     s.draftByTargetIndex = filterKeys(plain(s.draftByTargetIndex), (k) => Number(k) < n);
   }
   if (s.toxicModeSeatIndex !== undefined && s.toxicModeSeatIndex >= n) clearToxicModeState(s);
-  notePossibleMatchEnd(s);
+  notePossibleMatchEnd(s, env);
 }
 
 /**
@@ -409,13 +460,32 @@ export function applyGameSetup(
       p.currentLife = life;
       p.startingLife = life;
       delete p.commanderSplit;
+      delete p.lostWithTeam;
       p.lostToCommanderDamage = false;
       p.toxicPoison = 0;
       p.lostToToxicPoison = false;
       p.deathConfirmationPending = false;
     }
+    deriveTeamPools(s);
     markActivity(s, env);
-    notePossibleMatchEnd(s);
+    notePossibleMatchEnd(s, env);
+  });
+}
+
+/**
+ * The one-tap Two-Headed Giant switch: a fresh match on the same seats. On: neighbors pair
+ * into teams sharing 30 life (4 or 6 seats only; otherwise nothing changes). Off: back to
+ * free-for-all at the standard 40.
+ */
+export function setTwoHeadedGiant(state: GameState, on: boolean, env: RulesEnv): GameState {
+  const n = state.players.length;
+  if (on && !supportsTwoHeadedGiant(n)) return state;
+  const fresh = applyGameSetup(state, n, on ? TWO_HEADED_GIANT_LIFE : DEFAULT_STARTING_LIFE, env);
+  return produce(fresh, (s) => {
+    if (on) s.twoHeadedGiant = { life: [], poison: [] };
+    else delete s.twoHeadedGiant;
+    deriveTeamPools(s);
+    notePossibleMatchEnd(s, env);
   });
 }
 
@@ -447,8 +517,9 @@ export function applyPerSeatStartingLife(
       p.deathConfirmationPending = false;
       trackDeathQuipTransition(s, p.id, oldLife, values[i], env);
     });
+    deriveTeamPools(s);
     markActivity(s, env);
-    notePossibleMatchEnd(s);
+    notePossibleMatchEnd(s, env);
   });
 }
 
@@ -469,6 +540,8 @@ export function swapPlayers(state: GameState, a: number, b: number): GameState {
     s.players[b] = pa;
     s.seatSwapFlashGeneration += 1;
     s.seatSwapFlashIndices = [a, b];
+    // Team life and poison stay with the team's seats.
+    if (s.twoHeadedGiant) s.players = teamPooledPlayers(plain(s.players), s.twoHeadedGiant);
   });
 }
 
@@ -476,6 +549,18 @@ export function swapPlayers(state: GameState, a: number, b: number): GameState {
 export function clearSeatSwapFlash(state: GameState, generation: number): GameState {
   return produce(state, (s) => {
     if (s.seatSwapFlashGeneration === generation) s.seatSwapFlashIndices = [];
+  });
+}
+
+/** Players with each seat's life and poison taken from its team's pool. */
+function teamPooledPlayers(players: Player[], pools: TeamPools): Player[] {
+  return players.map((p, i) => {
+    const t = teamIndexOf(i);
+    return {
+      ...p,
+      currentLife: pools.life[t] ?? p.currentLife,
+      toxicPoison: pools.poison[t] ?? p.toxicPoison,
+    };
   });
 }
 

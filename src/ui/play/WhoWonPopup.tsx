@@ -6,7 +6,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
-import { standingIndices, type EarlyEndChoice } from '../../rules';
+import { sideName, standingSides, type EarlyEndChoice } from '../../rules';
 import { useGame } from '../../state';
 import { SecondaryButton } from '../components';
 import { color, maxFontScale, space, type } from '../theme';
@@ -15,9 +15,13 @@ import { TablePopup } from './TablePopup';
 type Props = { onChoose: (choice: EarlyEndChoice) => void; onCancel: () => void };
 
 export function WhoWonPopup({ onChoose, onCancel }: Props) {
-  const indices = useGame(useShallow((g) => (g ? standingIndices(g) : [])));
-  const names = useGame(useShallow((g) => g?.players.map((p) => p.name) ?? []));
-  const standing = indices.map((i) => ({ i, name: names[i] ?? '' }));
+  // One button per player, or per team in Two-Headed Giant ("Ana & Ben").
+  const standing = useGame(
+    useShallow((g) => (g ? standingSides(g).map((side) => `${side[0]}:${sideName(g, side)}`) : [])),
+  ).map((key) => {
+    const at = key.indexOf(':');
+    return { i: Number(key.slice(0, at)), name: key.slice(at + 1) };
+  });
   return (
     <TablePopup title="Who won?" closeLabel="Keep playing" onClose={onCancel}>
       <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.body]}>

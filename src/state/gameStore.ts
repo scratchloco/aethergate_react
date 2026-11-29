@@ -226,6 +226,8 @@ export type GameSetup = {
   playerCount: number;
   startingLife: number;
   seatProfileIds: (string | undefined)[];
+  /** Two-Headed Giant (4 or 6 players): neighbors pair into teams at 30 shared life. */
+  twoHeadedGiant?: boolean;
 };
 
 /**
@@ -238,6 +240,7 @@ export function startFromSetup(setup: GameSetup): void {
   let game = createGame(env, {
     playerCount: setup.playerCount,
     startingLife: setup.startingLife,
+    twoHeadedGiant: setup.twoHeadedGiant,
   });
   setup.seatProfileIds.slice(0, setup.playerCount).forEach((id, index) => {
     const profile = id ? getProfile(db, id) : undefined;

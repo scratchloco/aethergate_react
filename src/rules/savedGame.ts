@@ -3,7 +3,7 @@
  * and reading it back for "Resume Game". Storage itself is in `state/gameStore.ts`;
  * this is the format and its checks.
  */
-import { standingIndices } from './elimination';
+import { standingSides } from './elimination';
 import { MAX_PLAYERS, MIN_PLAYERS } from './game';
 import type { GameState } from './types';
 
@@ -32,9 +32,9 @@ export function restoreGame(text: string | null | undefined): GameState | undefi
   return withoutTransientUi(file.game);
 }
 
-/** A saved game is worth offering as "Resume Game" while two or more players are still standing. */
+/** A saved game is worth offering as "Resume Game" while two or more players (or teams) are still standing. */
 export function isResumable(state: GameState): boolean {
-  return standingIndices(state).length >= 2;
+  return standingSides(state).length >= 2;
 }
 
 function withoutTransientUi(state: GameState): GameState {

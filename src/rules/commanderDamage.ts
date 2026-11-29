@@ -16,6 +16,7 @@ import {
   notePossibleMatchEnd,
   refreshDeathConfirmationValidity,
   setPendingDeath,
+  settleTeams,
   trackDeathQuipTransition,
 } from './internal';
 import type { CommanderSlot, GameState, Player, RulesEnv, Slots } from './types';
@@ -187,7 +188,7 @@ function confirmIncoming(s: GameState, t: number, env: RulesEnv): void {
   }
   clearCommanderModeState(s);
   refreshDeathConfirmationValidity(s, t);
-  notePossibleMatchEnd(s);
+  notePossibleMatchEnd(s, env);
 }
 
 function confirmOutgoing(s: GameState, src: number, env: RulesEnv): void {
@@ -196,21 +197,28 @@ function confirmOutgoing(s: GameState, src: number, env: RulesEnv): void {
   const pre = captureSnapshot(s);
   let anyApplied = false;
   const touched: number[] = [];
+  const lethal: number[] = [];
   s.players.forEach((_target, i) => {
     if (i === src) return;
     const r = applyDraftPair(s, source, i, s.draftByTargetIndex[i] ?? {}, env);
     if (r.lifeDelta !== 0) anyApplied = true;
-    handleLifeLethalTransition(s, i, pre.players[i].currentLife, pre, env);
-    if (r.reachedLethal) setPendingDeath(s, i, pre);
+    if (r.reachedLethal) lethal.push(i);
     touched.push(i);
   });
+  // Two-Headed Giant: damage to both opponents adds up on their shared life (CR 810.9)
+  // before checking who reached 0.
+  settleTeams(s, env);
+  for (const i of touched) {
+    handleLifeLethalTransition(s, i, pre.players[i].currentLife, pre, env);
+    if (lethal.includes(i)) setPendingDeath(s, i, pre);
+  }
   if (anyApplied) {
     hideReorderHandles(s);
     markActivity(s, env);
   }
   clearCommanderModeState(s);
   for (const i of touched) refreshDeathConfirmationValidity(s, i);
-  notePossibleMatchEnd(s);
+  notePossibleMatchEnd(s, env);
 }
 
 // ---- Public actions ----

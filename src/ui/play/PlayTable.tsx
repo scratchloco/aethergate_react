@@ -19,9 +19,12 @@ import {
   confirmToxic,
   hubPoint,
   isTopRowSeat,
+  isTwoHeadedGiant,
   SEAT_SWAP_FLASH_MS,
   seatFrames,
-  tableLayout,
+  tableLayoutFor,
+  type SeatFrame,
+  type TableLayout,
 } from '../../rules';
 import {
   applyGame,
@@ -32,8 +35,9 @@ import {
   useSettings,
   useTableUi,
 } from '../../state';
+import { Icon } from '../components';
 import { longPressFeedback, tapFeedback } from '../feedback';
-import { color, maxFontScale, motion } from '../theme';
+import { color, maxFontScale, motion, stroke } from '../theme';
 import { hubReach, seatFontScale, shouldRotateTable } from './geometry';
 import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
 import {
@@ -60,6 +64,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const { width, height } = useWindowDimensions();
   const playerCount = useGame((g) => g?.players.length ?? 0);
   const style = useSettings((s) => layoutStyleFor(s, playerCount));
+  const teams = useGame(isTwoHeadedGiant);
   const wheelAvailable = useSettings(isWheelAvailable);
   const [grid, setGrid] = useState({ width: 0, height: 0 });
   const hubMode: HubMode = useGame((g) =>
@@ -90,7 +95,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const tableWidth = rotate ? height : width;
   const tableHeight = rotate ? width : height;
   const fontScale = seatFontScale(PixelRatio.getFontScale(), maxFontScale);
-  const layout = tableLayout(style, Math.max(2, playerCount));
+  const layout = tableLayoutFor(style, Math.max(2, playerCount), teams);
   const hubSize = HUB_SIZE * fontScale;
   const hub = hubPoint(layout, grid.width, grid.height, SEAT_GUTTER);
   const measured = grid.width > 0;
@@ -122,7 +127,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
     });
     // `layout` is rebuilt each render; its style and player count are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [style, playerCount, gridW, gridH, tableWidth, tableHeight, width, height, rotate]);
+  }, [style, teams, playerCount, gridW, gridH, tableWidth, tableHeight, width, height, rotate]);
   useEffect(() => () => resetReorder(), []);
 
   // Both seats flash for 420 ms after a swap.
@@ -193,6 +198,10 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
             );
           })}
         </View>
+
+        {teams && measured ? (
+          <TeamLinks layout={layout} width={grid.width} height={grid.height} scale={fontScale} />
+        ) : null}
 
         <ReorderGhost
           index={liftSeat}
@@ -284,6 +293,63 @@ const SeatCell = memo(function SeatCell({
   );
 });
 
+/** Team link badge (Swift has no Two-Headed Giant; sized to clear the hub in a 6-seat table). */
+const TEAM_LINK = { width: 28, height: 48, icon: 16 } as const;
+
+/**
+ * Two-Headed Giant: a badge on the seam between teammates, so each team's row reads as one
+ * merged pool. Decorative: each seat's screen reader label already names the team.
+ */
+function TeamLinks({
+  layout,
+  width,
+  height,
+  scale,
+}: {
+  layout: TableLayout;
+  width: number;
+  height: number;
+  scale: number;
+}) {
+  const frames = seatFrames(layout, width, height, SEAT_GUTTER);
+  const at = (i: number): SeatFrame | undefined => frames.find((f) => f.playerIndex === i);
+  const w = TEAM_LINK.width * scale;
+  const h = TEAM_LINK.height * scale;
+  return (
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {layout.rows.map((row, r) => {
+        const [a, b] = row.cells.map((c) => at(c.playerIndex));
+        if (!a || !b) return null;
+        const seamX = a.x + a.width + SEAT_GUTTER / 2;
+        const midY = a.y + a.height / 2;
+        return (
+          <View
+            key={r}
+            style={[
+              styles.teamLink,
+              {
+                left: seamX - w / 2,
+                top: midY - h / 2,
+                width: w,
+                height: h,
+                borderRadius: w / 2,
+                transform: row.isTopRow ? [{ rotate: '180deg' }] : [],
+              },
+            ]}
+          >
+            <Icon name="partner" size={TEAM_LINK.icon * scale} color={color.accent} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** The seat being dragged stays in place at this strength while its copy follows the finger. */
 const PICKED_UP_OPACITY = 0.3;
 
@@ -297,4 +363,13 @@ const styles = StyleSheet.create({
   grid: { flex: 1, gap: SEAT_GUTTER },
   row: { flex: 1, flexDirection: 'row', gap: SEAT_GUTTER },
   hub: { position: 'absolute' },
+  teamLink: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.field,
+    borderWidth: stroke.selected,
+    borderColor: color.line.strong,
+    borderCurve: 'continuous',
+  },
 });
