@@ -38,6 +38,8 @@ export function Sheet({ visible, onClose, children }: Props) {
       animationType="slide"
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
       onRequestClose={onClose}
+      // The modal's own base layer is white by default and shows at the rounded corners.
+      backdropColor={color.field}
       statusBarTranslucent
     >
       <SafeAreaProvider>
