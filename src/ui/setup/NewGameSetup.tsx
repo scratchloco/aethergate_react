@@ -1,5 +1,6 @@
 /**
- * New Game Setup: player count, starting life (presets or any number), table layout, and
+ * New Game Setup: player count, Two-Headed Giant (4 or 6 players), starting life (presets or
+ * any number), table layout, and
  * who sits in each seat (Guest or a saved player). Start builds the game. Port of the
  * configure step in `SessionLaunchView.swift`. Opens from the launch screen (4 players)
  * and from the table's Menu (current player count).
@@ -9,9 +10,17 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { DEFAULT_STARTING_LIFE, MAX_PLAYERS, MIN_PLAYERS, TABLE_LAYOUT_INFO } from '../../rules';
+import {
+  DEFAULT_STARTING_LIFE,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  supportsTwoHeadedGiant,
+  TABLE_LAYOUT_INFO,
+  TEAM_POISON_LETHAL,
+  TWO_HEADED_GIANT_LIFE,
+} from '../../rules';
 import { layoutStyleFor, savedPlayers, useSettings, type GameSetup } from '../../state';
-import { Chip, Icon, PrimaryButton, Row, Sheet, SheetPage, Stepper } from '../components';
+import { Chip, Icon, PrimaryButton, Row, Sheet, SheetPage, Stepper, Toggle } from '../components';
 import { tapFeedback } from '../feedback';
 import { TableLayoutPicker } from '../TableLayoutPicker';
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
@@ -59,6 +68,10 @@ function SetupFlow({
   const [count, setCount] = useState(startCount);
   const [life, setLife] = useState<number>(DEFAULT_STARTING_LIFE);
   const [manualLife, setManualLife] = useState<number>(DEFAULT_STARTING_LIFE);
+  const [teamsChosen, setTeamsChosen] = useState(false);
+  // Remembered while switching counts, but only on at 4 or 6.
+  const teams = teamsChosen && supportsTwoHeadedGiant(count);
+  const startLife = teams ? TWO_HEADED_GIANT_LIFE : life;
   const [seats, setSeats] = useState<(string | undefined)[]>(() => resizeSeats([], startCount));
   // Read when the setup opens and after adding someone.
   const [players, setPlayers] = useState(savedPlayers);
@@ -131,8 +144,16 @@ function SetupFlow({
       back={{ label: 'Back', onPress: onClose }}
       action={{
         label: 'Start',
-        accessibilityHint: `Starts a ${count} player game at ${life} life`,
-        onPress: () => onStart({ playerCount: count, startingLife: life, seatProfileIds: seats }),
+        accessibilityHint: teams
+          ? `Starts a ${count} player Two-Headed Giant game, teams at ${startLife} life`
+          : `Starts a ${count} player game at ${life} life`,
+        onPress: () =>
+          onStart({
+            playerCount: count,
+            startingLife: startLife,
+            seatProfileIds: seats,
+            twoHeadedGiant: teams,
+          }),
       }}
     >
       <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
@@ -157,52 +178,78 @@ function SetupFlow({
           ))}
         </View>
 
-        <Label text="Starting life" />
-        <View style={styles.chips}>
-          {LIFE_PRESETS.map((n) => (
-            <Chip
-              key={n}
-              label={String(n)}
-              accessibilityLabel={`${n} starting life`}
-              selected={n === life}
-              fill
-              onPress={() => {
-                setLife(n);
-                setManualLife(n);
+        {supportsTwoHeadedGiant(count) ? (
+          <>
+            <Toggle
+              label="Two-Headed Giant"
+              value={teams}
+              hint="Pairs neighboring seats into teams that share life and poison"
+              onChange={(on) => {
+                tapFeedback();
+                setTeamsChosen(on);
               }}
             />
-          ))}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Adjust starting life manually"
-            accessibilityValue={{ text: `${life}` }}
-            onPress={() => {
-              tapFeedback();
-              setManualLife(life);
-              setPage({ name: 'life' });
-            }}
-            style={({ pressed }) => [
-              styles.pencil,
-              !isLifePreset(life) && styles.pencilSelected,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Icon name="pencil" size={PENCIL} color={color.text.primary} />
-          </Pressable>
-        </View>
-        {isLifePreset(life) ? null : (
+            {teams ? (
+              <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
+                Seats {teamPairs(count)} are teams. Each team shares {TWO_HEADED_GIANT_LIFE} life
+                and loses at {TEAM_POISON_LETHAL} poison. Commander damage stays per player.
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+
+        {teams ? null : <Label text="Starting life" />}
+        {teams ? null : (
+          <View style={styles.chips}>
+            {LIFE_PRESETS.map((n) => (
+              <Chip
+                key={n}
+                label={String(n)}
+                accessibilityLabel={`${n} starting life`}
+                selected={n === life}
+                fill
+                onPress={() => {
+                  setLife(n);
+                  setManualLife(n);
+                }}
+              />
+            ))}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Adjust starting life manually"
+              accessibilityValue={{ text: `${life}` }}
+              onPress={() => {
+                tapFeedback();
+                setManualLife(life);
+                setPage({ name: 'life' });
+              }}
+              style={({ pressed }) => [
+                styles.pencil,
+                !isLifePreset(life) && styles.pencilSelected,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon name="pencil" size={PENCIL} color={color.text.primary} />
+            </Pressable>
+          </View>
+        )}
+        {teams || isLifePreset(life) ? null : (
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
             Starting life: {life}
           </Text>
         )}
 
-        <Label text="Table layout" />
-        <Row
-          title={`${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
-          subtitle="Choose the table geometry for this player count."
-          accessibilityLabel={`Table layout, ${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
-          onPress={() => setPage({ name: 'layout' })}
-        />
+        {teams ? null : (
+          <>
+            <Label text="Table layout" />
+            <Row
+              title={`${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
+              subtitle="Choose the table geometry for this player count."
+              accessibilityLabel={`Table layout, ${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
+              onPress={() => setPage({ name: 'layout' })}
+            />
+          </>
+        )}
       </View>
 
       {seats.map((id, seat) => (
@@ -220,6 +267,13 @@ function SetupFlow({
       ))}
     </SheetPage>
   );
+}
+
+/** "1 and 2, 3 and 4" */
+function teamPairs(count: number): string {
+  const pairs: string[] = [];
+  for (let i = 1; i < count; i += 2) pairs.push(`${i} and ${i + 1}`);
+  return pairs.join(', ');
 }
 
 function Label({ text }: { text: string }) {

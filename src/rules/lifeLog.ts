@@ -8,6 +8,7 @@
  * LIFE_LOG_MERGE_MS apart. Changes that cancel out (-1 then +1) remove the line.
  * Only the current game is kept; a restart, rematch or new game starts an empty log.
  */
+import { sideName, sideOf } from './teams';
 import type { GameState } from './types';
 
 export type LifeLogEntry = {
@@ -44,20 +45,24 @@ export function noteLifeChanges(
   if (next.sessionId !== previous.sessionId) return [];
   const before = new Map(previous.players.map((p) => [p.id, p.currentLife]));
   const out = log.slice();
-  for (const p of next.players) {
+  for (const [seat, p] of next.players.entries()) {
     const from = before.get(p.id);
     if (from === undefined || from === p.currentLife) continue;
+    // Two-Headed Giant: one line per team, under the first seat, named "Ana & Ben".
+    const side = sideOf(next, seat);
+    if (side[0] !== seat) continue;
+    const name = sideName(next, side);
     const now = env.now();
     const last = out[out.length - 1];
     if (last && last.playerId === p.id && now - last.updatedAt < LIFE_LOG_MERGE_MS) {
       if (last.from === p.currentLife) out.pop();
-      else out[out.length - 1] = { ...last, to: p.currentLife, name: p.name, updatedAt: now };
+      else out[out.length - 1] = { ...last, to: p.currentLife, name, updatedAt: now };
       continue;
     }
     out.push({
       id: env.newId(),
       playerId: p.id,
-      name: p.name,
+      name,
       from,
       to: p.currentLife,
       at: now,

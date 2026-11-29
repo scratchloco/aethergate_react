@@ -16,10 +16,11 @@ import {
   refreshDeathConfirmationValidity,
   setPendingDeath,
 } from './internal';
+import { PLAYER_POISON_LETHAL, poisonLethal } from './teams';
 import type { GameState, RulesEnv } from './types';
 
-/** Poison counters that knock a player out. */
-export const POISON_LETHAL = 10;
+/** Poison counters that knock a player out (Two-Headed Giant teams: `TEAM_POISON_LETHAL`). */
+export const POISON_LETHAL = PLAYER_POISON_LETHAL;
 
 export function openToxicDraft(s: GameState, seatIndex: number): void {
   if (!inRange(s, seatIndex)) return;
@@ -42,11 +43,12 @@ export function confirmToxicDraft(s: GameState, env: RulesEnv): void {
     markActivity(s, env);
   }
   p.toxicPoison = next;
-  // 10 poison always asks "Did you Die?", whatever Auto-death says.
-  if (next >= POISON_LETHAL) setPendingDeath(s, t, pre);
+  // Lethal poison (10, or 15 for a Two-Headed Giant team) always asks "Did you Die?",
+  // whatever Auto-death says.
+  if (next >= poisonLethal(s)) setPendingDeath(s, t, pre);
   clearToxicModeState(s);
   refreshDeathConfirmationValidity(s, t);
-  notePossibleMatchEnd(s);
+  notePossibleMatchEnd(s, env);
 }
 
 /** Opens the poison editor on a seat. Discards an open commander damage draft. */

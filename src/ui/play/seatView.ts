@@ -13,6 +13,11 @@ import {
   FALLBACK_DEATH_QUIP,
   hasPartnerCommander,
   isEliminated,
+  isLostForGood,
+  isTwoHeadedGiant,
+  sideName,
+  sideOf,
+  teamIndexOf,
   type GameState,
   type Player,
 } from '../../rules';
@@ -39,6 +44,8 @@ export type SeatView = {
   quip: string;
   canRevive: boolean;
   playerCount: number;
+  /** Two-Headed Giant: "Team 1, Ana & Ben", for the screen reader. Empty otherwise. */
+  teamLabel: string;
 };
 
 function cardLabel(name: string | undefined, fallback: string): string {
@@ -65,6 +72,7 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
     quip: '',
     canRevive: false,
     playerCount: game?.players.length ?? 0,
+    teamLabel: '',
   };
   if (!game || !player) return base;
 
@@ -73,7 +81,10 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
   base.commanderModeOpen = mode !== undefined;
   base.toxicModeOpen = toxicSeat !== undefined;
   base.optionsOpen = game.expandedSeatOptionsIndex === index;
-  base.lostForGood = player.lostToCommanderDamage || player.lostToToxicPoison;
+  base.lostForGood = isLostForGood(player);
+  if (isTwoHeadedGiant(game)) {
+    base.teamLabel = `Team ${teamIndexOf(index) + 1}, ${sideName(game, sideOf(game, index))}`;
+  }
   base.knockedOut = isEliminated(player);
   if (base.knockedOut) {
     base.quip = game.deathQuips[player.id] ?? FALLBACK_DEATH_QUIP;

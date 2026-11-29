@@ -4,7 +4,8 @@
  */
 import { current, isDraft, type Draft } from 'immer';
 
-import { isEliminated, standingIndices } from './elimination';
+import { isEliminated, isLostForGood, standingSides } from './elimination';
+import { poisonLethal, sideName, sides } from './teams';
 import type { GameState, RulesEnv, Snapshot } from './types';
 
 /** Plain copy of a value from the draft, frozen in time (later edits to the draft do not leak in). */
@@ -96,7 +97,7 @@ export function refreshDeathConfirmationValidity(s: GameState, index: number): v
   const p = s.players[index];
   if (!p.deathConfirmationPending) return;
   const wouldDie =
-    p.currentLife <= 0 || p.toxicPoison >= 10 || hasCommanderTwentyOneAgainst(s, p.id);
+    p.currentLife <= 0 || p.toxicPoison >= poisonLethal(s) || hasCommanderTwentyOneAgainst(s, p.id);
   if (!wouldDie) {
     p.deathConfirmationPending = false;
     delete s.pendingDeathSnapshots[p.id];
@@ -167,16 +168,124 @@ export function syncEliminationOrder(s: GameState): void {
   }
 }
 
-/** Runs after every change that might end the match. */
-export function notePossibleMatchEnd(s: GameState): void {
+// ---- Two-Headed Giant ----
+
+/**
+ * Sets each team's pool from its first player and copies it to the teammates. For changes
+ * that set life outright (resets, revive, a new game), where there is no delta to merge.
+ */
+export function deriveTeamPools(s: GameState): void {
+  if (!s.twoHeadedGiant) return;
+  const pools: GameState['twoHeadedGiant'] = { life: [], poison: [] };
+  for (const side of sides(s)) {
+    const first = s.players[side[0]];
+    pools.life.push(first.currentLife);
+    pools.poison.push(first.toxicPoison);
+  }
+  s.twoHeadedGiant = pools;
+  applyTeamPools(s);
+}
+
+/** Copies each team's pool onto its players (life and poison belong to the team's seats). */
+export function applyTeamPools(s: GameState): void {
+  const pools = s.twoHeadedGiant;
+  if (!pools) return;
+  sides(s).forEach((side, t) => {
+    for (const i of side) {
+      s.players[i].currentLife = pools.life[t] ?? s.players[i].currentLife;
+      s.players[i].toxicPoison = pools.poison[t] ?? s.players[i].toxicPoison;
+    }
+  });
+}
+
+/**
+ * Two-Headed Giant bookkeeping after any change (no-op otherwise):
+ * 1. Life and poison changes on each player are added to the team pool (CR 810.9, 810.10), and
+ *    every teammate shows the new pool.
+ * 2. "Did you Die?" is asked of the whole team, or of nobody once the team is safe again.
+ * 3. A player out to commander damage or poison takes the teammates out too (CR 810.8a).
+ * 4. Knocked-out teammates share the revive point and each get a quip; standing ones get neither.
+ */
+export function settleTeams(s: GameState, env?: RulesEnv): void {
+  const pools = s.twoHeadedGiant;
+  if (!pools) return;
+  sides(s).forEach((side, t) => {
+    const members = side.map((i) => s.players[i]);
+    const baseLife = pools.life[t] ?? members[0].currentLife;
+    const basePoison = pools.poison[t] ?? members[0].toxicPoison;
+    let life = baseLife;
+    let poison = basePoison;
+    for (const p of members) {
+      life += p.currentLife - baseLife;
+      poison += p.toxicPoison - basePoison;
+    }
+    poison = Math.max(0, poison);
+    pools.life[t] = life;
+    pools.poison[t] = poison;
+    for (const p of members) {
+      p.currentLife = life;
+      p.toxicPoison = poison;
+    }
+
+    const lethal = poisonLethal(s);
+    const dying =
+      life <= 0 || poison >= lethal || members.some((p) => hasCommanderTwentyOneAgainst(s, p.id));
+    if (members.some((p) => p.deathConfirmationPending)) {
+      const snap = members.map((p) => s.pendingDeathSnapshots[p.id]).find((x) => x !== undefined);
+      for (const p of members) {
+        if (!dying) {
+          p.deathConfirmationPending = false;
+          delete s.pendingDeathSnapshots[p.id];
+        } else if (
+          !p.deathConfirmationPending &&
+          !isLostForGood(p) &&
+          !s.eliminationOrder.includes(p.id) &&
+          snap !== undefined
+        ) {
+          // Out only through the shared total just now: asked along with the teammate.
+          p.deathConfirmationPending = true;
+          s.pendingDeathSnapshots[p.id] = plain(snap);
+        }
+      }
+    }
+
+    const teamLost = members.some(
+      (p) => !p.deathConfirmationPending && (p.lostToCommanderDamage || p.lostToToxicPoison),
+    );
+    for (const p of members) {
+      const ownLoss = p.lostToCommanderDamage || p.lostToToxicPoison;
+      if (teamLost && !ownLoss && !p.deathConfirmationPending) p.lostWithTeam = true;
+      else delete p.lostWithTeam;
+    }
+
+    const revivePoint = members.map((p) => s.reviveSnapshots[p.id]).find((x) => x !== undefined);
+    for (const p of members) {
+      if (isEliminated(p)) {
+        if (revivePoint !== undefined && s.reviveSnapshots[p.id] === undefined) {
+          s.reviveSnapshots[p.id] = plain(revivePoint);
+        }
+        if (env) assignDeathQuipForElimination(s, p.id, env);
+      } else {
+        delete s.reviveSnapshots[p.id];
+        if (!p.deathConfirmationPending) delete s.deathQuips[p.id];
+      }
+    }
+  });
+}
+
+/** Runs after every change that might end the match. Pass `env` so knocked-out teammates get a quip. */
+export function notePossibleMatchEnd(s: GameState, env?: RulesEnv): void {
+  settleTeams(s, env);
   syncEliminationOrder(s);
   s.matchLifecycleTick += 1;
-  const standing = standingIndices(s);
+  const standing = standingSides(s);
   if (standing.length === 1) {
-    const i = standing[0];
+    const side = standing[0];
+    const i = side[0];
     const p = s.players[i];
+    const playerName = sideName(s, side);
     if (s.victory === undefined || s.victory.playerId !== p.id) {
-      s.victory = { seatIndex: i, playerName: p.name, playerId: p.id };
+      s.victory = { seatIndex: i, playerName, playerId: p.id };
     }
   } else {
     s.victory = undefined;

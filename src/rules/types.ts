@@ -48,7 +48,18 @@ export type Player = {
    * per commander (slot 0 and slot 1). Every seat starts unsplit; resets clear it.
    */
   commanderSplit?: boolean;
+  /**
+   * Two-Headed Giant: out because a teammate lost to commander damage or poison
+   * (CR 810.8a, a team wins and loses together). Life alone needs no flag: it is shared.
+   */
+  lostWithTeam?: boolean;
 };
+
+/**
+ * Two-Headed Giant team pools, one entry per team (seats 0+1, 2+3, 4+5).
+ * Each teammate's `currentLife` and `toxicPoison` mirror their team's entry.
+ */
+export type TeamPools = { life: number[]; poison: number[] };
 
 /** Commander damage slots: 0 = main commander, 1 = partner (only when the source has a partner or was split). */
 export type CommanderSlot = 0 | 1;
@@ -111,6 +122,8 @@ export type GameState = {
   reviveSnapshots: Record<string, Snapshot>;
   /** With Auto-death off: the revive point to use once "Did you Die?" is confirmed. Treat as private. */
   pendingDeathSnapshots: Record<string, Snapshot>;
+  /** Set while playing Two-Headed Giant (4 or 6 seats, neighbors paired into teams). */
+  twoHeadedGiant?: TeamPools;
 };
 
 /**

@@ -7,7 +7,7 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
 /** Resets that ask "Who won?" first when the game is not over. */
-export type PendingReset = 'restart' | 'rematch' | 'newGame' | 'returnHome';
+export type PendingReset = 'restart' | 'rematch' | 'newGame' | 'returnHome' | 'twoHeadedGiant';
 
 export type RoulettePhase = 'idle' | 'spinning' | 'quip' | 'winner';
 

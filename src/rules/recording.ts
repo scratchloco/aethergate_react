@@ -9,7 +9,8 @@
  */
 import { produce } from 'immer';
 
-import { earlyEndFinishPlace, finishPlace, isEliminated, standingIndices } from './elimination';
+import { earlyEndFinishPlace, finishPlace, standingIndices, standingSides } from './elimination';
+import { sideOf } from './teams';
 import type { GameState } from './types';
 
 // ---- Data shapes ----
@@ -152,15 +153,18 @@ export type RetractResult = {
   retracted?: RecordedMatch;
 };
 
-/** Saves the game when exactly one player is left. At most once per session. */
+/**
+ * Saves the game when exactly one player (or Two-Headed Giant team) is left. At most once per
+ * session. A team's winner seat is its first seat; both teammates count as winners.
+ */
 export function recordLastStandingIfNeeded(
   book: MatchBook,
   game: GameState,
   env: RecordingEnv,
 ): RecordResult {
-  const standing = standingIndices(game);
+  const standing = standingSides(game);
   if (standing.length !== 1) return { book };
-  const winner = standing[0];
+  const winner = standing[0][0];
   return record(book, game, env, winner, 'lastStanding', (i) => finishPlace(game, i, winner));
 }
 
@@ -182,7 +186,7 @@ export function recordEarlyEnd(
     if (!standing.includes(choice.seatIndex)) return { book };
     winner = choice.seatIndex;
   }
-  if (standing.length < 2) return { book };
+  if (standingSides(game).length < 2) return { book };
   return record(book, game, env, winner, winner === undefined ? 'draw' : 'chosenWinner', (i) =>
     earlyEndFinishPlace(game, i, winner),
   );
@@ -194,8 +198,7 @@ export function recordEarlyEnd(
  * recorded. Early endings are saved with 2+ standing on purpose and are never retracted.
  */
 export function retractIfMatchReopened(book: MatchBook, game: GameState): RetractResult {
-  const standing = game.players.filter((p) => !isEliminated(p));
-  if (standing.length < 2) return { book };
+  if (standingSides(game).length < 2) return { book };
   const existing = findMatchForSession(book, game.sessionId);
   if (!existing || resultKindOf(existing) !== 'lastStanding') return { book };
 
@@ -206,7 +209,10 @@ export function retractIfMatchReopened(book: MatchBook, game: GameState): Retrac
       commanderCardId: seat.commanderCardId,
       commanderName: seat.commanderName,
       finishPlace: seat.finishPlace ?? 0,
-      isWinner: seat.sortIndex === existing.winnerSeatIndex,
+      // A Two-Headed Giant team's winners both finished first.
+      isWinner:
+        seat.sortIndex === existing.winnerSeatIndex ||
+        (existing.winnerSeatIndex >= 0 && seat.finishPlace === 1 && !isDrawMatch(existing)),
     }));
   const draw = isDrawMatch(existing);
   const next = produce(book, (b) => {
@@ -271,6 +277,7 @@ function record(
 ): RecordResult {
   if (findMatchForSession(book, game.sessionId)) return { book };
 
+  const winners = winner === undefined ? [] : sideOf(game, winner);
   const outcomes: SeatOutcome[] = [];
   const seats: RecordedMatchSeat[] = game.players.map((p, i) => {
     const place = placeOf(i);
@@ -279,7 +286,7 @@ function record(
       commanderCardId: p.commander?.cardId,
       commanderName: p.commander?.name,
       finishPlace: place,
-      isWinner: i === winner,
+      isWinner: winners.includes(i),
     });
     return {
       sortIndex: i,
@@ -325,8 +332,8 @@ function bump(value: number, amount: number): number {
 
 /**
  * Once per unique linked profile at the table: played, finish place, placement count.
- * Not a draw: the winner's profile gets a win, every other linked profile a loss
- * (a guest winner still gives everyone else a loss).
+ * Not a draw: each winner's profile gets a win (two on a Two-Headed Giant team), every other
+ * linked profile a loss (a guest winner still gives everyone else a loss).
  */
 function applyCareerProgression(
   b: MatchBook,
@@ -334,7 +341,7 @@ function applyCareerProgression(
   draw: boolean,
   sign: 1 | -1,
 ): void {
-  const winnerProfileId = outcomes.find((o) => o.isWinner)?.profileId;
+  const winnerProfileIds = new Set(outcomes.filter((o) => o.isWinner).map((o) => o.profileId));
   const seen = new Set<string>();
   for (const o of outcomes) {
     const pid = o.profileId;
@@ -346,7 +353,7 @@ function applyCareerProgression(
     c.sumFinishPlace = bump(c.sumFinishPlace, sign * o.finishPlace);
     c.matchesWithPlacement = bump(c.matchesWithPlacement, sign);
     if (draw) continue;
-    if (winnerProfileId === pid) c.wins = bump(c.wins, sign);
+    if (winnerProfileIds.has(pid)) c.wins = bump(c.wins, sign);
     else c.losses = bump(c.losses, sign);
   }
 }

@@ -1,6 +1,7 @@
 /** Game rules: plain TypeScript, no React. See docs/blueprint/02-game-rules.md. */
 export * from './types';
 export * from './env';
+export * from './teams';
 export * from './elimination';
 export * from './game';
 export * from './commanderDamage';

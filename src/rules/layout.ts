@@ -175,6 +175,26 @@ export function tableLayout(style: TableLayoutStyle, playerCount: number): Table
   }
 }
 
+/**
+ * Two-Headed Giant: one row per team (seats 0+1, 2+3, 4+5), the first team on the far side
+ * of the table (CR 810.3, teammates sit together). Used in place of the saved style.
+ */
+export function twoHeadedGiantLayout(playerCount: number): TableLayout {
+  const teams = Math.floor(playerCount / 2);
+  return build(
+    Array.from({ length: teams }, (_, t) => ({ spans: [1, 1], top: t === 0, grouped: true })),
+  );
+}
+
+/** The table's layout: the team layout in Two-Headed Giant, otherwise the chosen style. */
+export function tableLayoutFor(
+  style: TableLayoutStyle,
+  playerCount: number,
+  twoHeadedGiant: boolean,
+): TableLayout {
+  return twoHeadedGiant ? twoHeadedGiantLayout(playerCount) : tableLayout(style, playerCount);
+}
+
 /** The widest row's column count. */
 export function columnCount(layout: TableLayout): number {
   return Math.max(1, ...layout.rows.map((r) => r.cells.reduce((n, c) => n + c.columnSpan, 0)));
