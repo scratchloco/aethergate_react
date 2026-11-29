@@ -10,13 +10,7 @@
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeInUp,
-  FadeOut,
-  ReduceMotion,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 
 import { adjustLife, isEliminated, needsLifeMark, type HoldRepeatMode } from '../../rules';
 import { applyGame, useGame, useSettings } from '../../state';
@@ -41,8 +35,8 @@ import { TapHalf } from './TapHalf';
 export const ELIMINATED_SEAT_OPACITY = 0.25;
 /** How long a new life number takes to roll in. */
 const NUMBER_ROLL_MS = 140;
-/** Room beside the number for the tap total chip (fits "-100" at the largest text size). */
-const CHIP_SLOT_WIDTH = 160;
+/** Width of the slot beside the number for the tap total chip, in chip font sizes. */
+const CHIP_SLOT_EMS = 3.6;
 /** The chip's black fill lets a little of the seat show through. */
 const CHIP_FILL_OPACITY = 0.94;
 
@@ -100,11 +94,14 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
   const textColor = seatTextHex(player);
   const knockedOut = isEliminated(player) && !player.deathConfirmationPending;
   const sizes = seatTextSizes(size.height, fontScale, !distractionFree);
+  // Room each side of the number for the tap total chip ("-100" fits).
+  const chipSlot = sizes.chip * CHIP_SLOT_EMS;
+  const chipShown = burst.visible && burst.net !== 0;
   const lifeSize = lifeFontToFit(
     sizes.life,
     String(player.currentLife).length,
     size.width,
-    sizes.padding,
+    sizes.padding + (showSideGlyphs ? chipSlot : 0),
   );
   const underline = needsLifeMark(player.currentLife);
 
@@ -176,7 +173,13 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
           style={[styles.center, { padding: sizes.padding, gap: sizes.spacing }]}
           pointerEvents="none"
         >
+          {/*
+            Three columns: an empty slot, the number, the chip slot. Both slots are the same
+            width, so the number stays centered and never shifts when the chip shows. The chip
+            stays mounted and only fades, which is light work on every tap.
+          */}
           <View style={styles.numberRow}>
+            {showSideGlyphs ? <View style={{ width: chipSlot }} /> : null}
             {/* Sized by lifeFontToFit rather than adjustsFontSizeToFit, which re-measures on every tap. */}
             <Animated.Text
               key={player.currentLife}
@@ -203,13 +206,18 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
             >
               {player.currentLife}
             </Animated.Text>
-            {/* The chip floats to the right so the number never shifts when it appears. */}
-            {showSideGlyphs && burst.visible && burst.net !== 0 ? (
-              <View style={styles.chipSlot} pointerEvents="none">
+            {showSideGlyphs ? (
+              <View style={[styles.chipSlot, { width: chipSlot }]}>
                 <Animated.View
-                  entering={FadeIn.duration(motion.press.duration).reduceMotion(ReduceMotion.Never)}
-                  exiting={FadeOut.duration(motion.fade.duration).reduceMotion(ReduceMotion.Never)}
-                  style={[styles.chip, { borderColor: alpha(textColor, opacity.lineStandard) }]}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: alpha(textColor, opacity.lineStandard),
+                      opacity: chipShown ? 1 : 0,
+                      transitionProperty: 'opacity',
+                      transitionDuration: chipShown ? motion.press.duration : motion.fade.duration,
+                    },
+                  ]}
                 >
                   <Text
                     allowFontScaling={false}
@@ -308,18 +316,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numberRow: { alignItems: 'center', justifyContent: 'center' },
-  life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  // A fixed-width slot to the right of the number. (An absolutely placed chip at left 100%
-  // gets zero width to grow into and disappears, so the slot gives it room.)
-  chipSlot: {
-    position: 'absolute',
-    left: '100%',
-    top: 0,
-    width: CHIP_SLOT_WIDTH,
-    paddingLeft: space.s,
-    alignItems: 'flex-start',
-  },
+  numberRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
+  life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center' },
+  chipSlot: { paddingLeft: space.s, alignItems: 'flex-start' },
   chip: {
     paddingHorizontal: space.s,
     paddingVertical: space.xs,
