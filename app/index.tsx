@@ -2,10 +2,10 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { supportedLayoutStyles, TABLE_LAYOUT_INFO } from '../src/rules';
+import { supportedLayoutStyles, TABLE_LAYOUT_INFO, type TableLayoutStyle } from '../src/rules';
 import {
   launchOptions,
   layoutStyleFor,
@@ -19,11 +19,16 @@ import {
   type LaunchOptions,
 } from '../src/state';
 import { Badge, Card, Chip, Popup, PrimaryButton, SecondaryButton } from '../src/ui/components';
-import { color, layout, maxFontScale, space, type } from '../src/ui/theme';
+import { tapFeedback } from '../src/ui/feedback';
+import { LayoutPreview } from '../src/ui/play/LayoutPreview';
+import { color, layout, maxFontScale, opacity, radius, space, stroke, type } from '../src/ui/theme';
 
 const version = Constants.expoConfig?.version ?? '0.1.0';
 const isBeta = version.startsWith('0.');
 const PLAYER_COUNTS = [2, 3, 4, 5, 6] as const;
+/** Layout picture tiles: two to a row in the popup, sideways like the table. */
+const LAYOUT_TILE_WIDTH = 96;
+const LAYOUT_PREVIEW_HEIGHT = 52;
 
 /**
  * Launch screen. Until the real launch screen and New Game Setup arrive (blueprint step 8),
@@ -133,9 +138,10 @@ function TrySetup({
 
       <Section title="Table layout">
         {supportedLayoutStyles(count).map((s) => (
-          <Chip
+          <LayoutTile
             key={s}
-            label={TABLE_LAYOUT_INFO[s].title}
+            style={s}
+            playerCount={count}
             selected={s === style}
             onPress={() =>
               updateSettingsNow(layoutStylePatch(settingsStore.getState().settings, count, s))
@@ -179,6 +185,49 @@ function TrySetup({
   );
 }
 
+/** A layout choice: a small picture of the table with the style name under it. */
+function LayoutTile({
+  style,
+  playerCount,
+  selected,
+  onPress,
+}: {
+  style: TableLayoutStyle;
+  playerCount: number;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const info = TABLE_LAYOUT_INFO[style];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${info.title} layout`}
+      accessibilityHint={info.subtitle}
+      accessibilityState={{ selected }}
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.tile,
+        selected && styles.tileSelected,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.tilePreview}>
+        <LayoutPreview style={style} playerCount={playerCount} selected={selected} />
+      </View>
+      <Text
+        maxFontSizeMultiplier={maxFontScale}
+        numberOfLines={1}
+        style={[type.caption, selected ? styles.tileLabelSelected : styles.tileLabel]}
+      >
+        {info.title}
+      </Text>
+    </Pressable>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.section}>
@@ -210,4 +259,19 @@ const styles = StyleSheet.create({
   section: { gap: space.xs },
   sectionTitle: { color: color.text.secondary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  tile: {
+    width: LAYOUT_TILE_WIDTH,
+    padding: space.s,
+    gap: space.xs,
+    borderRadius: radius.medium,
+    borderCurve: 'continuous',
+    borderWidth: stroke.hairline,
+    borderColor: color.line.standard,
+    alignItems: 'center',
+  },
+  tileSelected: { borderWidth: stroke.selected, borderColor: color.line.strong },
+  pressed: { opacity: opacity.pressed },
+  tilePreview: { alignSelf: 'stretch', height: LAYOUT_PREVIEW_HEIGHT },
+  tileLabel: { color: color.text.secondary },
+  tileLabelSelected: { color: color.text.primary },
 });

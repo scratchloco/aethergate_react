@@ -14,13 +14,20 @@ describe('sideways table', () => {
     expect(shouldRotateTable(500, 500)).toBe(false);
   });
 
-  it('remaps safe-area insets one step, like ContentView.swift', () => {
-    // An iPhone with a notch on top and a home bar at the bottom.
+  it('puts each screen inset on the table side that ends up there after the turn', () => {
+    // An iPhone with a notch on top and a home bar at the bottom. Turned clockwise, the
+    // table's left edge is at the top of the screen and its right edge at the bottom.
     expect(insetsForRotatedTable({ top: 59, right: 0, bottom: 34, left: 0 })).toEqual({
       top: 0,
-      left: 34,
+      left: 59,
       bottom: 0,
-      right: 59,
+      right: 34,
+    });
+    expect(insetsForRotatedTable({ top: 1, right: 2, bottom: 3, left: 4 })).toEqual({
+      top: 2,
+      right: 3,
+      bottom: 4,
+      left: 1,
     });
   });
 });

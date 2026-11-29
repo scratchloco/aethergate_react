@@ -3,7 +3,7 @@
  *
  * In portrait the whole table is drawn turned 90 degrees clockwise so seats sit along the
  * long edges like a real table. The screen's safe-area insets then land on different sides
- * of the table: the same remap as `ContentView.swift`.
+ * of the table.
  */
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
@@ -12,9 +12,15 @@ export function shouldRotateTable(width: number, height: number): boolean {
   return height > width;
 }
 
-/** Screen insets as seen from inside the table turned 90 degrees clockwise. */
+/**
+ * Screen insets as seen from inside the table turned 90 degrees clockwise.
+ * After the turn the table's left edge is at the top of the screen, its right edge at the
+ * bottom, its top edge on the right and its bottom edge on the left, so each inset goes
+ * to that side. (The notch inset must land on the table's left, or the whole table is
+ * pushed up and leaves a gap above the home bar.)
+ */
 export function insetsForRotatedTable(screen: Insets): Insets {
-  return { top: screen.left, left: screen.bottom, bottom: screen.right, right: screen.top };
+  return { top: screen.right, right: screen.bottom, bottom: screen.left, left: screen.top };
 }
 
 /** Text size multiplier: follows the system text size like `@ScaledMetric`, with a cap. */
