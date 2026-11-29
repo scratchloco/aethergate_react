@@ -9,7 +9,7 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 | Foundation | 0 to 3 | Nothing to tap yet; the rules are proven by about 60 automated tests |
 | Play screen | 4 to 7 | A full game at the table: life, poison, commander damage, death, revive, hub, shortcuts, history saving |
 | Getting in and settings | 8 to 9 | Launch screen, new game setup, pods, players, settings, quips, history, help |
-| Online pieces | 11 | Analytics, Bug / Feedback (step 10, commander search, was dropped) |
+| Online pieces | 11 | Moved to a future milestone (Casper, after step 9): analytics, Bug / Feedback. Step 10, commander search, was dropped |
 | Ship | 12 | TestFlight and Google Play internal testing builds |
 
 ## The PRs
@@ -27,7 +27,7 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 | 8 | **Launch and setup** | Launch screen with logo secret lines, Resume Game (restores the saved game) and Play last pod, New Game Setup, manual starting life, Select Pod, player picker, seat color sheet, profile link from seat | Start a game every way: new, pod, resume |
 | 9 | **Settings, people, history, help** | Settings hub and General, Play shortcuts, Quips (+ editors, secret editor), Pod People (Player Manager, player editor with stats, Pod Manager, pod editor), Game History list and detail, Help pages, version footer | Change every setting and see it take effect at the table |
 | 10 | ~~**Scryfall**~~ (dropped) | Dropped (Casper, step 9): commander selection is not brought into the rebuild because few players use it. No commander picker, Add Commander sheet, seat Commander menu or profile favorites. Commander damage tracking is unchanged. | n/a |
-| 11 | **Firebase** | Analytics wrapper with every event and user property; feedback form and service with 15 s timeout; App Check (App Attest / Play Integrity, debug tokens); Android Firebase app registration; privacy manifest | Port of the feedback length tests; events show in Firebase DebugView; a report arrives by email from both platforms |
+| 11 | ~~**Firebase**~~ (future milestone) | Moved to a future milestone (Casper, after step 9). Bug / Feedback goes with it, because reports are sent through Firebase (Firestore); until then Settings has no Bug / Feedback row. Original scope: Analytics wrapper with every event and user property; feedback form and service with 15 s timeout; App Check (App Attest / Play Integrity, debug tokens); Android Firebase app registration; privacy manifest | Port of the feedback length tests; events show in Firebase DebugView; a report arrives by email from both platforms |
 | 12 | **Store readiness** (only when you say go) | Switch to the real ids so the App Store update replaces the Swift app, App icons (release and dev), splash, store screenshots, Android Data safety, EAS Submit to TestFlight and Play internal testing, README and CHANGELOG | Installed from TestFlight and Play internal testing |
 
 ## Rules for every PR
