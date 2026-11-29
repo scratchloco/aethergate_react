@@ -2,15 +2,18 @@
  * The play table: seats laid out by `rules/layout.ts`, turned sideways in portrait, with the
  * hub button on the seam between the far-side seats and the rest. Port of `PlayView.swift`
  * and the rotation in `ContentView.swift`.
+ *
+ * The table runs edge to edge (no safe-area margins, Casper's choice in PR #6): the seats'
+ * big rounded corners follow the screen corners, and seat content sits in the middle,
+ * clear of the notch and home bar.
  */
 import { useState } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hubPoint, tableLayout, cellFlex } from '../../rules';
 import { layoutStyleFor, useGame, useSettings } from '../../state';
 import { color, maxFontScale } from '../theme';
-import { insetsForRotatedTable, seatFontScale, shouldRotateTable } from './geometry';
+import { seatFontScale, shouldRotateTable } from './geometry';
 import { HUB_SIZE, HubButton } from './HubButton';
 import { Seat } from './Seat';
 
@@ -23,7 +26,6 @@ type Props = { onOpenMenu: () => void };
 
 export function PlayTable({ onOpenMenu }: Props) {
   const { width, height } = useWindowDimensions();
-  const screenInsets = useSafeAreaInsets();
   const playerCount = useGame((g) => g?.players.length ?? 0);
   const style = useSettings((s) => layoutStyleFor(s, playerCount));
   const [grid, setGrid] = useState({ width: 0, height: 0 });
@@ -33,7 +35,6 @@ export function PlayTable({ onOpenMenu }: Props) {
   const rotate = shouldRotateTable(width, height);
   const tableWidth = rotate ? height : width;
   const tableHeight = rotate ? width : height;
-  const insets = rotate ? insetsForRotatedTable(screenInsets) : screenInsets;
   const fontScale = seatFontScale(PixelRatio.getFontScale(), maxFontScale);
   const layout = tableLayout(style, playerCount);
   const hubSize = HUB_SIZE * fontScale;
@@ -49,10 +50,6 @@ export function PlayTable({ onOpenMenu }: Props) {
             height: tableHeight,
             left: (width - tableWidth) / 2,
             top: (height - tableHeight) / 2,
-            paddingTop: insets.top,
-            paddingRight: insets.right,
-            paddingBottom: insets.bottom,
-            paddingLeft: insets.left,
             transform: rotate ? [{ rotate: '90deg' }] : [],
           },
         ]}
@@ -84,8 +81,8 @@ export function PlayTable({ onOpenMenu }: Props) {
             style={[
               styles.hub,
               {
-                left: insets.left + hub.x - hubSize / 2,
-                top: insets.top + hub.y - hubSize / 2,
+                left: hub.x - hubSize / 2,
+                top: hub.y - hubSize / 2,
               },
             ]}
           >

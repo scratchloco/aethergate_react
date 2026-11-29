@@ -2,25 +2,11 @@
  * Geometry for the sideways table (07-hard-parts.md, item 2).
  *
  * In portrait the whole table is drawn turned 90 degrees clockwise so seats sit along the
- * long edges like a real table. The screen's safe-area insets then land on different sides
- * of the table.
+ * long edges like a real table. The table runs edge to edge, so no safe-area insets apply.
  */
-export type Insets = { top: number; right: number; bottom: number; left: number };
-
 /** True when the table should be turned (window taller than wide). */
 export function shouldRotateTable(width: number, height: number): boolean {
   return height > width;
-}
-
-/**
- * Screen insets as seen from inside the table turned 90 degrees clockwise.
- * After the turn the table's left edge is at the top of the screen, its right edge at the
- * bottom, its top edge on the right and its bottom edge on the left, so each inset goes
- * to that side. (The notch inset must land on the table's left, or the whole table is
- * pushed up and leaves a gap above the home bar.)
- */
-export function insetsForRotatedTable(screen: Insets): Insets {
-  return { top: screen.right, right: screen.bottom, bottom: screen.left, left: screen.top };
 }
 
 /** Text size multiplier: follows the system text size like `@ScaledMetric`, with a cap. */
