@@ -23,9 +23,12 @@ import type { CommanderSlot, GameState, Player, RulesEnv, Slots } from './types'
 /** Commander damage from one commander that knocks a player out. */
 export const COMMANDER_DAMAGE_LETHAL = 21;
 
-/** A seat with a partner tracks damage from each of its two commanders separately. */
+/**
+ * A seat with a partner (or one split with the + mid-game) tracks damage from each of its two
+ * commanders separately.
+ */
 export function hasPartnerCommander(p: Player): boolean {
-  return p.partner !== undefined;
+  return p.partner !== undefined || p.commanderSplit === true;
 }
 
 function persistedSlots(state: GameState, sourceId: string, targetId: string): Slots {
@@ -238,6 +241,29 @@ export function adjustCommanderDamageDraft(
 /** Applies the draft: saves damage, moves life, handles knockouts and "Did you Die?". */
 export function confirmCommanderDamage(state: GameState, env: RulesEnv): GameState {
   return produce(state, (s) => confirmCommanderDraft(s, env));
+}
+
+/**
+ * The + in the commander damage view: a second commander was cast, so seat `sourceIndex` now
+ * tracks damage per commander. Damage so far (saved and in the open draft) stays on the first
+ * commander; the second starts at 0. Works with the editor open or closed. No-op if the seat
+ * already tracks two.
+ */
+export function splitCommanderDamage(state: GameState, sourceIndex: number): GameState {
+  return produce(state, (s) => {
+    if (!inRange(s, sourceIndex)) return;
+    const source = s.players[sourceIndex];
+    if (hasPartnerCommander(source)) return;
+    source.commanderSplit = true;
+    const mode = s.commanderDamageMode;
+    if (!mode) return;
+    if (mode.kind === 'incoming') {
+      const draft = s.draftBySourceIndex[sourceIndex];
+      if (draft) draft[1] = 0;
+    } else if (mode.sourceIndex === sourceIndex) {
+      for (const draft of Object.values(s.draftByTargetIndex)) draft[1] = 0;
+    }
+  });
 }
 
 /** Closes the editor without applying anything. */

@@ -49,6 +49,7 @@ import {
   resignSeat,
   revive,
   settleTransientModes,
+  splitCommanderDamage,
   type CommanderSlot,
   type HoldRepeatMode,
 } from '../../rules';
@@ -65,6 +66,7 @@ import {
   space,
   springs,
   stroke,
+  tap,
 } from '../theme';
 import { quipRevealMs, DeathQuip, QUIP_WORD_GAP } from './DeathQuip';
 import { SEAT_TEXT_BASE, seatTextSizes } from './geometry';
@@ -105,6 +107,10 @@ const SEAT_CONTENT_PAD = 12;
 const HANDLE_HIT_WIDTH = 96;
 /** The first-time hint lifts the options grid this far (Swift: half way). */
 const HINT_PEEK = 0.5;
+
+/** The + that splits a seat into two commander trackers: visible circle, inside a 44 pt target. */
+const SPLIT_CIRCLE = 30;
+const SPLIT_ICON = 16;
 
 /** Go-first roulette: a go-last seat's outline and side marks dim to this (Swift). */
 const ROULETTE_LOSER_CHROME = 0.25;
@@ -186,6 +192,13 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   );
   const stepSlot0 = useCallback((d: number) => changeBy(d, 0), [changeBy]);
   const stepSlot1 = useCallback((d: number) => changeBy(d, 1), [changeBy]);
+  // The + in the commander damage view: a second commander was cast.
+  const sourceIndex = view.sourceIndex;
+  const splitCommander = useCallback(() => {
+    if (sourceIndex < 0) return;
+    tapFeedback();
+    applyGame((g) => splitCommanderDamage(g, sourceIndex));
+  }, [sourceIndex]);
 
   // A new mode starts a fresh running total.
   useEffect(() => {
@@ -692,11 +705,31 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       ? null
       : wrapped(view.caption, nameBase * 0.72, captionRoom, 'medium', textColor, 2);
     if (!view.partner) {
-      const numRoom = innerH - captionRoom - sizes.spacing;
+      const numRoom = innerH - captionRoom - tap.minimum - sizes.spacing * 2;
       return (
-        <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
-          {number(view.slot0, Math.min(70 * fontScale, numRoom / 1.2))}
-          {caption}
+        <View
+          style={[styles.center, { padding: pad, gap: sizes.spacing }]}
+          pointerEvents="box-none"
+        >
+          <View style={styles.stack} pointerEvents="none">
+            {number(view.slot0, Math.max(12, Math.min(70 * fontScale, numRoom / 1.2)))}
+          </View>
+          {caption ? (
+            <View style={styles.stack} pointerEvents="none">
+              {caption}
+            </View>
+          ) : null}
+          <SeatButton
+            onPress={splitCommander}
+            enabled={halvesEnabled}
+            style={styles.splitHit}
+            accessibilityLabel="Add partner commander"
+            accessibilityHint="Tracks this seat's commander damage per commander. Damage so far stays on the first."
+          >
+            <View style={[styles.splitCircle, { borderColor: textColor }]}>
+              <Icon name="plus" size={SPLIT_ICON} color={textColor} />
+            </View>
+          </SeatButton>
         </View>
       );
     }
@@ -808,11 +841,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       );
       break;
     case 'outgoingFocus':
-      content = banner(
-        'Commander damage dealt',
-        'What you’ve dealt to each opponent. Swipe up to return.',
-        'Dealt',
-      );
+      content = banner('Commander damage dealt', 'What you’ve dealt to each opponent.', 'Dealt');
       break;
     case 'commanderEditor':
       content = editorView();
@@ -884,6 +913,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
         return view.partner ? changeBy(step, 1) : undefined;
       case 'partnerDown':
         return view.partner ? changeBy(-step, 1) : undefined;
+      case 'splitCommander':
+        return isEditor && !view.partner ? splitCommander() : undefined;
       case 'options':
         return runSwipe(view.optionsOpen ? 'closeOptions' : 'openOptions');
     }
@@ -949,7 +980,9 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
               { name: 'partnerUp', label: `Partner commander damage by ${step}` },
               { name: 'partnerDown', label: `Partner commander damage by minus ${step}` },
             ]
-          : []),
+          : isEditor
+            ? [{ name: 'splitCommander', label: 'Add partner commander' }]
+            : []),
         { name: 'options', label: 'Seat options' },
       ]}
       onAccessibilityAction={onAccessibilityAction}
@@ -1079,6 +1112,20 @@ const styles = StyleSheet.create({
     borderWidth: stroke.standard,
     borderColor: color.accent,
     backgroundColor: color.field,
+  },
+  splitHit: {
+    minWidth: tap.minimum,
+    minHeight: tap.minimum,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splitCircle: {
+    width: SPLIT_CIRCLE,
+    height: SPLIT_CIRCLE,
+    borderRadius: SPLIT_CIRCLE / 2,
+    borderWidth: stroke.standard,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonText: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
   reviveRow: { position: 'absolute', left: 0, right: 0, bottom: space.l, alignItems: 'center' },

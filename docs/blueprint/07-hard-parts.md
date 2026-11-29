@@ -71,7 +71,7 @@ Ranked from riskiest to least. Each one says what is hard, the plan, and how we 
 - **Text size scaling:** Swift seats use `@ScaledMetric`. We multiply seat font sizes by `PixelRatio.getFontScale()` with a cap, and use shrink-to-fit so big life totals still fit.
 - **Underline color for 6 and 9:** `textDecorationColor` is iOS-only; on Android the underline uses the text color, which is the same color anyway.
 - **Colored glow on Android:** see design system; fallback is no glow.
-- **Keeping the screen on:** `expo-keep-awake` only while the app is in front, same as Swift.
+- **Keeping the screen on:** `expo-keep-awake` only while the play table is on screen (step 11). Any sheet over it, or any other screen, sleeps as normal.
 - **Performance at 6 seats:** each seat subscribes only to its own slice of the store (Zustand selectors), so a tap on one seat does not redraw the other five.
 - **Victory sparkles and breathing glow:** Reanimated loops; turned off with Reduce Motion.
 - **iPad and Android tablets:** layout already scales; check once on an iPad and a tablet emulator.

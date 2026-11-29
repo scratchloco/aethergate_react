@@ -66,7 +66,7 @@ No vertical swipes while a commander mode is open, on the toxic seat, on a seat 
 
 1. Go-first roulette: this seat lost a round (quip, word by word) or won (pulsing crown + name).
 2. **Commander received focus:** "Commander damage received" / "If any of these reach 21+, you die!" (distraction free: "Received").
-3. **Commander dealt focus:** "Commander damage dealt" / "What you've dealt to each opponent. Swipe up to return." (distraction free: "Dealt").
+3. **Commander dealt focus:** "Commander damage dealt" / "What you've dealt to each opponent." (distraction free: "Dealt").
 4. **Other seats during a commander mode:** the draft number with "-"/"+" halves. With a partner, two stacked bands (top = commander, bottom = partner), each labeled with the card name. Caption "-> Target name" (received) or "Source dealing damage to Target" (dealt), hidden in distraction free.
 5. **Toxic seat:** "Toxic", the draft number, "If this reaches 10+, you die!".
 6. **Other seats during toxic, distraction free only:** "Toxic".

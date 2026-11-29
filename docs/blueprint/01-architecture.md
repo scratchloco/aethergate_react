@@ -113,6 +113,6 @@ assets/                      logo, dice faces, skull, click sound, fonts, app ic
 | Portrait only, iPhone and iPad, requires full screen | `orientation: "portrait"` in app config; iPad supported; Android tablets allowed |
 | Dark mode forced | `userInterfaceStyle: "dark"`, theme ignores system light mode |
 | Status bar hidden | Hidden on play screen and app-wide, like today; Android nav bar hidden on the play screen |
-| Screen stays awake while app is open | `useKeepAwake()` at the root while the app is active |
+| Screen stays awake only on the play table | `activateKeepAwakeAsync` in `app/play.tsx` while the table is focused; Settings, setup and every sheet sleep normally |
 | One accent tint at the root | Theme provider; native controls (switches, alerts on iOS) tinted with the accent |
 | Version `0.1.0`, beta badge while major is 0 | Same version scheme in `app.config.ts`, read with `expo-application` |
