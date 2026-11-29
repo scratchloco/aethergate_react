@@ -79,6 +79,7 @@ No vertical swipes while a commander mode is open, on the toxic seat, on a seat 
 
 - No linked profile: 2 by 2 grid: **Profile, Toxic / Resign, Color**.
 - Linked profile: 3 by 2: **Profile, Toxic, Resign / Color, Commander, (empty)**.
+- Rebuild (step 13): **Profile, Partner, Color / Resign, Toxic** (Toxic and Color swapped at Casper's request).
 - Thin dividers in the seat's text color. Icons with labels; icon only in distraction free. Toxic is disabled for a seat lost to commander or poison. Buttons work only when fully open and settled.
 - **Profile:** linked = profile editor (with "switch player"), otherwise the player picker.
 - **Toxic:** opens toxic mode on this seat.

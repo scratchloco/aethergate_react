@@ -1,6 +1,6 @@
 /**
  * The grid that slides up from a seat (swipe up). Port of `SeatOptionsGridPanel.swift`.
- * Profile, Partner, Toxic / Resign, Color. Icon only in distraction free. Swift added a
+ * Profile, Partner, Color / Resign, Toxic (step 13 swapped Toxic and Color). Icon only in distraction free. Swift added a
  * Commander cell for linked profiles; commander selection is not part of the rebuild.
  * Partner (step 11) splits the seat's commander damage into two trackers, or merges them back.
  */
@@ -136,13 +136,13 @@ function SeatOptionsPanelView({
         {vLine}
         {partner}
         {vLine}
-        {toxic}
+        {colorCell}
       </View>
       {hLine}
       <View style={styles.row}>
         {resign}
         {vLine}
-        {colorCell}
+        {toxic}
       </View>
     </View>
   );
