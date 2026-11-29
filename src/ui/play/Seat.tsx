@@ -436,7 +436,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       : 0;
   const topInset = Math.max(hubInset, handleInset);
   const contentH = Math.max(0, size.height - topInset);
-  const sizes = seatTextSizes(contentH, fontScale, showName);
+  const sizes = seatTextSizes(contentH, fontScale, showName, distractionFree);
   const pad = sizes.padding;
   // Wrapped text keeps clear of the seat's big rounded corners.
   const innerW = Math.max(0, width - 2 * Math.max(pad, cornerRadius * 0.45));
@@ -515,7 +515,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
 
   /** Height the poison line (icon and count) takes, so the life stack does not grow toward the hub. */
   function poisonRoom(nameSize: number): number {
-    return player!.toxicPoison > 0 && showName ? nameSize * 0.5 * 1.3 + sizes.spacing : 0;
+    return player!.toxicPoison > 0 ? nameSize * 0.5 * 1.3 + sizes.spacing : 0;
   }
 
   const lifeView = () => {
@@ -538,11 +538,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           );
       const btnH = btnFont * 1.2 + space.m * 2;
       const rest = sideBySide
-        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName)
+        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName, distractionFree)
         : seatTextSizes(
             Math.max(0, contentH - btnH - space.l - poisonRoom(sizes.name)),
             fontScale,
             showName,
+            distractionFree,
           );
       const lifeWidth = sideBySide ? width - sideBtnW - space.l : width;
       return (
@@ -649,12 +650,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     }
     const normal =
       poisonRoom(sizes.name) > 0
-        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName)
+        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName, distractionFree)
         : sizes;
     return (
       <View style={[styles.center, { padding: pad, gap: normal.spacing }]} pointerEvents="none">
         {number(player.currentLife, normal.life, { underline: needsLifeMark(player.currentLife) })}
-        {showName && player.toxicPoison > 0 ? poisonLine(normal.name) : null}
+        {player.toxicPoison > 0 ? poisonLine(normal.name) : null}
         {showName ? nameLine(normal.name) : null}
       </View>
     );

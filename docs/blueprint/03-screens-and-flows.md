@@ -44,7 +44,7 @@ Launch screen
 - **Hold a half:** after 0.45 s it starts repeating (speed count by default, or fixed jumps; see rules).
 - **Tap burst chip:** a small rounded chip to the right of the number shows the running total (for example "-7"), see rules for timing.
 - Life of exactly **6 or 9 is underlined**.
-- **Distraction free** setting: only the life number, no name, no "-"/"+".
+- **Distraction free** setting: the life number at 1.4x size (shrinks to fit), the poison line when poison > 0, no name, no "-"/"+" (step 13).
 - A reorder handle (up/down arrows in a circle) at the top of the seat; see "Seat reorder".
 
 ### Seat gestures

@@ -48,7 +48,7 @@ function ReorderGhostView({ index, frame, isTopRow, cornerRadius, fontScale }: P
   }, [target]);
 
   if (!frame || !player) return null;
-  const sizes = seatTextSizes(frame.height, fontScale, !distractionFree);
+  const sizes = seatTextSizes(frame.height, fontScale, !distractionFree, distractionFree);
   const textColor = seatTextHex(player);
   const life = String(player.currentLife);
   const lifeSize = Math.min(sizes.life, (frame.width * TEXT_WIDTH_SHARE) / (life.length * 0.62));
