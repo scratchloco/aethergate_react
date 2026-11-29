@@ -10,7 +10,13 @@
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  ReduceMotion,
+} from 'react-native-reanimated';
 
 import { adjustLife, isEliminated, needsLifeMark, type HoldRepeatMode } from '../../rules';
 import { applyGame, useGame, useSettings } from '../../state';
@@ -33,6 +39,8 @@ import { TapHalf } from './TapHalf';
 
 /** A knocked-out seat fades to this strength (Swift: eliminatedSeatOpacityTarget). */
 export const ELIMINATED_SEAT_OPACITY = 0.25;
+/** How long a new life number takes to roll in. */
+const NUMBER_ROLL_MS = 140;
 /** The chip's black fill lets a little of the seat show through. */
 const CHIP_FILL_OPACITY = 0.94;
 
@@ -61,10 +69,14 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
   if (burstRef.current === null) burstRef.current = createTapBurst(setBurst);
   useEffect(() => () => burstRef.current?.dispose(), []);
 
+  // Direction of the last change, so the new number rolls in from that side (Swift: numericText).
+  const [rollFrom, setRollFrom] = useState<'below' | 'above' | undefined>(undefined);
+
   const changeLife = useCallback(
     (delta: number) => {
       // Feedback first, then the table (07-hard-parts.md, item 3).
       damageTick();
+      setRollFrom(delta > 0 ? 'below' : 'above');
       applyGame((g, env) => adjustLife(g, index, delta, env));
       burstRef.current?.record(delta);
     },
@@ -164,7 +176,15 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
         >
           <View style={styles.numberRow}>
             {/* Sized by lifeFontToFit rather than adjustsFontSizeToFit, which re-measures on every tap. */}
-            <Text
+            <Animated.Text
+              key={player.currentLife}
+              entering={
+                rollFrom === undefined
+                  ? undefined
+                  : (rollFrom === 'below' ? FadeInUp : FadeInDown)
+                      .duration(NUMBER_ROLL_MS)
+                      .reduceMotion(ReduceMotion.System)
+              }
               allowFontScaling={false}
               numberOfLines={1}
               style={[
@@ -180,7 +200,8 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
               ]}
             >
               {player.currentLife}
-            </Text>
+            </Animated.Text>
+            {/* The chip floats to the right so the number never shifts when it appears. */}
             {showSideGlyphs && burst.visible && burst.net !== 0 ? (
               <Animated.View
                 entering={FadeIn.duration(motion.press.duration).reduceMotion(ReduceMotion.Never)}
@@ -189,6 +210,7 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
               >
                 <Text
                   allowFontScaling={false}
+                  numberOfLines={1}
                   style={[styles.chipText, numbers, { color: textColor, fontSize: sizes.chip }]}
                 >
                   {formatTapBurst(burst.net)}
@@ -245,8 +267,20 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
         ) : null}
 
         <View style={styles.halves}>
-          <TapHalf direction={-1} holdMode={holdMode} enabled={canTap} onStep={changeLife} />
-          <TapHalf direction={1} holdMode={holdMode} enabled={canTap} onStep={changeLife} />
+          <TapHalf
+            direction={-1}
+            holdMode={holdMode}
+            enabled={canTap}
+            onStep={changeLife}
+            pressColor={alpha(textColor, opacity.fillFaint)}
+          />
+          <TapHalf
+            direction={1}
+            holdMode={holdMode}
+            enabled={canTap}
+            onStep={changeLife}
+            pressColor={alpha(textColor, opacity.fillFaint)}
+          />
         </View>
       </Animated.View>
     </View>
@@ -270,15 +304,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numberRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    gap: space.s,
-    maxWidth: '100%',
-  },
+  numberRow: { alignItems: 'center', justifyContent: 'center' },
   life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   chip: {
+    position: 'absolute',
+    left: '100%',
+    top: 0,
+    marginLeft: space.s,
     paddingHorizontal: space.s,
     paddingVertical: space.xs,
     borderRadius: radius.small,
