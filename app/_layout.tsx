@@ -4,9 +4,13 @@ import { useKeepAwake } from 'expo-keep-awake';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 
+import { bootstrapApp } from '../src/state';
 import { color } from '../src/ui/theme';
 
-/** Root: black everywhere, status bar hidden, screen stays awake (same as the Swift app). */
+// Open saved data before the first screen draws (all synchronous, a few milliseconds).
+bootstrapApp();
+
+/** Root: black everywhere, status bar hidden, screen stays awake (same as the Swift app). Saved data opens above. */
 export default function RootLayout() {
   useKeepAwake();
 

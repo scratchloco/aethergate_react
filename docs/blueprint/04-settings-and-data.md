@@ -4,12 +4,12 @@
 
 The app saves two kinds of things on the phone:
 
-- **Settings** (switches, numbers, quip lists): small, saved instantly. Swift uses UserDefaults; we use MMKV. Same keys, same defaults.
+- **Settings** (switches, numbers, quip lists): small, saved instantly. Swift uses UserDefaults; we use expo-sqlite's kv-store (MMKV in the first draft; switched so it runs in Expo Go). Same keys, same defaults.
 - **Your table history** (players, pods, finished games, stats): a small database. Swift uses SwiftData; we use SQLite. Same fields.
 
 Nothing is sent to a server except analytics events (no names) and feedback you send yourself.
 
-## Settings (MMKV)
+## Settings (key/value store)
 
 Key names are kept from Swift so a future import (decision 1) stays simple.
 
@@ -105,4 +105,4 @@ Behavior:
 
 ## In-progress game (new, decision 3)
 
-Save the whole `GameState` (minus open drafts and UI-only fields) to MMKV after each change, debounced by 500 ms. On launch, if a saved game exists and has progress, the launch screen shows **Resume Game** that restores it exactly. The old behavior (fresh game with the last pod) becomes a **Play last pod** card (decision 5). Cleared when a game is recorded, reset, or you return home and pick a new game.
+Save the whole `GameState` (minus open drafts and UI-only fields) to the key/value store after each change, debounced by 500 ms. On launch, if a saved game exists and has progress, the launch screen shows **Resume Game** that restores it exactly. It is also saved at once when the app goes to the background, so Android closing the app cannot lose it. The old behavior (fresh game with the last pod) becomes a **Play last pod** card (decision 5). Cleared when a game is recorded, reset, or you return home and pick a new game.

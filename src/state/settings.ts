@@ -1,0 +1,159 @@
+/**
+ * App settings: names, defaults, checks and saving. Ported from `AppSettings.swift`.
+ * Quip lists and table layouts are added with their own step.
+ */
+import { KEYS } from '../storage/keys';
+import { readJson, writeJson, type KeyValueStore } from '../storage/kv';
+
+export const LONG_PRESS_STEPS = [5, 10, 15, 20] as const;
+export const SHAKE_DICE_SIDES = [6, 20] as const;
+export const PACE_NUDGE_MINUTES = { min: 1, max: 120 } as const;
+export const COUNTDOWN_SECONDS = { min: 10, max: 600 } as const;
+
+export type Settings = {
+  distractionFree: boolean;
+  /** Reaching 0 life knocks a player out without asking "Did you Die?". */
+  autoDeath: boolean;
+  /** true = hold counts by one and speeds up; false = jumps by `longPressStep`. */
+  longPressSpeedCount: boolean;
+  longPressStep: number;
+  shakeDiceEnabled: boolean;
+  shakeDiceSides: number;
+  paceNudgeEnabled: boolean;
+  paceNudgeMinutes: number;
+  hubWheelLongPressEnabled: boolean;
+  hubWheelShowDice: boolean;
+  hubWheelShowPaceMessage: boolean;
+  hubWheelShowResetLife: boolean;
+  hubWheelShowCountdown: boolean;
+  hubWheelShowStartingPlayer: boolean;
+  hubWheelCountdownSeconds: number;
+  allowNSFWQuips: boolean;
+  seatSwipeHintHasShown: boolean;
+};
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = {
+  distractionFree: false,
+  autoDeath: true,
+  longPressSpeedCount: true,
+  longPressStep: 5,
+  shakeDiceEnabled: true,
+  shakeDiceSides: 6,
+  paceNudgeEnabled: true,
+  paceNudgeMinutes: 15,
+  hubWheelLongPressEnabled: true,
+  hubWheelShowDice: true,
+  hubWheelShowPaceMessage: true,
+  hubWheelShowResetLife: true,
+  hubWheelShowCountdown: true,
+  hubWheelShowStartingPlayer: true,
+  hubWheelCountdownSeconds: 90,
+  allowNSFWQuips: false,
+  seatSwipeHintHasShown: false,
+};
+
+const WHEEL_SHORTCUTS = [
+  'hubWheelShowDice',
+  'hubWheelShowPaceMessage',
+  'hubWheelShowResetLife',
+  'hubWheelShowCountdown',
+  'hubWheelShowStartingPlayer',
+] as const satisfies readonly (keyof Settings)[];
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n));
+}
+
+function oneOf(n: number, allowed: readonly number[], fallback: number): number {
+  return allowed.includes(n) ? n : fallback;
+}
+
+/** Applies the value checks: allowed steps and sides, clamped minutes and seconds, wheel rules. */
+export function normalizeSettings(s: Settings): Settings {
+  const out: Settings = {
+    ...s,
+    longPressStep: oneOf(s.longPressStep, LONG_PRESS_STEPS, DEFAULT_SETTINGS.longPressStep),
+    shakeDiceSides: oneOf(s.shakeDiceSides, SHAKE_DICE_SIDES, DEFAULT_SETTINGS.shakeDiceSides),
+    paceNudgeMinutes: clamp(
+      Math.round(s.paceNudgeMinutes),
+      PACE_NUDGE_MINUTES.min,
+      PACE_NUDGE_MINUTES.max,
+    ),
+    hubWheelCountdownSeconds: clamp(
+      Math.round(s.hubWheelCountdownSeconds),
+      COUNTDOWN_SECONDS.min,
+      COUNTDOWN_SECONDS.max,
+    ),
+  };
+  if (!out.hubWheelLongPressEnabled) for (const k of WHEEL_SHORTCUTS) out[k] = false;
+  return out;
+}
+
+/**
+ * The result of changing some settings, with the Swift side effects:
+ * turning the shortcut wheel off turns all five shortcuts off; turning it back on
+ * while all five are off turns them all on.
+ */
+export function updateSettings(current: Settings, patch: Partial<Settings>): Settings {
+  const next = { ...current, ...patch };
+  const wheelTurnedOn = !current.hubWheelLongPressEnabled && next.hubWheelLongPressEnabled;
+  if (wheelTurnedOn && WHEEL_SHORTCUTS.every((k) => !next[k])) {
+    for (const k of WHEEL_SHORTCUTS) next[k] = true;
+  }
+  return normalizeSettings(next);
+}
+
+export function anyWheelShortcutEnabled(s: Settings): boolean {
+  return WHEEL_SHORTCUTS.some((k) => s[k]);
+}
+
+function readBool(kv: KeyValueStore, key: string, fallback: boolean): boolean {
+  const v = readJson(kv, key);
+  return typeof v === 'boolean' ? v : fallback;
+}
+
+function readInt(kv: KeyValueStore, key: string, fallback: number): number {
+  const v = readJson(kv, key);
+  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback;
+}
+
+const FIELD_KEYS: { [K in keyof Settings]: string } = {
+  distractionFree: KEYS.distractionFree,
+  autoDeath: KEYS.autoDeath,
+  longPressSpeedCount: KEYS.longPressSpeedCount,
+  longPressStep: KEYS.longPressStep,
+  shakeDiceEnabled: KEYS.shakeDiceEnabled,
+  shakeDiceSides: KEYS.shakeDiceSides,
+  paceNudgeEnabled: KEYS.paceNudgeEnabled,
+  paceNudgeMinutes: KEYS.paceNudgeMinutes,
+  hubWheelLongPressEnabled: KEYS.hubWheelLongPressEnabled,
+  hubWheelShowDice: KEYS.hubWheelShowDice,
+  hubWheelShowPaceMessage: KEYS.hubWheelShowPaceMessage,
+  hubWheelShowResetLife: KEYS.hubWheelShowResetLife,
+  hubWheelShowCountdown: KEYS.hubWheelShowCountdown,
+  hubWheelShowStartingPlayer: KEYS.hubWheelShowStartingPlayer,
+  hubWheelCountdownSeconds: KEYS.hubWheelCountdownSeconds,
+  allowNSFWQuips: KEYS.allowNSFWQuips,
+  seatSwipeHintHasShown: KEYS.seatSwipeHintHasShown,
+};
+
+/** Reads every setting, using the default for anything missing or damaged. */
+export function loadSettings(kv: KeyValueStore): Settings {
+  const out = { ...DEFAULT_SETTINGS } as Settings;
+  for (const field of Object.keys(FIELD_KEYS) as (keyof Settings)[]) {
+    const fallback = DEFAULT_SETTINGS[field];
+    (out as Record<keyof Settings, boolean | number>)[field] =
+      typeof fallback === 'boolean'
+        ? readBool(kv, FIELD_KEYS[field], fallback)
+        : readInt(kv, FIELD_KEYS[field], fallback);
+  }
+  return normalizeSettings(out);
+}
+
+/** Saves the settings that differ from `previous` (all of them when there is none). */
+export function saveSettings(kv: KeyValueStore, next: Settings, previous?: Settings): void {
+  for (const field of Object.keys(FIELD_KEYS) as (keyof Settings)[]) {
+    if (previous && previous[field] === next[field]) continue;
+    writeJson(kv, FIELD_KEYS[field], next[field]);
+  }
+}
