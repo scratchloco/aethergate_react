@@ -20,8 +20,9 @@ const NAV_THEME = {
 };
 
 /**
- * The sheet's own native view is see-through unless given a color, so iOS draws its lighter
- * see-through sheet edge at the rounded corners. An opaque black view matches the Swift sheets.
+ * Every sheet (Settings, Game History, New Game, Select Pod, seat Profile and Color). The
+ * sheet's own native view is see-through unless given a color, so iOS drew a lighter edge at
+ * the rounded corners. An opaque black view matches the Swift sheets.
  * (`style` replaces the default, so it keeps the default full-screen fill.)
  */
 const MODAL_OPTIONS = {
@@ -62,6 +63,10 @@ export default function RootLayout() {
           />
           <Stack.Screen name="settings" options={MODAL_OPTIONS} />
           <Stack.Screen name="history" options={MODAL_OPTIONS} />
+          <Stack.Screen name="new-game" options={MODAL_OPTIONS} />
+          <Stack.Screen name="select-pod" options={MODAL_OPTIONS} />
+          <Stack.Screen name="seat-profile" options={MODAL_OPTIONS} />
+          <Stack.Screen name="seat-color" options={MODAL_OPTIONS} />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>

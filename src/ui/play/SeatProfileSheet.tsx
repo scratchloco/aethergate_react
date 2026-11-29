@@ -11,18 +11,16 @@ import { NewPlayerPage } from '../setup/NewPlayerPage';
 import { PlayerPickerPage } from '../setup/PlayerPickerPage';
 
 type Props = {
-  visible: boolean;
   seatIndex: number;
   linkedProfileId?: string;
   onClose: () => void;
 };
 
-export function SeatProfileSheet({ visible, seatIndex, linkedProfileId, onClose }: Props) {
+/** The `/seat-profile` sheet. */
+export function SeatProfileSheet({ seatIndex, linkedProfileId, onClose }: Props) {
   return (
-    <Sheet visible={visible} onClose={onClose}>
-      {visible ? (
-        <ProfileFlow seatIndex={seatIndex} linkedProfileId={linkedProfileId} onClose={onClose} />
-      ) : null}
+    <Sheet>
+      <ProfileFlow seatIndex={seatIndex} linkedProfileId={linkedProfileId} onClose={onClose} />
     </Sheet>
   );
 }

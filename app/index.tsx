@@ -11,14 +11,11 @@ import {
   resumeSavedGame,
   savedPods,
   startFromPod,
-  startFromSetup,
   useQuipPool,
   type LaunchOptions,
 } from '../src/state';
 import { ActionCard } from '../src/ui/components';
 import { longPressFeedback } from '../src/ui/feedback';
-import { NewGameSetup } from '../src/ui/setup/NewGameSetup';
-import { SelectPodSheet } from '../src/ui/setup/SelectPodSheet';
 import { color, layout, maxFontScale, space, type } from '../src/ui/theme';
 
 /** Swift: long-press the logo for 0.45 s to show the next hidden line. */
@@ -38,8 +35,6 @@ function readLaunch(): Launch {
  */
 export default function LaunchScreen() {
   const [launch, setLaunch] = useState<Launch>(readLaunch);
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [podsOpen, setPodsOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [secretIndex, setSecretIndex] = useState<number>();
   // The secret editor (Settings > Quips) sets the order and which lines are on.
@@ -143,7 +138,7 @@ export default function LaunchScreen() {
             subtitle="Configure seats on the next screen."
             onPress={() => {
               setError(undefined);
-              setSetupOpen(true);
+              router.push('/new-game');
             }}
           />
           {launch.hasPods ? (
@@ -152,7 +147,10 @@ export default function LaunchScreen() {
               title="Quickstart from Pod"
               subtitle="Select pod on the next screen."
               accessibilityLabel="Quickstart from Pod. Opens pod selection."
-              onPress={() => setPodsOpen(true)}
+              onPress={() => {
+                setError(undefined);
+                router.push('/select-pod');
+              }}
             />
           ) : (
             <ActionCard
@@ -183,27 +181,6 @@ export default function LaunchScreen() {
           </Text>
         ) : null}
       </ScrollView>
-
-      <NewGameSetup
-        visible={setupOpen}
-        onClose={() => setSetupOpen(false)}
-        onStart={(setup) => {
-          setSetupOpen(false);
-          startFromSetup(setup);
-          router.push('/play');
-        }}
-      />
-      <SelectPodSheet
-        visible={podsOpen}
-        onClose={() => {
-          setPodsOpen(false);
-          setLaunch(readLaunch());
-        }}
-        onPick={(pod) => {
-          setPodsOpen(false);
-          startPod(pod.id);
-        }}
-      />
     </SafeAreaView>
   );
 }

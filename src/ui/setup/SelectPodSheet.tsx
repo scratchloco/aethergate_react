@@ -24,21 +24,23 @@ import { PlayerPickerPage } from './PlayerPickerPage';
 import { resizeSeats } from './setupSeats';
 
 type Props = {
-  visible: boolean;
   onClose: () => void;
   /** Start the game with this pod. */
   onPick: (pod: Pod) => void;
+  /** Why the last pick could not start a game. */
+  error?: string;
 };
 
-export function SelectPodSheet({ visible, onClose, onPick }: Props) {
+/** The `/select-pod` sheet. */
+export function SelectPodSheet(props: Props) {
   return (
-    <Sheet visible={visible} onClose={onClose}>
-      {visible ? <PodList onClose={onClose} onPick={onPick} /> : null}
+    <Sheet>
+      <PodList {...props} />
     </Sheet>
   );
 }
 
-function PodList({ onClose, onPick }: { onClose: () => void; onPick: (pod: Pod) => void }) {
+function PodList({ onClose, onPick, error }: Props) {
   const [creating, setCreating] = useState(false);
   const [pods, setPods] = useState(savedPods);
 
@@ -60,6 +62,15 @@ function PodList({ onClose, onPick }: { onClose: () => void; onPick: (pod: Pod) 
       footer={<PrimaryButton label="Create Pod" icon="plus" onPress={() => setCreating(true)} />}
     >
       <View style={styles.list}>
+        {error ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            maxFontSizeMultiplier={maxFontScale}
+            style={[type.caption, styles.secondary]}
+          >
+            {error}
+          </Text>
+        ) : null}
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.badge, styles.secondary]}>
           Pods
         </Text>

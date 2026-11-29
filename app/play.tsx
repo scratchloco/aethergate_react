@@ -30,7 +30,6 @@ import {
   resetTableUi,
   setTableUi,
   settingsStore,
-  startFromSetup,
   tableUiStore,
   useGame,
   useSettings,
@@ -43,9 +42,6 @@ import {
 } from '../src/state';
 import { LifeLogPopup } from '../src/ui/play/LifeLogPopup';
 import { successFeedback, tapFeedback } from '../src/ui/feedback';
-import { SeatColorSheet } from '../src/ui/play/SeatColorSheet';
-import { SeatProfileSheet } from '../src/ui/play/SeatProfileSheet';
-import { NewGameSetup } from '../src/ui/setup/NewGameSetup';
 import { DicePopup } from '../src/ui/play/DicePopup';
 import {
   CountdownOverlay,
@@ -76,13 +72,13 @@ export default function PlayScreen() {
   const victory = useGame((g) => g?.victory);
   const startedAt = useGame((g) => g?.matchStartedAt ?? 0);
   const lastActivityAt = useGame((g) => g?.lastTableActivityAt ?? 0);
-  const playerCount = useGame((g) => g?.players.length ?? 0);
   const ui = useTableUi((s) => s);
   const shortcuts = useSettings(useShallow(wheelShortcuts));
   const shakeEnabled = useSettings((s) => s.shakeDiceEnabled);
   const reduceMotion = useReducedMotion();
   const [celebration, setCelebration] = useState<{ name: string; quip: string } | undefined>();
-  // False while Settings or Game History covers the table: no hint, pace nudge or shake then.
+  // False while a sheet (Settings, New Game, a seat sheet...) covers the table: no hint, pace
+  // nudge or shake then.
   const focused = useIsFocused();
   const focusedRef = useRef(focused);
   useEffect(() => {
@@ -145,7 +141,13 @@ export default function PlayScreen() {
         applyGame((g, env) => resetToStartingLife(g, env));
         return;
       case 'newGame':
-        setTableUi({ newGameOpen: true });
+        router.push({
+          pathname: '/new-game',
+          params: {
+            from: 'table',
+            players: String(gameStore.getState().game?.players.length ?? 4),
+          },
+        });
         return;
       case 'returnHome':
         // A game just ended with "Who won?" is not offered as Resume Game.
@@ -316,11 +318,6 @@ export default function PlayScreen() {
   const closeCountdown = useCallback(() => setTableUi({ countdownSeconds: undefined }), []);
   const closeDice = useCallback(() => setTableUi({ dice: undefined }), []);
 
-  const sheetPlayer = useGame((g) =>
-    ui.seatSheet ? g?.players[ui.seatSheet.seatIndex] : undefined,
-  );
-  const closeSeatSheet = useCallback(() => setTableUi({ seatSheet: undefined }), []);
-
   if (!hasGame) return <Redirect href="/" />;
 
   const roulettePhase = ui.roulette.phase;
@@ -372,27 +369,6 @@ export default function PlayScreen() {
           onClose={closeCelebration}
         />
       ) : null}
-
-      <NewGameSetup
-        visible={ui.newGameOpen}
-        initialPlayerCount={playerCount}
-        onClose={() => setTableUi({ newGameOpen: false })}
-        onStart={(setup) => {
-          setTableUi({ newGameOpen: false });
-          startFromSetup(setup);
-        }}
-      />
-      <SeatProfileSheet
-        visible={ui.seatSheet?.kind === 'profile'}
-        seatIndex={ui.seatSheet?.seatIndex ?? 0}
-        linkedProfileId={sheetPlayer?.linkedProfileId}
-        onClose={closeSeatSheet}
-      />
-      <SeatColorSheet
-        player={ui.seatSheet?.kind === 'color' ? sheetPlayer : undefined}
-        seatIndex={ui.seatSheet?.seatIndex ?? 0}
-        onClose={closeSeatSheet}
-      />
     </>
   );
 }

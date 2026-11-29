@@ -31,19 +31,16 @@ type Page =
   | { name: 'newPlayer'; seat: number };
 
 type Props = {
-  visible: boolean;
   initialPlayerCount?: number;
   onClose: () => void;
   onStart: (setup: GameSetup) => void;
 };
 
-export function NewGameSetup({ visible, initialPlayerCount = 4, onClose, onStart }: Props) {
+/** The `/new-game` sheet. A fresh route each time, so every field resets (as in Swift). */
+export function NewGameSetup({ initialPlayerCount = 4, onClose, onStart }: Props) {
   return (
-    <Sheet visible={visible} onClose={onClose}>
-      {/* Mounted only while open, so each opening starts fresh (Swift resets every field). */}
-      {visible ? (
-        <SetupFlow initialPlayerCount={initialPlayerCount} onClose={onClose} onStart={onStart} />
-      ) : null}
+    <Sheet>
+      <SetupFlow initialPlayerCount={initialPlayerCount} onClose={onClose} onStart={onStart} />
     </Sheet>
   );
 }
