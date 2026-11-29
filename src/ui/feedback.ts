@@ -3,20 +3,24 @@
  *
  * The Swift app plays the iOS keyboard click (system sound 1104), which Expo cannot reach.
  * Instead a very short bundled click is loaded once into a few players and replayed in turn,
- * so a fast hold (up to 25 ticks a second) never waits on a player that is still busy.
+ * so a fast hold (up to 25 ticks a second) never waits on a player that is still busy. Each
+ * player rewinds itself as soon as its click ends (playing a finished player without
+ * rewinding first makes no sound on iOS).
  * The click follows the silent switch like the keyboard click does, and mixes with music.
  * Every call fires the haptic and sound first; callers change the table after.
  */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
-const CLICK_PLAYERS = 3;
-/** The click is quieter than full volume, like the keyboard click. */
-const CLICK_VOLUME = 0.6;
+const CLICK_PLAYERS = 4;
+const CLICK_VOLUME = 1;
 /** Gap between the two heavy pulses when a seat is picked up for reordering. */
 const PICK_UP_SECOND_PULSE_MS = 72;
 
-let players: AudioPlayer[] | undefined;
+/** A loaded click and whether it is rewound and ready to play at once. */
+type ClickPlayer = { player: AudioPlayer; ready: boolean };
+
+let players: ClickPlayer[] | undefined;
 let nextPlayer = 0;
 
 function ignore(): void {}
@@ -30,9 +34,19 @@ export function prepareFeedback(): void {
     );
     const source = require('../../assets/sounds/click.wav');
     players = Array.from({ length: CLICK_PLAYERS }, () => {
-      const p = createAudioPlayer(source);
-      p.volume = CLICK_VOLUME;
-      return p;
+      const click: ClickPlayer = { player: createAudioPlayer(source), ready: true };
+      click.player.volume = CLICK_VOLUME;
+      // Rewind as soon as a click finishes, so the next play starts without waiting.
+      click.player.addListener('playbackStatusUpdate', (status) => {
+        if (!status.didJustFinish) return;
+        click.player
+          .seekTo(0)
+          .then(() => {
+            click.ready = true;
+          })
+          .catch(ignore);
+      });
+      return click;
     });
   } catch {
     // No audio (tests, or the device refused): haptics still work.
@@ -43,11 +57,19 @@ export function prepareFeedback(): void {
 function playClick(): void {
   prepareFeedback();
   if (!players || players.length === 0) return;
-  const p = players[nextPlayer];
+  const click = players[nextPlayer];
   nextPlayer = (nextPlayer + 1) % players.length;
   try {
-    p.seekTo(0).catch(ignore);
-    p.play();
+    if (click.ready) {
+      click.ready = false;
+      click.player.play();
+    } else {
+      // Still playing or not rewound yet (very fast holds): rewind, then play.
+      click.player
+        .seekTo(0)
+        .then(() => click.player.play())
+        .catch(ignore);
+    }
   } catch {
     // A failed click must never block a life change.
   }
