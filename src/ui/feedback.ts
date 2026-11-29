@@ -1,8 +1,10 @@
 /**
  * Haptics and the tap click. Port of `LifeHaptics.swift` (see 07-hard-parts.md, item 3).
  *
- * The Swift app plays the iOS keyboard click (system sound 1104), which Expo cannot reach.
- * Instead a very short bundled click is loaded once into a few players and replayed in turn,
+ * The Swift app plays the iOS keyboard click (system sound 1104), which Expo Go cannot reach
+ * and which we cannot copy into the app (it belongs to Apple). Until our own development
+ * build can call the system sound directly (07-hard-parts.md, item 3, fallback 1), a soft
+ * made-for-us "tock" (no noise, about 30 ms) stands in. A very short bundled click is loaded once into a few players and replayed in turn,
  * so a fast hold (up to 25 ticks a second) never waits on a player that is still busy. Each
  * player rewinds itself as soon as its click ends (playing a finished player without
  * rewinding first makes no sound on iOS).
@@ -13,7 +15,8 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Haptics from 'expo-haptics';
 
 const CLICK_PLAYERS = 4;
-const CLICK_VOLUME = 1;
+/** Soft, like the keyboard click. */
+const CLICK_VOLUME = 0.7;
 /** Gap between the two heavy pulses when a seat is picked up for reordering. */
 const PICK_UP_SECOND_PULSE_MS = 72;
 
