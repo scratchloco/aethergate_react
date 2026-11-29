@@ -109,7 +109,9 @@ const SEAT_CONTENT_PAD = 12;
 /** Swift: the handle's touch area is 96 wide. */
 const HANDLE_HIT_WIDTH = 96;
 /** The poison icon is drawn a little taller than the count beside it. */
-const POISON_ICON_SCALE = 1.1;
+const POISON_ICON_SCALE = 1.2;
+/** The poison count's size as a share of the name size (step 13: was 0.5, too small to read). */
+const POISON_TEXT_SHARE = 0.8;
 /** The first-time hint lifts the options grid this far (Swift: half way). */
 const HINT_PEEK = 0.5;
 
@@ -515,7 +517,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
 
   /** Height the poison line (icon and count) takes, so the life stack does not grow toward the hub. */
   function poisonRoom(nameSize: number): number {
-    return player!.toxicPoison > 0 ? nameSize * 0.5 * 1.3 + sizes.spacing : 0;
+    return player!.toxicPoison > 0 ? nameSize * POISON_TEXT_SHARE * 1.3 + sizes.spacing : 0;
   }
 
   const lifeView = () => {
@@ -685,7 +687,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
 
   /** Poison under the life: the toxic icon and the count (step 13: no "Poison" word). */
   function poisonLine(nameSize: number) {
-    const fontSize = nameSize * 0.5;
+    const fontSize = nameSize * POISON_TEXT_SHARE;
     return (
       <View style={styles.poisonRow}>
         <Icon name="toxic" size={fontSize * POISON_ICON_SCALE} color={secondary} />
