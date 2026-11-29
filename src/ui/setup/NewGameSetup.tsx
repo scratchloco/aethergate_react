@@ -1,7 +1,8 @@
 /**
  * New Game Setup: player count, Two-Headed Giant (4 or 6 players), starting life (presets or
  * any number), table layout, and
- * who sits in each seat (Guest or a saved player). Start builds the game. Port of the
+ * who sits in each seat (Guest or a saved player). Start builds the game. Quickstart from Pod
+ * (at the top) skips all of that and starts with a saved pod. Port of the
  * configure step in `SessionLaunchView.swift`. Opens from the launch screen (4 players)
  * and from the table's Menu (current player count).
  *
@@ -19,13 +20,24 @@ import {
   TEAM_POISON_LETHAL,
   TWO_HEADED_GIANT_LIFE,
 } from '../../rules';
-import { layoutStyleFor, savedPlayers, useSettings, type GameSetup } from '../../state';
-import { Chip, Icon, PrimaryButton, Row, Sheet, SheetPage, Stepper, Toggle } from '../components';
+import { layoutStyleFor, savedPlayers, useSettings, type GameSetup, type Pod } from '../../state';
+import {
+  ActionCard,
+  Chip,
+  Icon,
+  PrimaryButton,
+  Row,
+  Sheet,
+  SheetPage,
+  Stepper,
+  Toggle,
+} from '../components';
 import { tapFeedback } from '../feedback';
 import { TableLayoutPicker } from '../TableLayoutPicker';
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
 import { NewPlayerPage } from './NewPlayerPage';
 import { PlayerPickerPage } from './PlayerPickerPage';
+import { PodPickerPage } from './SelectPodSheet';
 import { isLifePreset, LIFE_PRESETS, resizeSeats } from './setupSeats';
 
 const PLAYER_COUNTS = [2, 3, 4, 5, 6] as const;
@@ -36,6 +48,7 @@ type Page =
   | { name: 'setup' }
   | { name: 'life' }
   | { name: 'layout' }
+  | { name: 'pods' }
   | { name: 'pickPlayer'; seat: number }
   | { name: 'newPlayer'; seat: number };
 
@@ -43,26 +56,20 @@ type Props = {
   initialPlayerCount?: number;
   onClose: () => void;
   onStart: (setup: GameSetup) => void;
+  /** Quickstart from Pod. Returns why the pod cannot start, or undefined once it has. */
+  onQuickstart: (pod: Pod) => string | undefined;
 };
 
 /** The `/new-game` sheet. A fresh route each time, so every field resets (as in Swift). */
-export function NewGameSetup({ initialPlayerCount = 4, onClose, onStart }: Props) {
+export function NewGameSetup({ initialPlayerCount = 4, ...rest }: Props) {
   return (
     <Sheet>
-      <SetupFlow initialPlayerCount={initialPlayerCount} onClose={onClose} onStart={onStart} />
+      <SetupFlow initialPlayerCount={initialPlayerCount} {...rest} />
     </Sheet>
   );
 }
 
-function SetupFlow({
-  initialPlayerCount,
-  onClose,
-  onStart,
-}: {
-  initialPlayerCount: number;
-  onClose: () => void;
-  onStart: (setup: GameSetup) => void;
-}) {
+function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Required<Props>) {
   const startCount = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, initialPlayerCount));
   const [page, setPage] = useState<Page>({ name: 'setup' });
   const [count, setCount] = useState(startCount);
@@ -76,6 +83,7 @@ function SetupFlow({
   // Read when the setup opens and after adding someone.
   const [players, setPlayers] = useState(savedPlayers);
   const layoutStyle = useSettings((s) => layoutStyleFor(s, count));
+  const [podError, setPodError] = useState<string>();
   const toSetup = () => setPage({ name: 'setup' });
 
   const setSeat = (seat: number, profileId: string | undefined) =>
@@ -106,6 +114,17 @@ function SetupFlow({
       );
     case 'layout':
       return <TableLayoutPicker playerCount={count} onDone={toSetup} />;
+    case 'pods':
+      return (
+        <PodPickerPage
+          error={podError}
+          onBack={() => {
+            setPodError(undefined);
+            toSetup();
+          }}
+          onPick={(pod) => setPodError(onQuickstart(pod))}
+        />
+      );
     case 'pickPlayer':
       return (
         <PlayerPickerPage
@@ -156,8 +175,16 @@ function SetupFlow({
           }),
       }}
     >
+      <ActionCard
+        icon="pod"
+        title="Quickstart from Pod"
+        subtitle="Skip setup and start with a saved pod."
+        accessibilityLabel="Quickstart from Pod. Opens your saved pods; picking one starts the game."
+        onPress={() => setPage({ name: 'pods' })}
+      />
+
       <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
-        Configure seats
+        Or configure seats
       </Text>
 
       <View style={styles.group}>

@@ -26,6 +26,14 @@ describe('settings', () => {
     expect(loadSettings(kv)).toEqual(next);
   });
 
+  it('keeps hidden Dev Mode off until unlocked, then remembers it', () => {
+    const kv = createMemoryKv();
+    expect(loadSettings(kv).devModeEnabled).toBe(false);
+    saveSettings(kv, updateSettings(DEFAULT_SETTINGS, { devModeEnabled: true }), DEFAULT_SETTINGS);
+    expect(kv.dump()).toEqual({ [KEYS.devModeEnabled]: 'true' });
+    expect(loadSettings(kv).devModeEnabled).toBe(true);
+  });
+
   it('ignores damaged or wrong-type values', () => {
     const kv = createMemoryKv({
       [KEYS.autoDeath]: 'not json',

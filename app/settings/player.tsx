@@ -16,7 +16,7 @@ import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 import { color, maxFontScale, numbers, space, type } from '../../src/ui/theme';
 
 /**
- * Player editor: name, "This is me", seat colors, recorded games and deck links. Port of
+ * Player editor: name, "This is me", seat colors and recorded games. Port of
  * `ProfileEditorSheet` in `ProfilePodEditors.swift`. Saving never changes career numbers.
  * Swift's favorite commanders and per-commander stats are left out: commander selection is
  * not part of the rebuild.
@@ -29,9 +29,6 @@ export default function PlayerEditor() {
   const [unified, setUnified] = useState(profile?.seatTextMatchesStroke ?? true);
   const [strokeColor, setStrokeColor] = useState<RGB>(profile?.seatStroke ?? DEFAULT_ORANGE);
   const [textColor, setTextColor] = useState<RGB>(profile?.seatText ?? DEFAULT_ORANGE);
-  const [links, setLinks] = useState<string[]>(() =>
-    profile && profile.deckLinks.length > 0 ? profile.deckLinks : [''],
-  );
   const canSave = name.trim().length > 0;
   /** The one core player stays core; making someone else "me" moves it (exactly one "Me"). */
   const coreLocked = profile?.isCore === true;
@@ -43,7 +40,6 @@ export default function PlayerEditor() {
       isCore,
       // Kept as saved; commander selection is not part of the rebuild.
       favoriteCommanders: profile?.favoriteCommanders,
-      deckLinks: links,
       seatStroke: strokeColor,
       seatText: unified ? strokeColor : textColor,
       seatTextMatchesStroke: unified,
@@ -152,26 +148,6 @@ export default function PlayerEditor() {
           )}
         </SettingsSection>
       ) : null}
-
-      <SettingsSection title="Deck links (Moxfield / Archidekt)" variant="outlined">
-        {links.map((link, i) => (
-          <TextField
-            key={i}
-            label={`Deck link URL ${i + 1}`}
-            placeholder="Deck URL"
-            value={link}
-            onChangeText={(v) => setLinks((all) => all.map((x, j) => (j === i ? v : x)))}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-        ))}
-        <SecondaryButton
-          icon="plus"
-          label="Add link"
-          onPress={() => setLinks((all) => [...all, ''])}
-        />
-      </SettingsSection>
 
       {profile && !profile.isCore ? (
         <SecondaryButton destructive icon="trash" label="Delete player" onPress={remove} />

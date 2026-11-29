@@ -1,6 +1,8 @@
 /**
  * A sheet that slides up over the screen: black, a title bar with a back button on the left
- * (55% chevron) and an optional action on the right (Start, Confirm, Close, +). Each sheet is
+ * (outlined circle, full-strength chevron) and an optional action on the right (Done, Save,
+ * Start, +) drawn as a filled accent pill with black text, so neither blends into the black.
+ * Bold 20 pt title. The bar keeps 16 pt from the sheet edges (step 13). Each sheet is
  * its own route, presented as a modal in `app/_layout.tsx`: iOS shows it as a page sheet
  * (swipe down to close), Android full screen (back button closes). Port of the SwiftUI
  * `.sheet` + `NavigationStack` toolbar used across the launch flow.
@@ -13,11 +15,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { tapFeedback } from '../feedback';
-import { color, layout, maxFontScale, opacity, space, tap, type } from '../theme';
+import { color, layout, maxFontScale, opacity, space, stroke, tap, type } from '../theme';
 import { Icon, type IconName } from './Icon';
 
-const BACK_ICON = 17;
+const BACK_ICON = 18;
 const ACTION_ICON = 20;
+/** Shrinks a long title (Developer Settings) before it truncates. */
+const TITLE_MIN_SCALE = 0.8;
 
 export type SheetAction = {
   label: string;
@@ -66,7 +70,9 @@ export function SheetPage({
       accessibilityRole="header"
       maxFontSizeMultiplier={maxFontScale}
       numberOfLines={1}
-      style={[type.cardTitle, styles.title]}
+      adjustsFontSizeToFit
+      minimumFontScale={TITLE_MIN_SCALE}
+      style={[type.sheetTitle, styles.title]}
     >
       {title}
     </Text>
@@ -84,9 +90,9 @@ export function SheetPage({
                 tapFeedback();
                 back.onPress();
               }}
-              style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
             >
-              <Icon name="chevronBack" size={BACK_ICON} color={color.text.tertiary} />
+              <Icon name="chevronBack" size={BACK_ICON} color={color.text.primary} />
             </Pressable>
           ) : null}
         </View>
@@ -112,18 +118,19 @@ export function SheetPage({
                 action.onPress();
               }}
               style={({ pressed }) => [
-                styles.barButton,
+                styles.actionButton,
+                action.icon ? styles.actionIcon : styles.actionText,
                 pressed && styles.pressed,
                 action.disabled && styles.disabled,
               ]}
             >
               {action.icon ? (
-                <Icon name={action.icon} size={ACTION_ICON} color={color.text.primary} />
+                <Icon name={action.icon} size={ACTION_ICON} color={color.field} />
               ) : (
                 <Text
                   maxFontSizeMultiplier={maxFontScale}
                   numberOfLines={1}
-                  style={[type.rowTitle, styles.actionLabel]}
+                  style={[type.button, styles.actionLabel]}
                 >
                   {action.label}
                 </Text>
@@ -154,22 +161,37 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: space.s,
     minHeight: tap.row,
-    paddingHorizontal: space.s,
+    paddingHorizontal: space.l,
+    paddingTop: space.m,
+    paddingBottom: space.s,
   },
   side: { flex: 1, flexDirection: 'row' },
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   title: { flexShrink: 1, color: color.text.primary, textAlign: 'center' },
   titleHit: { flexShrink: 1, minHeight: tap.minimum, justifyContent: 'center' },
-  barButton: {
-    minWidth: tap.minimum,
-    minHeight: tap.minimum,
-    paddingHorizontal: space.s,
+  backButton: {
+    width: tap.minimum,
+    height: tap.minimum,
+    borderRadius: tap.minimum / 2,
+    // Full-strength hairline: the outline itself passes 3:1 against black.
+    borderWidth: stroke.hairline,
+    borderColor: color.line.strong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionLabel: { color: color.text.primary },
+  actionButton: {
+    minHeight: tap.minimum,
+    borderRadius: tap.minimum / 2,
+    backgroundColor: color.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionText: { minWidth: tap.minimum, paddingHorizontal: space.l },
+  actionIcon: { width: tap.minimum },
+  actionLabel: { color: color.field },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
   body: { flex: 1 },

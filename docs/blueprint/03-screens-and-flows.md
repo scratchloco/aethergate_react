@@ -6,9 +6,9 @@ Everything a player can see or touch, taken from the Swift views. Times are in m
 
 ```
 Launch screen
-├─ Resume Game (only if a last pod exists) ──────────────┐
+├─ Resume Game (only if a saved game exists) ────────────┐
 ├─ New Game ──> New Game Setup (sheet) ── Start ─────────┤
-├─ Quickstart from Pod ──> Select Pod (sheet) ── pick ───┤
+│                └─ Quickstart from Pod ──> Select Pod ── pick ─┤
 └─ Settings (sheet)                                       │
                                                           v
                                                   Play table
@@ -166,7 +166,7 @@ Once per install (Help can replay it), on the first eligible table: wait 550 ms,
 ## Launch screen
 
 - Logo (long-press 0.45 s cycles hidden secret lines one at a time, then hides), "AetherGate" title, welcome text.
-- Cards (outlined, icon column, chevron): **Resume Game** (Swift: only with a last pod, and it starts a fresh game with that pod. Rebuild, decision 5: shown when a saved game in progress exists and restores it; a **Play last pod** card keeps the old fresh-start behavior), **New Game**, **Quickstart from Pod** (disabled with no pods), **Settings**.
+- Cards (outlined, icon column, chevron): **Resume Game** (Swift: only with a last pod, and it starts a fresh game with that pod. Rebuild, decision 5: shown when a saved game in progress exists and restores it; **New Game**, **Settings**. Step 13 removed **Play last pod** and moved **Quickstart from Pod** to the top of New Game Setup, where it opens the pod list (with Create Pod when there are none).
 - Error line if a pod has fewer than two assigned seats: "That pod needs at least two people with seats assigned."
 
 ## New Game Setup (sheet)
@@ -198,13 +198,15 @@ Hub of outlined rows, **Done** top right (refreshes analytics user properties).
 | Row | Page contents |
 |---|---|
 | General | Distraction free; Auto-death; Touch and hold: Speed, 5, 10, 15, 20, with a line explaining the choice. Footer: commander 21+ and toxic 10+ always ask. |
-| Pod People | Player Manager; Pod Manager; Game stats (history). Footer: editing a profile does not change games in progress. |
+| Pod People | Player Manager; Pod Manager. Footer: editing a profile does not change games in progress. |
+| Game History | Finished games (moved here from Pod People in step 13). |
 | Play shortcuts | Dice: Shake to roll dice, Default die d6/d20. Shortcut wheel: Long-press game menu, Dice roll, Pace quip, Rematch, Countdown timer, Go first, Timer length (1, 3, 5, 10, 15 min). Rows dim when the wheel is off. |
 | Quips | Allow NSFW; Pace: Pace reminders, Idle time (1 to 120 min stepper), Edit pace quips; Elimination: Edit defeat quips; Starting player: Edit go-last quips; Victory: Edit victory quips. Tapping the "Quips" title 10 times within 2 s windows opens the secret launch-logo editor. |
 | Help | Start a game, At the table, Rules, Replay seat swipe hint ("Queued. Return to the game to see it.") |
 | Bug / Feedback | Feedback form (below) |
+| Developer Settings | Only once Dev Mode is on. Style guide; Developer mode toggle (off hides this row again). |
 
-Footer: "Beta" pill (while version starts with 0) and "0.1.0 (1)".
+Footer: "Beta" pill (while version starts with 0) and "0.1.0 (1)". Tapping it 5 times in a row (no pause over 1.5 s) turns on Dev Mode (new in the rebuild, step 13).
 
 **Quip editor:** "Included quips" and "Custom quips" sections, each line with an NSFW tag; tap a line to edit (text, NSFW toggle, Delete line, Save); add line; **Reset to defaults** restores included lines and keeps custom ones.
 
@@ -212,7 +214,7 @@ Footer: "Beta" pill (while version starts with 0) and "0.1.0 (1)".
 
 **Feedback form:** category Bug / Feedback / Feature (each with its own placeholder), message box, live "count / 5000" counter, **Send Report** disabled when empty or too long, link to r/AetherGate, success alert "Thanks!", error alert with the message from the service.
 
-**Player Manager:** list of players ("Me" badge, career caption "12 games · 5–7 · avg place 2.1"), swipe to delete (not the core "Me" player), add. **Player editor:** name, "This is me (core profile)", seat colors, favorite commanders (search to add, remove, Clear all favorites), Recorded games (games, wins, losses, win rate, average place; "Your commanders" W/L; "Commanders you lost to"), deck links (Moxfield / Archidekt URLs, Add link), Save. Saving never touches career numbers.
+**Player Manager:** list of players ("Me" badge, career caption "12 games · 5–7 · avg place 2.1"), swipe to delete (not the core "Me" player), add. **Player editor:** name, "This is me (core profile)", seat colors, favorite commanders (search to add, remove, Clear all favorites), Recorded games (games, wins, losses, win rate, average place; "Your commanders" W/L; "Commanders you lost to"), Save. (Deck links were removed in step 13.) Saving never touches career numbers.
 
 **Pod Manager:** list of pods, swipe to delete, add. **Pod editor:** name (default "Tuesday pod"), Players stepper 2 to 6, a player menu per seat (Empty or a player), Save (also becomes the last pod).
 

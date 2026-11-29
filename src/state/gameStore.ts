@@ -250,7 +250,7 @@ export function startFromSetup(setup: GameSetup): void {
 }
 
 /**
- * Quickstart from Pod / Play last pod: a fresh game with the pod's players in seat
+ * Quickstart from Pod (in New Game Setup): a fresh game with the pod's players in seat
  * order (empty seats skipped) and remembers it as the last pod.
  * Returns an error message to show when the pod cannot start.
  */
@@ -294,7 +294,7 @@ export function leaveTable(options: { discard?: boolean } = {}): void {
 export type LaunchOptions = {
   /** Shown as Resume Game. */
   savedGame?: { playerNames: string[]; startedAt: number };
-  /** Shown as Play last pod. */
+  /** The last pod played. Not shown since Play last pod left the launch screen (step 13). */
   lastPod?: { id: string; name: string };
 };
 

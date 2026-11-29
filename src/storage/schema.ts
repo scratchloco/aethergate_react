@@ -11,8 +11,6 @@ export const playerProfiles = sqliteTable('player_profiles', {
   isCore: integer('is_core', { mode: 'boolean' }).notNull().default(false),
   /** JSON array of names. */
   favoriteCommanders: text('favorite_commanders').notNull().default('[]'),
-  /** JSON array of URLs. */
-  deckLinks: text('deck_links').notNull().default('[]'),
   strokeR: real('stroke_r').notNull(),
   strokeG: real('stroke_g').notNull(),
   strokeB: real('stroke_b').notNull(),

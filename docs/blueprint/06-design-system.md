@@ -110,7 +110,7 @@ Apple text styles become named roles. Sizes are Apple's defaults; RN scales them
 | `Toggle` | RN `Switch` tinted accent (track on = accent) |
 | `Stepper` | our own: minus / value / plus as chips (RN has none) |
 | `Menu` | zeego native menu |
-| `Sheet` | expo-router modal; black background; back chevron at 55% top-left, confirm action top-right in accent |
+| `Sheet` | expo-router modal; black background; bold 20 pt title (`sheetTitle`); back chevron at 100% in a 44 pt circle with a full-strength hairline, top-left; action (Done, Save, Start, +) top-right as a filled accent pill with black text; bar inset 16 pt from the sheet edges (step 13) |
 | Lists | black rows, `line.subtle` separators |
 | `Icon` | one name list mapped to SF Symbols (iOS) and Material Symbols (Android); filled by default; tinted like the text next to it; chevrons at 55% |
 | `LogoLoader` | base logo with four dots lighting in sequence (inline: random order, 225 ms per frame, 28 pt; standard: ordered, 450 ms, 48 pt; launch hero 550 ms, 96 pt) |

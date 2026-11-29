@@ -79,6 +79,27 @@ describe('migrations', () => {
     }
   });
 
+  it('drops saved deck links from an older database and keeps the player', () => {
+    const raw = new Database(':memory:');
+    for (const sql of MIGRATIONS[0]) raw.exec(sql);
+    raw.pragma('user_version = 1');
+    raw.exec(
+      `INSERT INTO player_profiles (id, display_name, deck_links, stroke_r, stroke_g, stroke_b, text_r, text_g, text_b)
+       VALUES ('p1', 'Kim', '["https://moxfield.com/x"]', 1, 0.6, 0, 1, 0.6, 0)`,
+    );
+    migrate({
+      exec: (sql) => void raw.exec(sql),
+      getUserVersion: () => raw.pragma('user_version', { simple: true }) as number,
+    });
+    const columns = (raw.pragma('table_info(player_profiles)') as { name: string }[]).map(
+      (c) => c.name,
+    );
+    expect(columns).not.toContain('deck_links');
+    expect(raw.prepare('SELECT display_name FROM player_profiles').all()).toEqual([
+      { display_name: 'Kim' },
+    ]);
+  });
+
   it('refuses a database from a newer app version', () => {
     const raw = new Database(':memory:');
     raw.pragma(`user_version = ${MIGRATIONS.length + 1}`);
@@ -165,14 +186,12 @@ describe('players', () => {
     expect(q.seatText).toEqual(blue);
   });
 
-  it('cleans favorites and deck links', () => {
+  it('cleans favorites', () => {
     const p = saveProfile(db, {
       displayName: 'Kim',
       favoriteCommanders: [' Atraxa ', 'atraxa', '', 'Krenko'],
-      deckLinks: [' https://moxfield.com/x ', '  '],
     })!;
     expect(p.favoriteCommanders).toEqual(['Atraxa', 'Krenko']);
-    expect(p.deckLinks).toEqual(['https://moxfield.com/x']);
     setFavoriteCommanders(db, p.id, addFavoriteFromSeat(p.favoriteCommanders, 'Edgar'));
     expect(getProfile(db, p.id)?.favoriteCommanders).toEqual(['Atraxa', 'Edgar', 'Krenko']);
   });

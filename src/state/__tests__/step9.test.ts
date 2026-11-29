@@ -128,8 +128,8 @@ describe('editable quips', () => {
 describe('Pod People', () => {
   it('the player editor saves everything but career numbers, and Me cannot be deleted', () => {
     const me = ensureCorePlayer(db);
-    const ana = savePlayer({ displayName: 'Ana', deckLinks: [' https://x.test ', ''] })!;
-    expect(ana.deckLinks).toEqual(['https://x.test']);
+    const ana = savePlayer({ displayName: 'Ana' })!;
+    expect(ana).not.toHaveProperty('deckLinks');
     expect(deletePlayer(me.id)).toBe(false);
     expect(deletePlayer(ana.id)).toBe(true);
     expect(savedPlayer(ana.id)).toBeUndefined();

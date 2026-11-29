@@ -11,6 +11,8 @@ export const roundedFamily = Platform.select({ ios: 'ui-rounded', default: undef
 export const type = {
   screenTitle: { fontSize: 22, fontWeight: '600' },
   cardTitle: { fontSize: 17, fontWeight: '600' },
+  /** Sheet and settings page titles in the top bar (step 13: bigger and bolder than cardTitle). */
+  sheetTitle: { fontSize: 20, fontWeight: '700' },
   heroTitle: { fontSize: 17, fontWeight: '700' },
   rowTitle: { fontSize: 15, fontWeight: '600' },
   button: { fontSize: 15, fontWeight: '600' },

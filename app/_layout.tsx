@@ -61,7 +61,6 @@ export default function RootLayout() {
           <Stack.Screen name="settings" options={MODAL_OPTIONS} />
           <Stack.Screen name="history" options={MODAL_OPTIONS} />
           <Stack.Screen name="new-game" options={MODAL_OPTIONS} />
-          <Stack.Screen name="select-pod" options={MODAL_OPTIONS} />
           <Stack.Screen name="seat-profile" options={MODAL_OPTIONS} />
           <Stack.Screen name="seat-color" options={MODAL_OPTIONS} />
         </Stack>
