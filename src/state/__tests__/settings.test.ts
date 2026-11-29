@@ -51,9 +51,13 @@ describe('settings', () => {
     expect(s.hubWheelCountdownSeconds).toBe(10);
     expect(updateSettings(DEFAULT_SETTINGS, { shakeDiceSides: 20 }).shakeDiceSides).toBe(20);
     expect(updateSettings(DEFAULT_SETTINGS, { paceNudgeMinutes: 0 }).paceNudgeMinutes).toBe(1);
+    // The 15m timer option saves as 15 minutes (Swift quietly capped it at 10).
     expect(
       updateSettings(DEFAULT_SETTINGS, { hubWheelCountdownSeconds: 900 }).hubWheelCountdownSeconds,
-    ).toBe(600);
+    ).toBe(900);
+    expect(
+      updateSettings(DEFAULT_SETTINGS, { hubWheelCountdownSeconds: 1200 }).hubWheelCountdownSeconds,
+    ).toBe(900);
   });
 
   it('turning the shortcut wheel off turns every shortcut off', () => {

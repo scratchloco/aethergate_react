@@ -1,46 +1,46 @@
 /**
  * Select Pod: saved pods ("Name", "N seats"); picking one starts the game and remembers it
- * as the last pod. Create Pod opens a small pod editor (name, seats, a player per seat).
- * Port of `PodSelectionSheetView` in `SessionLaunchView.swift` and `PodEditorSheet`.
- * Editing and deleting pods arrives with Pod Manager in the settings step.
+ * as the last pod. Create Pod opens the pod editor (name, seats, a player per seat), which
+ * Pod Manager in Settings also uses. Port of `PodSelectionSheetView` in
+ * `SessionLaunchView.swift` and `PodEditorSheet` in `ProfilePodEditors.swift`.
  */
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MAX_PLAYERS, MIN_PLAYERS } from '../../rules';
-import { podSeatCaption, savePodAndRemember, savedPlayers, savedPods, type Pod } from '../../state';
+import {
+  deletePodAndForget,
+  podSeatCaption,
+  savePodAndRemember,
+  savedPlayers,
+  savedPods,
+  type Pod,
+} from '../../state';
 import { DEFAULT_POD_NAME } from '../../storage/pods';
-import { PrimaryButton, Row, Sheet, SheetPage, Stepper } from '../components';
+import { PrimaryButton, Row, SecondaryButton, Sheet, SheetPage, Stepper } from '../components';
 import { color, maxFontScale, radius, space, stroke, tap, type } from '../theme';
 import { NewPlayerPage } from './NewPlayerPage';
 import { PlayerPickerPage } from './PlayerPickerPage';
 import { resizeSeats } from './setupSeats';
 
 type Props = {
-  visible: boolean;
   onClose: () => void;
   /** Start the game with this pod. */
   onPick: (pod: Pod) => void;
+  /** Why the last pick could not start a game. */
+  error?: string;
 };
 
-export function SelectPodSheet({ visible, onClose, onPick }: Props) {
+/** The `/select-pod` sheet. */
+export function SelectPodSheet(props: Props) {
   return (
-    <Sheet visible={visible} onClose={onClose}>
-      {visible ? <PodList onClose={onClose} onPick={onPick} /> : null}
+    <Sheet>
+      <PodList {...props} />
     </Sheet>
   );
 }
 
-/** The pod editor on its own (the stand-in Settings uses it until Pod Manager arrives). */
-export function PodEditorSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  return (
-    <Sheet visible={visible} onClose={onClose}>
-      {visible ? <PodEditor onDone={onClose} /> : null}
-    </Sheet>
-  );
-}
-
-function PodList({ onClose, onPick }: { onClose: () => void; onPick: (pod: Pod) => void }) {
+function PodList({ onClose, onPick, error }: Props) {
   const [creating, setCreating] = useState(false);
   const [pods, setPods] = useState(savedPods);
 
@@ -62,6 +62,15 @@ function PodList({ onClose, onPick }: { onClose: () => void; onPick: (pod: Pod) 
       footer={<PrimaryButton label="Create Pod" icon="plus" onPress={() => setCreating(true)} />}
     >
       <View style={styles.list}>
+        {error ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            maxFontSizeMultiplier={maxFontScale}
+            style={[type.caption, styles.secondary]}
+          >
+            {error}
+          </Text>
+        ) : null}
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.badge, styles.secondary]}>
           Pods
         </Text>
@@ -89,11 +98,25 @@ type EditorPage =
 
 type Draft = { name: string; seats: (string | undefined)[] };
 
-/** New pod: name (default "Tuesday pod"), 2 to 6 seats, a player or Empty per seat, Save. */
-function PodEditor({ onDone }: { onDone: () => void }) {
+/**
+ * New or existing pod: name (default "Tuesday pod"), 2 to 6 seats, a player or Empty per seat,
+ * Save (which also makes it the last pod). An existing pod can be deleted here (Swift: swipe
+ * to delete in Pod Manager).
+ */
+export function PodEditor({ pod, onDone }: { pod?: Pod; onDone: () => void }) {
   const [page, setPage] = useState<EditorPage>({ name: 'editor' });
   const [players, setPlayers] = useState(savedPlayers);
-  const [draft, setDraft] = useState<Draft>({ name: DEFAULT_POD_NAME, seats: resizeSeats([], 4) });
+  const [draft, setDraft] = useState<Draft>(() =>
+    pod
+      ? {
+          name: pod.name,
+          seats: resizeSeats(
+            pod.seatProfileIds,
+            Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, pod.seatProfileIds.length)),
+          ),
+        }
+      : { name: DEFAULT_POD_NAME, seats: resizeSeats([], 4) },
+  );
   const toEditor = () => setPage({ name: 'editor' });
   const setSeat = (seat: number, id: string | undefined) =>
     setDraft((d) => ({ ...d, seats: d.seats.map((s, i) => (i === seat ? id : s)) }));
@@ -130,12 +153,12 @@ function PodEditor({ onDone }: { onDone: () => void }) {
     (id && players.find((p) => p.id === id)?.displayName) || 'Empty';
   return (
     <SheetPage
-      title="New pod"
+      title={pod ? 'Edit pod' : 'New pod'}
       back={{ label: 'Cancel', onPress: onDone }}
       action={{
         label: 'Save',
         onPress: () => {
-          savePodAndRemember({ name: draft.name, seatProfileIds: draft.seats });
+          savePodAndRemember({ id: pod?.id, name: draft.name, seatProfileIds: draft.seats });
           onDone();
         },
       }}
@@ -179,6 +202,26 @@ function PodEditor({ onDone }: { onDone: () => void }) {
           />
         ))}
       </View>
+      {pod ? (
+        <SecondaryButton
+          destructive
+          icon="trash"
+          label="Delete pod"
+          onPress={() =>
+            Alert.alert(`Delete ${pod.name}?`, 'Games already played stay in Game History.', [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Delete',
+                style: 'destructive',
+                onPress: () => {
+                  deletePodAndForget(pod.id);
+                  onDone();
+                },
+              },
+            ])
+          }
+        />
+      ) : null}
     </SheetPage>
   );
 }

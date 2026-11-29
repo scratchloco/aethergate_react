@@ -1,7 +1,8 @@
 /**
  * App settings: names, defaults, checks and saving. Ported from `AppSettings.swift`.
- * Quip lists are added with their own step.
+ * Quip lists live in `quipsStore.ts`.
  */
+import { clampCountdownSeconds } from '../rules/clock';
 import { resolveLayoutStyle, type TableLayoutStyle } from '../rules/layout';
 import { KEYS } from '../storage/keys';
 import { readJson, writeJson, type KeyValueStore } from '../storage/kv';
@@ -9,7 +10,6 @@ import { readJson, writeJson, type KeyValueStore } from '../storage/kv';
 export const LONG_PRESS_STEPS = [5, 10, 15, 20] as const;
 export const SHAKE_DICE_SIDES = [6, 20] as const;
 export const PACE_NUDGE_MINUTES = { min: 1, max: 120 } as const;
-export const COUNTDOWN_SECONDS = { min: 10, max: 600 } as const;
 
 export type Settings = {
   distractionFree: boolean;
@@ -83,11 +83,8 @@ export function normalizeSettings(s: Settings): Settings {
       PACE_NUDGE_MINUTES.min,
       PACE_NUDGE_MINUTES.max,
     ),
-    hubWheelCountdownSeconds: clamp(
-      Math.round(s.hubWheelCountdownSeconds),
-      COUNTDOWN_SECONDS.min,
-      COUNTDOWN_SECONDS.max,
-    ),
+    // 10 s to 15 min. Swift capped at 10 min while offering 15m (see rules/clock.ts).
+    hubWheelCountdownSeconds: clampCountdownSeconds(s.hubWheelCountdownSeconds),
   };
   if (!out.hubWheelLongPressEnabled) for (const k of WHEEL_SHORTCUTS) out[k] = false;
   return out;

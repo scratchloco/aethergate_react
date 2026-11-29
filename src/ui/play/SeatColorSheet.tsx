@@ -16,12 +16,13 @@ import { hexToRgb, rgbToHex, sameColor } from './seatColors';
 
 const SWATCH = tap.iconButton;
 
-type Props = { player: Player | undefined; seatIndex: number; onClose: () => void };
+type Props = { player: Player; seatIndex: number; onClose: () => void };
 
+/** The `/seat-color` sheet. */
 export function SeatColorSheet({ player, seatIndex, onClose }: Props) {
   return (
-    <Sheet visible={player !== undefined} onClose={onClose}>
-      {player ? <ColorEditor player={player} seatIndex={seatIndex} onClose={onClose} /> : null}
+    <Sheet>
+      <ColorEditor player={player} seatIndex={seatIndex} onClose={onClose} />
     </Sheet>
   );
 }
@@ -88,7 +89,8 @@ function ColorEditor({
   );
 }
 
-function Swatches({
+/** Palette picker for one seat color (also used by the player editor). */
+export function Swatches({
   title,
   value,
   onChange,

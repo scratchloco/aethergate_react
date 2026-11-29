@@ -1,7 +1,6 @@
 /**
  * Saved setting names. Kept identical to the Swift app's UserDefaults keys
  * (docs/blueprint/04-settings-and-data.md) so a later import stays simple.
- * Quip lists get their keys with their own step.
  */
 export const KEYS = {
   distractionFree: 'app.distractionFree',
@@ -23,6 +22,12 @@ export const KEYS = {
   seatSwipeHintHasShown: 'app.seatSwipeHint.hasShown',
   tableLayoutStyleByPlayerCount: 'app.tableLayoutStyleByPlayerCount',
 
+  defeatQuips: 'app.defeatQuips',
+  paceNudgeQuips: 'app.paceNudge.quips',
+  victoryQuips: 'app.victory.quips',
+  startingPlayerLoserQuips: 'app.startingPlayer.loserQuips',
+  launchLogoSecretQuips: 'app.launchLogo.secretQuips',
+
   lastPodGroupId: 'session.lastPodGroupID',
   forceConfigureNewGame: 'session.forceConfigureNewGame',
   forceConfigureNewGamePlayerCount: 'session.forceConfigureNewGamePlayerCount',
@@ -31,4 +36,6 @@ export const KEYS = {
 
   /** New in the rebuild (decision 3): the table in progress. */
   gameInProgress: 'game.inProgress',
+  /** New in the rebuild: recent life changes for the table in progress (Menu > Life log). */
+  gameLifeLog: 'game.lifeLog',
 } as const;

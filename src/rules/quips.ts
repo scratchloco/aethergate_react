@@ -1,9 +1,7 @@
 /**
  * Built-in quips and how one is picked. Ported from `QuipCatalog+GameState.swift` and the
  * picking rules in `AppSettings.swift`.
- *
- * Editing quips (custom lines, Reset to defaults) arrives with the Settings step; until then
- * the shipped lines are used.
+ * Players edit the lists in Settings > Quips (see "Editable pools" below).
  */
 
 export type QuipLine = { text: string; isNSFW: boolean };
@@ -143,8 +141,8 @@ export const FALLBACK_GO_LAST_QUIP = 'You go last.';
 
 /**
  * Hidden lines on the launch screen: long-press the logo to show them one at a time, in
- * order, then hide them again. Editing this list (order, on/off) arrives with the Quips
- * settings page.
+ * order, then hide them again. The order and on/off per line are edited in the secret
+ * editor (tap the Quips title 10 times).
  */
 export const LAUNCH_LOGO_QUIPS: readonly QuipLine[] = [
   line("Perhaps today is the day that Matt kills Bryson's Dragons!!!"),
@@ -166,4 +164,164 @@ export function nextLaunchLogoLine(current: number | undefined, count: number): 
   if (count <= 0) return undefined;
   if (current === undefined) return 0;
   return current + 1 < count ? current + 1 : undefined;
+}
+
+// ---- Editable pools (Settings > Quips) ----
+// Ported from `QuipLine.swift` (QuipCatalog) and the quip parts of `AppSettings.swift`.
+
+/** The five quip lists a player can edit. */
+export type QuipPoolKind = 'defeat' | 'pace' | 'startingPlayer' | 'victory' | 'launchLogo';
+
+/**
+ * A saved quip line. `builtInKey` (like "defeat.3") marks a line that ships with the app;
+ * without one it is the player's own. `isEnabled` only matters for the launch logo lines.
+ */
+export type StoredQuip = QuipLine & {
+  id: string;
+  isEnabled: boolean;
+  builtInKey?: string;
+};
+
+const POOL_TEMPLATES: Record<QuipPoolKind, readonly QuipLine[]> = {
+  defeat: DEFEAT_QUIPS,
+  pace: PACE_QUIPS,
+  startingPlayer: GO_LAST_QUIPS,
+  victory: VICTORY_QUIPS,
+  launchLogo: LAUNCH_LOGO_QUIPS,
+};
+
+/** The launch logo list keeps the player's order (it is the reveal order); the others do not. */
+export function isOrderedPool(kind: QuipPoolKind): boolean {
+  return kind === 'launchLogo';
+}
+
+/** The shipped lines with their keys ("defeat.0", "defeat.1", ...). The key doubles as the id. */
+export function builtInQuips(kind: QuipPoolKind): StoredQuip[] {
+  return POOL_TEMPLATES[kind].map((t, i) => {
+    const key = `${kind}.${i}`;
+    return { id: key, text: t.text, isNSFW: t.isNSFW, isEnabled: true, builtInKey: key };
+  });
+}
+
+/** A saved line whose text matches a shipped line gets that line's key and tag back. */
+function inferBuiltInKeys(lines: readonly StoredQuip[], catalog: readonly StoredQuip[]) {
+  return lines.map((l) => {
+    if (l.builtInKey !== undefined) return l;
+    const shipped = catalog.find((c) => c.text === l.text);
+    return shipped ? { ...l, builtInKey: shipped.builtInKey, isNSFW: shipped.isNSFW } : l;
+  });
+}
+
+/**
+ * Every shipped line in shipped order, then the custom lines. A shipped line the player edited
+ * keeps the edit (Swift put the shipped text back on the next load, so edits to included quips
+ * were lost; fixed here). A missing shipped line comes back.
+ */
+function mergeCatalog(stored: readonly StoredQuip[], catalog: readonly StoredQuip[]) {
+  const byKey = new Map(stored.flatMap((l) => (l.builtInKey ? [[l.builtInKey, l]] : [])));
+  const shipped = catalog.map((c) => {
+    const saved = byKey.get(c.builtInKey!);
+    return saved ? { ...saved, text: saved.text || c.text } : c;
+  });
+  return [...shipped, ...stored.filter((l) => l.builtInKey === undefined)];
+}
+
+/** Launch logo: keeps the saved order and edits, adds new shipped lines at the end. */
+function mergeCatalogKeepingOrder(stored: readonly StoredQuip[], catalog: readonly StoredQuip[]) {
+  const byKey = new Map(catalog.map((c) => [c.builtInKey!, c]));
+  const seen = new Set<string>();
+  const out: StoredQuip[] = [];
+  for (const l of stored) {
+    const shipped = l.builtInKey ? byKey.get(l.builtInKey) : undefined;
+    if (shipped) {
+      seen.add(shipped.builtInKey!);
+      out.push(l.text ? l : { ...l, text: shipped.text });
+    } else if (l.builtInKey === undefined) {
+      out.push(l);
+    }
+  }
+  for (const c of catalog) if (!seen.has(c.builtInKey!)) out.push(c);
+  return out;
+}
+
+/** Fills in shipped lines the saved list is missing (Swift `hydrateStoredPool`). */
+export function hydrateQuipPool(kind: QuipPoolKind, stored: readonly StoredQuip[]): StoredQuip[] {
+  const catalog = builtInQuips(kind);
+  const keyed = inferBuiltInKeys(stored, catalog);
+  return isOrderedPool(kind)
+    ? mergeCatalogKeepingOrder(keyed, catalog)
+    : mergeCatalog(keyed, catalog);
+}
+
+function readStoredQuip(v: unknown, newId: () => string): StoredQuip | undefined {
+  if (typeof v === 'string') return { id: newId(), text: v, isNSFW: false, isEnabled: true };
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  if (typeof o.text !== 'string') return undefined;
+  return {
+    id: typeof o.id === 'string' && o.id ? o.id : newId(),
+    text: o.text,
+    isNSFW: o.isNSFW === true,
+    isEnabled: o.isEnabled !== false,
+    builtInKey: typeof o.builtInKey === 'string' ? o.builtInKey : undefined,
+  };
+}
+
+/**
+ * Reads a saved pool: a list of lines, or (unordered pools) an old plain list of strings whose
+ * NSFW tag is taken from the shipped line with the same text. Missing or empty: the shipped list.
+ */
+export function decodeQuipPool(
+  kind: QuipPoolKind,
+  raw: unknown,
+  newId: () => string,
+): StoredQuip[] {
+  if (!Array.isArray(raw) || raw.length === 0) return builtInQuips(kind);
+  if (isOrderedPool(kind) && raw.some((v) => typeof v === 'string')) return builtInQuips(kind);
+  const lines = raw.flatMap((v) => readStoredQuip(v, newId) ?? []);
+  return lines.length > 0 ? hydrateQuipPool(kind, lines) : builtInQuips(kind);
+}
+
+/** Reset to defaults: every shipped line back (shipped text and tag, same id), custom lines kept. Launch logo lines turn back on. */
+export function resetQuipPool(kind: QuipPoolKind, stored: readonly StoredQuip[]): StoredQuip[] {
+  const idByKey = new Map(stored.flatMap((l) => (l.builtInKey ? [[l.builtInKey, l.id]] : [])));
+  const shipped = builtInQuips(kind).map((c) => ({ ...c, id: idByKey.get(c.builtInKey!) ?? c.id }));
+  return [...shipped, ...stored.filter((l) => l.builtInKey === undefined)];
+}
+
+/**
+ * The lines a pool picks from: trimmed, empty dropped (all empty: the shipped list), launch
+ * logo lines that are off dropped. NSFW filtering happens in `pickQuip` / `launchLogoLines`.
+ */
+export function usableQuips(kind: QuipPoolKind, lines: readonly StoredQuip[]): QuipLine[] {
+  const trimmed = lines
+    .filter((l) => !isOrderedPool(kind) || l.isEnabled)
+    .map((l) => ({ text: l.text.trim(), isNSFW: l.isNSFW }))
+    .filter((l) => l.text.length > 0);
+  if (trimmed.length > 0 || isOrderedPool(kind)) return trimmed;
+  return POOL_TEMPLATES[kind].slice();
+}
+
+/** Saves an edited or new line: replaces the line with the same id (or key), else adds it. */
+export function upsertQuip(lines: readonly StoredQuip[], line: StoredQuip): StoredQuip[] {
+  const i = lines.findIndex(
+    (l) => l.id === line.id || (line.builtInKey !== undefined && l.builtInKey === line.builtInKey),
+  );
+  if (i < 0) return [...lines, line];
+  return lines.map((l, j) => (j === i ? line : l));
+}
+
+/** Deletes a custom line. Shipped lines cannot be deleted (Reset brings them back anyway). */
+export function removeCustomQuip(lines: readonly StoredQuip[], id: string): StoredQuip[] {
+  return lines.filter((l) => l.id !== id || l.builtInKey !== undefined);
+}
+
+/** Moves a line up (-1) or down (+1) in the launch logo order. */
+export function moveQuip(lines: readonly StoredQuip[], id: string, delta: -1 | 1): StoredQuip[] {
+  const from = lines.findIndex((l) => l.id === id);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= lines.length) return lines.slice();
+  const out = lines.slice();
+  [out[from], out[to]] = [out[to], out[from]];
+  return out;
 }

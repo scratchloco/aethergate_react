@@ -18,6 +18,8 @@ type Props = {
   /** Hide the chevron (rows that pick rather than open). */
   chevron?: boolean;
   selected?: boolean;
+  /** Dimmed and not tappable. */
+  disabled?: boolean;
 };
 
 /** Outlined row: title, optional caption at 75%, chevron at 55%. Min height 52. */
@@ -30,18 +32,25 @@ export function Row({
   trailing,
   chevron = true,
   selected,
+  disabled,
 }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
       accessibilityHint={accessibilityHint}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={selected === undefined && !disabled ? undefined : { selected, disabled }}
+      disabled={disabled}
       onPress={() => {
         tapFeedback();
         onPress();
       }}
-      style={({ pressed }) => [styles.row, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        selected && styles.selected,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
       <View style={styles.text}>
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.rowTitle, styles.title]}>
@@ -73,6 +82,7 @@ const styles = StyleSheet.create({
   },
   selected: { borderWidth: stroke.selected, borderColor: color.line.strong },
   pressed: { opacity: opacity.pressed },
+  disabled: { opacity: opacity.disabled },
   text: { flex: 1, gap: space.xs },
   title: { color: color.text.primary },
   subtitle: { color: color.text.secondary },

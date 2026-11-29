@@ -1,7 +1,7 @@
 /**
  * The grid that slides up from a seat (swipe up). Port of `SeatOptionsGridPanel.swift`.
- * No linked profile: Profile, Toxic / Resign, Color. Linked profile: Profile, Toxic, Resign /
- * Color, Commander, (empty). Icon only in distraction free.
+ * Profile, Toxic / Resign, Color. Icon only in distraction free. Swift added a Commander cell
+ * (3 by 2 grid) for linked profiles; commander selection is not part of the rebuild.
  */
 import { Image } from 'expo-image';
 import { memo, type ReactNode } from 'react';
@@ -15,14 +15,13 @@ const DIVIDER = 1.2;
 const ICON = 30;
 const LABEL = 12;
 
-export type SeatOption = 'profile' | 'toxic' | 'resign' | 'color' | 'commander';
+export type SeatOption = 'profile' | 'toxic' | 'resign' | 'color';
 
 type Props = {
   textColor: string;
   strokeColor: string;
   iconOnly: boolean;
   linkedProfile: boolean;
-  commanderName?: string;
   /** Buttons work only when the grid is fully open. */
   enabled: boolean;
   toxicDisabled: boolean;
@@ -35,7 +34,6 @@ function SeatOptionsPanelView({
   strokeColor,
   iconOnly,
   linkedProfile,
-  commanderName,
   enabled,
   toxicDisabled,
   fontScale,
@@ -105,50 +103,22 @@ function SeatOptionsPanelView({
   const colorCell = cell('color', 'Color', sf('color', strokeColor), strokeColor, {
     label: 'Change seat color',
   });
-  const commanderTitle = commanderName?.trim() ? commanderName.trim() : 'Commander';
-  const commander = cell('commander', commanderTitle, sf('starSlash', textColor), textColor, {
-    label: 'Commander',
-    hint: 'Add a favorite commander, or clear the current commander.',
-  });
-
   const vLine = <View style={[styles.vLine, { backgroundColor: textColor }]} />;
   const hLine = <View style={[styles.hLine, { backgroundColor: textColor }]} />;
 
   return (
     <View style={styles.grid} pointerEvents={enabled ? 'auto' : 'none'}>
-      {linkedProfile ? (
-        <>
-          <View style={styles.row}>
-            {profile}
-            {vLine}
-            {toxic}
-            {vLine}
-            {resign}
-          </View>
-          {hLine}
-          <View style={styles.row}>
-            {colorCell}
-            {vLine}
-            {commander}
-            {vLine}
-            <View style={styles.cell} />
-          </View>
-        </>
-      ) : (
-        <>
-          <View style={styles.row}>
-            {profile}
-            {vLine}
-            {toxic}
-          </View>
-          {hLine}
-          <View style={styles.row}>
-            {resign}
-            {vLine}
-            {colorCell}
-          </View>
-        </>
-      )}
+      <View style={styles.row}>
+        {profile}
+        {vLine}
+        {toxic}
+      </View>
+      {hLine}
+      <View style={styles.row}>
+        {resign}
+        {vLine}
+        {colorCell}
+      </View>
     </View>
   );
 }

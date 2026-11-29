@@ -9,12 +9,6 @@ import { createStore } from 'zustand/vanilla';
 /** Resets that ask "Who won?" first when the game is not over. */
 export type PendingReset = 'restart' | 'rematch' | 'newGame' | 'returnHome';
 
-/** Features whose screens arrive in later steps. */
-export type ComingSoon = 'commander' | 'history' | 'settings';
-
-/** A sheet opened from a seat's options: pick a saved player, or the seat's colors. */
-export type SeatSheet = { kind: 'profile' | 'color'; seatIndex: number };
-
 export type RoulettePhase = 'idle' | 'spinning' | 'quip' | 'winner';
 
 export type RouletteState = {
@@ -44,9 +38,8 @@ export const IDLE_ROULETTE: RouletteState = { phase: 'idle', quips: {}, quipShow
 export type TableUi = {
   menuOpen: boolean;
   whoWon?: PendingReset;
-  newGameOpen: boolean;
-  comingSoon?: ComingSoon;
-  seatSheet?: SeatSheet;
+  /** Menu > Life log. */
+  lifeLogOpen: boolean;
   wheelOpen: boolean;
   /** Dice popup; `rerollTick` goes up when a shake should roll again. */
   dice?: { rerollTick: number };
@@ -66,9 +59,7 @@ export type TableUi = {
 const CLOSED: TableUi = {
   menuOpen: false,
   whoWon: undefined,
-  newGameOpen: false,
-  comingSoon: undefined,
-  seatSheet: undefined,
+  lifeLogOpen: false,
   wheelOpen: false,
   dice: undefined,
   countdownSeconds: undefined,
@@ -98,9 +89,7 @@ export function isAnythingOpen(ui: TableUi): boolean {
   return (
     ui.menuOpen ||
     ui.whoWon !== undefined ||
-    ui.newGameOpen ||
-    ui.comingSoon !== undefined ||
-    ui.seatSheet !== undefined ||
+    ui.lifeLogOpen ||
     ui.wheelOpen ||
     ui.dice !== undefined ||
     ui.countdownSeconds !== undefined ||

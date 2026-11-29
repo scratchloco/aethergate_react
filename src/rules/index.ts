@@ -14,3 +14,5 @@ export * from './layout';
 export * from './quips';
 export * from './roulette';
 export * from './pace';
+export * from './lifeLog';
+export * from './history';

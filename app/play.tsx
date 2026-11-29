@@ -1,6 +1,6 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text } from 'react-native';
+import { AppState } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -26,12 +26,10 @@ import {
   randomPaceQuip,
   randomVictoryQuip,
   recordEarlyEndForCurrentGame,
-  requestSwipeHintReplay,
   swipeHintReplayStore,
   resetTableUi,
   setTableUi,
   settingsStore,
-  startFromSetup,
   tableUiStore,
   useGame,
   useSettings,
@@ -39,15 +37,11 @@ import {
   useSwipeHintReplayPending,
   useTableUi,
   wheelShortcuts,
-  type ComingSoon,
   type PendingReset,
   type WheelShortcut,
 } from '../src/state';
-import { Popup, SecondaryButton } from '../src/ui/components';
+import { LifeLogPopup } from '../src/ui/play/LifeLogPopup';
 import { successFeedback, tapFeedback } from '../src/ui/feedback';
-import { SeatColorSheet } from '../src/ui/play/SeatColorSheet';
-import { SeatProfileSheet } from '../src/ui/play/SeatProfileSheet';
-import { NewGameSetup } from '../src/ui/setup/NewGameSetup';
 import { DicePopup } from '../src/ui/play/DicePopup';
 import {
   CountdownOverlay,
@@ -62,19 +56,6 @@ import { hintDecision, startHint, stopHint } from '../src/ui/play/swipeHint';
 import { ShortcutWheel } from '../src/ui/play/ShortcutWheel';
 import { VictoryOverlay } from '../src/ui/play/VictoryOverlay';
 import { WhoWonPopup } from '../src/ui/play/WhoWonPopup';
-import { color, maxFontScale, type } from '../src/ui/theme';
-
-const COMING_SOON: Record<ComingSoon, { title: string; body: string }> = {
-  commander: {
-    title: 'Commander',
-    body: 'Commander search and favorites arrive with the Scryfall step.',
-  },
-  history: {
-    title: 'Game History',
-    body: 'The list of finished games arrives with the settings step. Games are already being saved.',
-  },
-  settings: { title: 'Settings', body: 'The settings screens arrive with the settings step.' },
-};
 
 /** Opening anything over the table applies an open commander or toxic edit and closes seat options. */
 function settleTable() {
@@ -91,12 +72,18 @@ export default function PlayScreen() {
   const victory = useGame((g) => g?.victory);
   const startedAt = useGame((g) => g?.matchStartedAt ?? 0);
   const lastActivityAt = useGame((g) => g?.lastTableActivityAt ?? 0);
-  const playerCount = useGame((g) => g?.players.length ?? 0);
   const ui = useTableUi((s) => s);
   const shortcuts = useSettings(useShallow(wheelShortcuts));
   const shakeEnabled = useSettings((s) => s.shakeDiceEnabled);
   const reduceMotion = useReducedMotion();
   const [celebration, setCelebration] = useState<{ name: string; quip: string } | undefined>();
+  // False while a sheet (Settings, New Game, a seat sheet...) covers the table: no hint, pace
+  // nudge or shake then.
+  const focused = useIsFocused();
+  const focusedRef = useRef(focused);
+  useEffect(() => {
+    focusedRef.current = focused;
+  }, [focused]);
 
   // Leaving the table closes everything that was open over it.
   useEffect(() => {
@@ -154,7 +141,13 @@ export default function PlayScreen() {
         applyGame((g, env) => resetToStartingLife(g, env));
         return;
       case 'newGame':
-        setTableUi({ newGameOpen: true });
+        router.push({
+          pathname: '/new-game',
+          params: {
+            from: 'table',
+            players: String(gameStore.getState().game?.players.length ?? 4),
+          },
+        });
         return;
       case 'returnHome':
         // A game just ended with "Who won?" is not offered as Resume Game.
@@ -193,9 +186,11 @@ export default function PlayScreen() {
         case 'returnHome':
           return requestReset('returnHome');
         case 'history':
-          return setTableUi({ comingSoon: 'history' });
+          return router.push('/history');
+        case 'lifeLog':
+          return setTableUi({ lifeLogOpen: true });
         case 'settings':
-          return setTableUi({ comingSoon: 'settings' });
+          return router.push('/settings');
       }
     },
     [requestReset],
@@ -241,7 +236,7 @@ export default function PlayScreen() {
     tapFeedback();
     setTableUi({ dice: { rerollTick: 0 } });
   }, [celebrating]);
-  useShake(hasGame && shakeEnabled, onShake);
+  useShake(hasGame && shakeEnabled && focused, onShake);
 
   // ---- Pace nudge ----
 
@@ -251,6 +246,7 @@ export default function PlayScreen() {
       const game = gameStore.getState().game;
       if (!paceNudgeEnabled || !game || game.victory) return;
       if (isAnythingOpen(tableUiStore.getState()) || AppState.currentState !== 'active') return;
+      if (!focusedRef.current) return;
       if (!isPaceNudgeDue(game.lastTableActivityAt, Date.now(), paceNudgeMinutes)) return;
       applyGame((g) => closeSeatOptions(g));
       setTableUi({ paceQuip: randomPaceQuip() });
@@ -280,7 +276,7 @@ export default function PlayScreen() {
   const distractionFree = useSettings((s) => s.distractionFree);
   const wheelAvailable = useSettings(isWheelAvailable);
   const replayPending = useSwipeHintReplayPending();
-  const gateOpen = !isAnythingOpen(ui) && !celebrating && !ui.hint.running && hasGame;
+  const gateOpen = !isAnythingOpen(ui) && !celebrating && !ui.hint.running && hasGame && focused;
   const hintSessions = useRef(new Set<string>());
   useEffect(() => {
     if (!gateOpen || !sessionId) return;
@@ -322,14 +318,8 @@ export default function PlayScreen() {
   const closeCountdown = useCallback(() => setTableUi({ countdownSeconds: undefined }), []);
   const closeDice = useCallback(() => setTableUi({ dice: undefined }), []);
 
-  const sheetPlayer = useGame((g) =>
-    ui.seatSheet ? g?.players[ui.seatSheet.seatIndex] : undefined,
-  );
-  const closeSeatSheet = useCallback(() => setTableUi({ seatSheet: undefined }), []);
-
   if (!hasGame) return <Redirect href="/" />;
 
-  const soon = ui.comingSoon ? COMING_SOON[ui.comingSoon] : undefined;
   const roulettePhase = ui.roulette.phase;
 
   return (
@@ -339,6 +329,7 @@ export default function PlayScreen() {
       {ui.menuOpen ? (
         <MenuPopup onSelect={onMenu} onClose={() => setTableUi({ menuOpen: false })} />
       ) : null}
+      {ui.lifeLogOpen ? <LifeLogPopup onClose={() => setTableUi({ lifeLogOpen: false })} /> : null}
       {ui.whoWon ? (
         <WhoWonPopup onChoose={chooseEarlyEnd} onCancel={() => setTableUi({ whoWon: undefined })} />
       ) : null}
@@ -378,51 +369,6 @@ export default function PlayScreen() {
           onClose={closeCelebration}
         />
       ) : null}
-
-      <NewGameSetup
-        visible={ui.newGameOpen}
-        initialPlayerCount={playerCount}
-        onClose={() => setTableUi({ newGameOpen: false })}
-        onStart={(setup) => {
-          setTableUi({ newGameOpen: false });
-          startFromSetup(setup);
-        }}
-      />
-      <SeatProfileSheet
-        visible={ui.seatSheet?.kind === 'profile'}
-        seatIndex={ui.seatSheet?.seatIndex ?? 0}
-        linkedProfileId={sheetPlayer?.linkedProfileId}
-        onClose={closeSeatSheet}
-      />
-      <SeatColorSheet
-        player={ui.seatSheet?.kind === 'color' ? sheetPlayer : undefined}
-        seatIndex={ui.seatSheet?.seatIndex ?? 0}
-        onClose={closeSeatSheet}
-      />
-      <Popup visible={soon !== undefined} onClose={() => setTableUi({ comingSoon: undefined })}>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
-          {soon?.title}
-        </Text>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.subtitle]}>
-          {soon?.body}
-        </Text>
-        {ui.comingSoon === 'settings' ? (
-          // Help's replay button arrives with the settings step; this lets it be tried now.
-          <SecondaryButton
-            label="Replay seat swipe hint"
-            onPress={() => {
-              requestSwipeHintReplay();
-              setTableUi({ comingSoon: undefined });
-            }}
-          />
-        ) : null}
-        <SecondaryButton label="OK" onPress={() => setTableUi({ comingSoon: undefined })} />
-      </Popup>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  title: { color: color.text.primary },
-  subtitle: { color: color.text.secondary },
-});

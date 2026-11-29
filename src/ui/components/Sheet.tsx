@@ -1,12 +1,16 @@
 /**
  * A sheet that slides up over the screen: black, a title bar with a back button on the left
- * (55% chevron) and an optional action on the right (Start, Confirm, Close, +). iOS shows it
- * as a page sheet (swipe down to close); Android shows it full screen (back button closes).
- * Port of the SwiftUI `.sheet` + `NavigationStack` toolbar used across the launch flow.
+ * (55% chevron) and an optional action on the right (Start, Confirm, Close, +). Each sheet is
+ * its own route, presented as a modal in `app/_layout.tsx`: iOS shows it as a page sheet
+ * (swipe down to close), Android full screen (back button closes). Port of the SwiftUI
+ * `.sheet` + `NavigationStack` toolbar used across the launch flow.
+ *
+ * Not an RN `Modal`: its native base view cannot be colored, so iOS drew a lighter edge at
+ * the sheet's rounded corners. The route modals get an opaque black base view instead.
  */
 import type { ReactNode } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { tapFeedback } from '../feedback';
 import { color, layout, maxFontScale, opacity, space, tap, type } from '../theme';
@@ -24,34 +28,21 @@ export type SheetAction = {
   disabled?: boolean;
 };
 
-type Props = {
-  visible: boolean;
-  /** Back button, swipe down (iOS) and the Android back button. */
-  onClose: () => void;
-  children: ReactNode;
-};
-
-export function Sheet({ visible, onClose, children }: Props) {
+/** The body of a sheet route: black and inside the safe area. */
+export function Sheet({ children }: { children: ReactNode }) {
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : 'fullScreen'}
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
-      <SafeAreaProvider>
-        <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
-          {children}
-        </SafeAreaView>
-      </SafeAreaProvider>
-    </Modal>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
+      {children}
+    </SafeAreaView>
   );
 }
 
 type PageProps = {
   title: string;
-  back: { label: string; onPress: () => void };
+  /** Top-left back button. Left out on a screen whose only way out is the action (Settings: Done). */
+  back?: { label: string; onPress: () => void };
+  /** Tapping the title does this (the hidden way into the secret quip editor). */
+  onTitlePress?: () => void;
   action?: SheetAction;
   /** Pinned under the scrolling content, like Create Pod. */
   footer?: ReactNode;
@@ -61,32 +52,52 @@ type PageProps = {
 };
 
 /** One page inside a sheet: title bar, scrolling body, optional pinned footer. */
-export function SheetPage({ title, back, action, footer, scroll = true, children }: PageProps) {
+export function SheetPage({
+  title,
+  back,
+  onTitlePress,
+  action,
+  footer,
+  scroll = true,
+  children,
+}: PageProps) {
+  const titleText = (
+    <Text
+      accessibilityRole="header"
+      maxFontSizeMultiplier={maxFontScale}
+      numberOfLines={1}
+      style={[type.cardTitle, styles.title]}
+    >
+      {title}
+    </Text>
+  );
   return (
     <View style={styles.page}>
       <View style={styles.bar}>
         <View style={[styles.side, styles.left]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={back.label}
-            hitSlop={space.s}
-            onPress={() => {
-              tapFeedback();
-              back.onPress();
-            }}
-            style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}
-          >
-            <Icon name="chevronBack" size={BACK_ICON} color={color.text.tertiary} />
-          </Pressable>
+          {back ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={back.label}
+              hitSlop={space.s}
+              onPress={() => {
+                tapFeedback();
+                back.onPress();
+              }}
+              style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}
+            >
+              <Icon name="chevronBack" size={BACK_ICON} color={color.text.tertiary} />
+            </Pressable>
+          ) : null}
         </View>
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={maxFontScale}
-          numberOfLines={1}
-          style={[type.cardTitle, styles.title]}
-        >
-          {title}
-        </Text>
+        {onTitlePress ? (
+          // No feedback or pressed look: the secret should not give itself away.
+          <Pressable onPress={onTitlePress} accessible={false} style={styles.titleHit}>
+            {titleText}
+          </Pressable>
+        ) : (
+          titleText
+        )}
         <View style={[styles.side, styles.right]}>
           {action ? (
             <Pressable
@@ -150,6 +161,7 @@ const styles = StyleSheet.create({
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   title: { flexShrink: 1, color: color.text.primary, textAlign: 'center' },
+  titleHit: { flexShrink: 1, minHeight: tap.minimum, justifyContent: 'center' },
   barButton: {
     minWidth: tap.minimum,
     minHeight: tap.minimum,

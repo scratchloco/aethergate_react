@@ -3,10 +3,19 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { services } from '../src/state';
-import { countMatches, getCoreProfile, listProfiles, readJson, writeJson } from '../src/storage';
-import { Badge, Card, SecondaryButton } from '../src/ui/components';
-import { color, layout, maxFontScale, numbers, radius, space, stroke, type } from '../src/ui/theme';
+import { services } from '../../src/state';
+import { countMatches, getCoreProfile, listProfiles, readJson, writeJson } from '../../src/storage';
+import { Badge, Card, SecondaryButton } from '../../src/ui/components';
+import {
+  color,
+  layout,
+  maxFontScale,
+  numbers,
+  radius,
+  space,
+  stroke,
+  type,
+} from '../../src/ui/theme';
 
 const textLevels = [
   { label: 'Titles and values (100%)', color: color.text.primary },

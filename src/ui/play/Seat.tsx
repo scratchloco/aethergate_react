@@ -19,6 +19,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { router } from 'expo-router';
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -51,14 +52,7 @@ import {
   type CommanderSlot,
   type HoldRepeatMode,
 } from '../../rules';
-import {
-  applyGame,
-  rouletteSeatView,
-  setTableUi,
-  useGame,
-  useSettings,
-  useTableUi,
-} from '../../state';
+import { applyGame, rouletteSeatView, useGame, useSettings, useTableUi } from '../../state';
 import { Icon } from '../components';
 import { damageTick, longPressFeedback, tapFeedback } from '../feedback';
 import {
@@ -367,10 +361,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           return;
         case 'profile':
         case 'color':
-          setTableUi({ seatSheet: { kind: option, seatIndex: index } });
-          return;
-        case 'commander':
-          setTableUi({ comingSoon: 'commander' });
+          router.push({ pathname: `/seat-${option}`, params: { seat: String(index) } });
       }
     },
     [index],
@@ -1029,7 +1020,6 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
               strokeColor={strokeColor}
               iconOnly={distractionFree}
               linkedProfile={player.linkedProfileId !== undefined}
-              commanderName={player.commander?.name}
               enabled={view.optionsOpen}
               toxicDisabled={view.lostForGood}
               fontScale={fontScale}
