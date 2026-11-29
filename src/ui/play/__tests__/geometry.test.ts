@@ -1,5 +1,7 @@
 import {
+  chipSlotSize,
   lifeFontToFit,
+  lifeTextWidth,
   SEAT_TEXT_BASE,
   seatFontScale,
   seatTextSizes,
@@ -60,5 +62,32 @@ describe('life number fit', () => {
   });
   it('uses the full size before the seat is measured', () => {
     expect(lifeFontToFit(70, 3, 0, 12)).toBe(70);
+  });
+});
+
+describe('tap total chip slot', () => {
+  const chrome = 4 + 8 + 2;
+
+  it('fits "-1000" at full size when there is room', () => {
+    const slot = chipSlotSize(20, 5, 120, chrome);
+    expect(slot.fontSize).toBe(20);
+    expect(slot.slotWidth).toBeCloseTo(20 * 0.62 * 5 + chrome);
+  });
+
+  it('uses only the free space and shrinks the text instead of cutting it off', () => {
+    // Narrowest phone seat (One + Many, 5 players): about 48 pt free beside "40".
+    const free = (208 - 24 - lifeTextWidth(70, 2)) / 2;
+    for (const label of ['+100', '-1000']) {
+      const slot = chipSlotSize(20, label.length, free, chrome);
+      expect(slot.slotWidth).toBeLessThanOrEqual(free);
+      expect(slot.fontSize * 0.62 * label.length + chrome).toBeLessThanOrEqual(
+        slot.slotWidth + 0.001,
+      );
+      expect(slot.fontSize).toBeGreaterThan(10);
+    }
+  });
+
+  it('short totals keep the full size', () => {
+    expect(chipSlotSize(20, 2, 48, chrome).fontSize).toBe(20);
   });
 });

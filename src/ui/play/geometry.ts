@@ -79,3 +79,35 @@ export function lifeFontToFit(
   const fits = room / (characters * DIGIT_WIDTH_RATIO);
   return Math.max(size * 0.38, Math.min(size, fits));
 }
+
+/** The tap total chip: room for "-1000" (5 characters) at full size when there is space. */
+export const CHIP_MAX_CHARACTERS = 5;
+/** Chip text never goes smaller than this. */
+const CHIP_MIN_FONT = 9;
+
+/** Rough width of a life number on screen. */
+export function lifeTextWidth(fontSize: number, characters: number): number {
+  return fontSize * DIGIT_WIDTH_RATIO * characters;
+}
+
+export type ChipSlot = { slotWidth: number; fontSize: number };
+
+/**
+ * The slot beside the life number for the tap total chip, and the chip's text size.
+ * The slot uses only the space left free beside the number (`freeSide`), so showing the
+ * chip never shrinks or moves the number. It fits "-1000" at the normal chip size when
+ * there is room; in a narrow seat the text shrinks to fit what is shown, so it never cuts off.
+ * `chrome` is the space the chip takes around its text (gap, padding, outline).
+ */
+export function chipSlotSize(
+  chipFont: number,
+  characters: number,
+  freeSide: number,
+  chrome: number,
+): ChipSlot {
+  const ideal = chipFont * DIGIT_WIDTH_RATIO * CHIP_MAX_CHARACTERS + chrome;
+  const slotWidth = Math.max(0, Math.min(ideal, freeSide));
+  const textRoom = Math.max(0, slotWidth - chrome);
+  const fits = textRoom / (Math.max(1, characters) * DIGIT_WIDTH_RATIO);
+  return { slotWidth, fontSize: Math.max(CHIP_MIN_FONT, Math.min(chipFont, fits)) };
+}

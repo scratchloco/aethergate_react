@@ -26,7 +26,7 @@ import {
   space,
   stroke,
 } from '../theme';
-import { lifeFontToFit, seatTextSizes } from './geometry';
+import { chipSlotSize, lifeFontToFit, lifeTextWidth, seatTextSizes } from './geometry';
 import { seatStrokeHex, seatTextHex } from './seatColors';
 import { createTapBurst, formatTapBurst, type TapBurstState } from './tapBurst';
 import { TapHalf } from './TapHalf';
@@ -35,8 +35,8 @@ import { TapHalf } from './TapHalf';
 export const ELIMINATED_SEAT_OPACITY = 0.25;
 /** How long a new life number takes to roll in. */
 const NUMBER_ROLL_MS = 140;
-/** Width of the slot beside the number for the tap total chip, in chip font sizes. */
-const CHIP_SLOT_EMS = 3.6;
+/** Space the chip takes around its text: gap to the number, side padding, outline. */
+const CHIP_CHROME = space.xs + space.xs * 2 + stroke.hairline * 2;
 /** The chip's black fill lets a little of the seat show through. */
 const CHIP_FILL_OPACITY = 0.94;
 
@@ -95,14 +95,18 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
   const knockedOut = isEliminated(player) && !player.deathConfirmationPending;
   const sizes = seatTextSizes(size.height, fontScale, !distractionFree);
   // Room each side of the number for the tap total chip ("-100" fits).
-  const chipSlot = sizes.chip * CHIP_SLOT_EMS;
+  // The life number is sized first; the chip slots use only the space left beside it,
+  // so the chip never shrinks or moves the number.
+  const lifeChars = String(player.currentLife).length;
+  const lifeSize = lifeFontToFit(sizes.life, lifeChars, size.width, sizes.padding);
+  const chipLabel = formatTapBurst(burst.net);
+  const freeSide =
+    size.width > 0
+      ? (size.width - sizes.padding * 2 - lifeTextWidth(lifeSize, lifeChars)) / 2
+      : sizes.chip * 4;
+  const chip = chipSlotSize(sizes.chip, chipLabel.length, freeSide, CHIP_CHROME);
+  const chipSlot = chip.slotWidth;
   const chipShown = burst.visible && burst.net !== 0;
-  const lifeSize = lifeFontToFit(
-    sizes.life,
-    String(player.currentLife).length,
-    size.width,
-    sizes.padding + (showSideGlyphs ? chipSlot : 0),
-  );
   const underline = needsLifeMark(player.currentLife);
 
   const label = knockedOut
@@ -222,9 +226,13 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
                   <Text
                     allowFontScaling={false}
                     numberOfLines={1}
-                    style={[styles.chipText, numbers, { color: textColor, fontSize: sizes.chip }]}
+                    style={[
+                      styles.chipText,
+                      numbers,
+                      { color: textColor, fontSize: chip.fontSize },
+                    ]}
                   >
-                    {formatTapBurst(burst.net)}
+                    {chipLabel}
                   </Text>
                 </Animated.View>
               </View>
@@ -318,9 +326,9 @@ const styles = StyleSheet.create({
   },
   numberRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center' },
-  chipSlot: { paddingLeft: space.s, alignItems: 'flex-start' },
+  chipSlot: { paddingLeft: space.xs, alignItems: 'flex-start' },
   chip: {
-    paddingHorizontal: space.s,
+    paddingHorizontal: space.xs,
     paddingVertical: space.xs,
     borderRadius: radius.small,
     borderCurve: 'continuous',
