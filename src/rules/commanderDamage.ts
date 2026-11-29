@@ -24,7 +24,7 @@ import type { CommanderSlot, GameState, Player, RulesEnv, Slots } from './types'
 export const COMMANDER_DAMAGE_LETHAL = 21;
 
 /**
- * A seat with a partner (or one split with the + mid-game) tracks damage from each of its two
+ * A seat with a partner (or one split mid-game from seat options) tracks damage from each of its two
  * commanders separately.
  */
 export function hasPartnerCommander(p: Player): boolean {
@@ -244,7 +244,7 @@ export function confirmCommanderDamage(state: GameState, env: RulesEnv): GameSta
 }
 
 /**
- * The + in the commander damage view: a second commander was cast, so seat `sourceIndex` now
+ * Seat options > Add Partner: a second commander was cast, so seat `sourceIndex` now
  * tracks damage per commander. Damage so far (saved and in the open draft) stays on the first
  * commander; the second starts at 0. Works with the editor open or closed. No-op if the seat
  * already tracks two.
@@ -266,13 +266,13 @@ export function splitCommanderDamage(state: GameState, sourceIndex: number): Gam
   });
 }
 
-/** Seat `sourceIndex` was split with the + (not a partner card), so the − can merge it back. */
+/** Seat `sourceIndex` was split from seat options (not a partner card), so Remove Partner can merge it back. */
 export function canMergeCommanderDamage(p: Player): boolean {
   return p.commanderSplit === true && p.partner === undefined;
 }
 
 /**
- * The − in the commander damage view: undoes a split (usually a mistaken +). The seat goes
+ * Seat options > Remove Partner: undoes a split (usually a mistaken add). The seat goes
  * back to one tracker, and any damage on the second commander, saved or in the open draft,
  * is added to the first, so life totals do not move. No-op unless the seat was split.
  */

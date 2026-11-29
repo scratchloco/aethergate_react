@@ -8,7 +8,6 @@
  * changes.
  */
 import {
-  canMergeCommanderDamage,
   canRevive,
   commanderDamageDraftSlot,
   FALLBACK_DEATH_QUIP,
@@ -27,10 +26,6 @@ export type SeatView = {
   optionsOpen: boolean;
   /** Commander editor: the source has a partner, so two bands show. */
   partner: boolean;
-  /** Commander editor: the seat whose commander damage this is (what the + splits). */
-  sourceIndex: number;
-  /** Commander editor: the source was split with the +, so a − can merge it back. */
-  canMerge: boolean;
   /** Draft numbers (commander slots, or the poison draft in slot0). */
   slot0: number;
   slot1: number;
@@ -60,8 +55,6 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
     toxicModeOpen: false,
     optionsOpen: false,
     partner: false,
-    sourceIndex: -1,
-    canMerge: false,
     slot0: 0,
     slot1: 0,
     slot0Label: '',
@@ -98,8 +91,6 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
     if (!source || !focusPlayer) return base;
     base.role = 'commanderEditor';
     base.partner = hasPartnerCommander(source);
-    base.sourceIndex = mode.kind === 'incoming' ? index : mode.sourceIndex;
-    base.canMerge = canMergeCommanderDamage(source);
     base.slot0 = commanderDamageDraftSlot(game, index, 0);
     base.slot1 = base.partner ? commanderDamageDraftSlot(game, index, 1) : 0;
     base.slot0Label = cardLabel(source.commander?.name, 'Commander');

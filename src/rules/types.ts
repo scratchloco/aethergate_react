@@ -44,7 +44,7 @@ export type Player = {
   partner?: SeatCard;
   background?: SeatCard;
   /**
-   * Split mid-game with the + in the commander damage view: this seat's damage is now tracked
+   * Split mid-game with Seat options > Add Partner: this seat's damage is now tracked
    * per commander (slot 0 and slot 1). Every seat starts unsplit; resets clear it.
    */
   commanderSplit?: boolean;

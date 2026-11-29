@@ -55,18 +55,13 @@ describe('seatView', () => {
     expect(v.caption).toBe('Player 3 dealing damage to Player 1');
   });
 
-  it('points the + at the right seat and shows two bands once split', () => {
+  it('shows two bands once the seat adds a partner from seat options', () => {
     const env = testEnv();
-    const incoming = openCommanderDamageMode(makeGame(env), 1);
-    expect(seatView(incoming, 0).sourceIndex).toBe(0);
-    const outgoing = openCommanderDamageOutMode(makeGame(env), 2);
-    expect(seatView(outgoing, 0).sourceIndex).toBe(2);
-    const v = seatView(splitCommanderDamage(outgoing, 2), 0);
+    const g = openCommanderDamageOutMode(splitCommanderDamage(makeGame(env), 2), 2);
+    const v = seatView(g, 0);
     expect(v.partner).toBe(true);
     expect(v.slot0Label).toBe('Commander');
     expect(v.slot1Label).toBe('Partner');
-    expect(v.canMerge).toBe(true);
-    expect(seatView(outgoing, 0).canMerge).toBe(false);
   });
 
   it('marks the toxic seat and the others', () => {

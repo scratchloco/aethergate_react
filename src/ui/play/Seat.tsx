@@ -49,6 +49,8 @@ import {
   resignSeat,
   revive,
   settleTransientModes,
+  canMergeCommanderDamage,
+  hasPartnerCommander,
   mergeCommanderDamage,
   splitCommanderDamage,
   type CommanderSlot,
@@ -67,7 +69,6 @@ import {
   space,
   springs,
   stroke,
-  tap,
 } from '../theme';
 import { quipRevealMs, DeathQuip, QUIP_WORD_GAP } from './DeathQuip';
 import { SEAT_TEXT_BASE, seatTextSizes } from './geometry';
@@ -108,10 +109,6 @@ const SEAT_CONTENT_PAD = 12;
 const HANDLE_HIT_WIDTH = 96;
 /** The first-time hint lifts the options grid this far (Swift: half way). */
 const HINT_PEEK = 0.5;
-
-/** The + that splits a seat into two commander trackers: visible circle, inside a 44 pt target. */
-const SPLIT_CIRCLE = 30;
-const SPLIT_ICON = 16;
 
 /** Go-first roulette: a go-last seat's outline and side marks dim to this (Swift). */
 const ROULETTE_LOSER_CHROME = 0.25;
@@ -193,20 +190,6 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   );
   const stepSlot0 = useCallback((d: number) => changeBy(d, 0), [changeBy]);
   const stepSlot1 = useCallback((d: number) => changeBy(d, 1), [changeBy]);
-  // The + in the commander damage view: a second commander was cast.
-  const sourceIndex = view.sourceIndex;
-  const splitCommander = useCallback(() => {
-    if (sourceIndex < 0) return;
-    tapFeedback();
-    applyGame((g) => splitCommanderDamage(g, sourceIndex));
-  }, [sourceIndex]);
-  // The − undoes a split (a mistaken +): partner damage folds back into the first commander.
-  const mergeCommander = useCallback(() => {
-    if (sourceIndex < 0) return;
-    tapFeedback();
-    setLastSlot(0);
-    applyGame((g) => mergeCommanderDamage(g, sourceIndex));
-  }, [sourceIndex]);
 
   // A new mode starts a fresh running total.
   useEffect(() => {
@@ -375,6 +358,17 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       switch (option) {
         case 'toxic':
           applyGame((g, env) => openToxicMode(settleTransientModes(g, env), index));
+          return;
+        case 'partner':
+          // A second commander was cast (or a mistaken add): toggle and close the grid.
+          applyGame((g) => {
+            const p = g.players[index];
+            if (!p) return g;
+            const next = canMergeCommanderDamage(p)
+              ? mergeCommanderDamage(g, index)
+              : splitCommanderDamage(g, index);
+            return closeSeatOptions(next);
+          });
           return;
         case 'resign':
           longPressFeedback();
@@ -713,37 +707,16 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       ? null
       : wrapped(view.caption, nameBase * 0.72, captionRoom, 'medium', textColor, 2);
     if (!view.partner) {
-      const numRoom = innerH - captionRoom - tap.minimum - sizes.spacing * 2;
+      const numRoom = innerH - captionRoom - sizes.spacing;
       return (
-        <View
-          style={[styles.center, { padding: pad, gap: sizes.spacing }]}
-          pointerEvents="box-none"
-        >
-          <View style={styles.stack} pointerEvents="none">
-            {number(view.slot0, Math.max(12, Math.min(70 * fontScale, numRoom / 1.2)))}
-          </View>
-          {caption ? (
-            <View style={styles.stack} pointerEvents="none">
-              {caption}
-            </View>
-          ) : null}
-          <SeatButton
-            onPress={splitCommander}
-            enabled={halvesEnabled}
-            style={styles.splitHit}
-            accessibilityLabel="Add partner commander"
-            accessibilityHint="Tracks this seat's commander damage per commander. Damage so far stays on the first."
-          >
-            <View style={[styles.splitCircle, { borderColor: textColor }]}>
-              <Icon name="plus" size={SPLIT_ICON} color={textColor} />
-            </View>
-          </SeatButton>
+        <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
+          {number(view.slot0, Math.min(70 * fontScale, numRoom / 1.2))}
+          {caption}
         </View>
       );
     }
     const labelSize = Math.max(9, nameBase * 0.42);
-    const mergeRoom = view.canMerge ? tap.minimum + sizes.spacing : 0;
-    const rowRoom = (innerH - captionRoom - mergeRoom - sizes.spacing * 2) / 2;
+    const rowRoom = (innerH - captionRoom - sizes.spacing * 2) / 2;
     const num = Math.max(12, Math.min(70 * fontScale * 0.82, (rowRoom - labelSize * 1.25) / 1.2));
     const row = (slot: CommanderSlot, label: string, value: number) => (
       <View style={styles.stack}>
@@ -760,25 +733,10 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       </View>
     );
     return (
-      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="box-none">
-        <View style={[styles.stack, { gap: sizes.spacing }]} pointerEvents="none">
-          {row(0, view.slot0Label, view.slot0)}
-          {row(1, view.slot1Label, view.slot1)}
-          {caption}
-        </View>
-        {view.canMerge ? (
-          <SeatButton
-            onPress={mergeCommander}
-            enabled={halvesEnabled}
-            style={styles.splitHit}
-            accessibilityLabel="Remove partner commander"
-            accessibilityHint="Goes back to one commander. Partner damage is added to the first."
-          >
-            <View style={[styles.splitCircle, { borderColor: textColor }]}>
-              <Icon name="minus" size={SPLIT_ICON} color={textColor} />
-            </View>
-          </SeatButton>
-        ) : null}
+      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
+        {row(0, view.slot0Label, view.slot0)}
+        {row(1, view.slot1Label, view.slot1)}
+        {caption}
       </View>
     );
   };
@@ -937,10 +895,6 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
         return view.partner ? changeBy(step, 1) : undefined;
       case 'partnerDown':
         return view.partner ? changeBy(-step, 1) : undefined;
-      case 'splitCommander':
-        return isEditor && !view.partner ? splitCommander() : undefined;
-      case 'mergeCommander':
-        return isEditor && view.canMerge ? mergeCommander() : undefined;
       case 'options':
         return runSwipe(view.optionsOpen ? 'closeOptions' : 'openOptions');
     }
@@ -1005,13 +959,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           ? [
               { name: 'partnerUp', label: `Partner commander damage by ${step}` },
               { name: 'partnerDown', label: `Partner commander damage by minus ${step}` },
-              ...(isEditor && view.canMerge
-                ? [{ name: 'mergeCommander', label: 'Remove partner commander' }]
-                : []),
             ]
-          : isEditor
-            ? [{ name: 'splitCommander', label: 'Add partner commander' }]
-            : []),
+          : []),
         { name: 'options', label: 'Seat options' },
       ]}
       onAccessibilityAction={onAccessibilityAction}
@@ -1084,6 +1033,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
               linkedProfile={player.linkedProfileId !== undefined}
               enabled={view.optionsOpen}
               toxicDisabled={view.lostForGood}
+              hasPartner={hasPartnerCommander(player)}
+              partnerDisabled={player.partner !== undefined}
               fontScale={fontScale}
               onSelect={onOption}
             />
@@ -1141,20 +1092,6 @@ const styles = StyleSheet.create({
     borderWidth: stroke.standard,
     borderColor: color.accent,
     backgroundColor: color.field,
-  },
-  splitHit: {
-    minWidth: tap.minimum,
-    minHeight: tap.minimum,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  splitCircle: {
-    width: SPLIT_CIRCLE,
-    height: SPLIT_CIRCLE,
-    borderRadius: SPLIT_CIRCLE / 2,
-    borderWidth: stroke.standard,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   buttonText: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
   reviveRow: { position: 'absolute', left: 0, right: 0, bottom: space.l, alignItems: 'center' },

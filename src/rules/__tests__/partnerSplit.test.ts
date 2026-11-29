@@ -1,6 +1,6 @@
 /**
- * Step 11: partner split on the fly. Every seat starts with one commander damage tracker; the +
- * in the commander damage view splits a seat into two mid-game.
+ * Step 11: partner split on the fly. Every seat starts with one commander damage tracker; Add
+ * Partner in seat options (swipe up) splits a seat into two mid-game.
  */
 import { dealCommanderDamage, makeGame, testEnv } from '../__testUtils__/helpers';
 import {
@@ -112,8 +112,8 @@ describe('partner split', () => {
   });
 });
 
-describe('undoing a split with the −', () => {
-  test('a mistaken + goes back to one tracker with nothing lost', () => {
+describe('Remove Partner (undoing a split)', () => {
+  test('a mistaken add goes back to one tracker with nothing lost', () => {
     const env = testEnv();
     let game = dealCommanderDamage(makeGame(env), env, 1, 0, 8, 0);
     game = splitCommanderDamage(game, 1);

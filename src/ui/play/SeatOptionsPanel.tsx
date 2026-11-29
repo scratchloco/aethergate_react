@@ -1,7 +1,8 @@
 /**
  * The grid that slides up from a seat (swipe up). Port of `SeatOptionsGridPanel.swift`.
- * Profile, Toxic / Resign, Color. Icon only in distraction free. Swift added a Commander cell
- * (3 by 2 grid) for linked profiles; commander selection is not part of the rebuild.
+ * Profile, Partner, Toxic / Resign, Color. Icon only in distraction free. Swift added a
+ * Commander cell for linked profiles; commander selection is not part of the rebuild.
+ * Partner (step 11) splits the seat's commander damage into two trackers, or merges them back.
  */
 import { Image } from 'expo-image';
 import { memo, type ReactNode } from 'react';
@@ -15,7 +16,7 @@ const DIVIDER = 1.2;
 const ICON = 30;
 const LABEL = 12;
 
-export type SeatOption = 'profile' | 'toxic' | 'resign' | 'color';
+export type SeatOption = 'profile' | 'partner' | 'toxic' | 'resign' | 'color';
 
 type Props = {
   textColor: string;
@@ -25,6 +26,10 @@ type Props = {
   /** Buttons work only when the grid is fully open. */
   enabled: boolean;
   toxicDisabled: boolean;
+  /** The seat already tracks two commanders, so the cell offers to remove the partner. */
+  hasPartner: boolean;
+  /** A partner card set the second commander; it cannot be removed here. */
+  partnerDisabled: boolean;
   fontScale: number;
   onSelect: (option: SeatOption) => void;
 };
@@ -36,6 +41,8 @@ function SeatOptionsPanelView({
   linkedProfile,
   enabled,
   toxicDisabled,
+  hasPartner,
+  partnerDisabled,
   fontScale,
   onSelect,
 }: Props) {
@@ -79,6 +86,22 @@ function SeatOptionsPanelView({
       ? 'Open profile details and stats, or switch to a different player.'
       : 'Choose a saved player or create a new one.',
   });
+  const partner = cell(
+    'partner',
+    hasPartner ? 'Remove Partner' : 'Add Partner',
+    sf(hasPartner ? 'partnerRemove' : 'partner', textColor),
+    textColor,
+    hasPartner
+      ? {
+          label: 'Remove partner commander',
+          hint: 'Goes back to one commander damage tracker. Partner damage is added to the first.',
+        }
+      : {
+          label: 'Add partner commander',
+          hint: 'Tracks commander damage from this seat per commander. Damage so far stays on the first.',
+        },
+    partnerDisabled,
+  );
   const toxic = cell(
     'toxic',
     'Toxic',
@@ -110,6 +133,8 @@ function SeatOptionsPanelView({
     <View style={styles.grid} pointerEvents={enabled ? 'auto' : 'none'}>
       <View style={styles.row}>
         {profile}
+        {vLine}
+        {partner}
         {vLine}
         {toxic}
       </View>
