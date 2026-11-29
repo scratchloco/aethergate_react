@@ -18,7 +18,7 @@ Key names are kept from Swift so a future import (decision 1) stays simple.
 | `app.distractionFree` | bool | false | |
 | `app.autoDeath` | bool | **true** | Turning on confirms pending life-only deaths |
 | `app.longPressSpeedCount` | bool | **true** | true = speed count, false = fixed step |
-| `app.longPressStep` | int | 5 | One of 5, 10, 15, 20; anything else resets to 5 |
+| `app.longPressStep` | int | 5 | One of 5, 10, 20 (15 removed in step 13); anything else, including a saved 15, resets to 5 |
 | `app.shakeDice.enabled` | bool | true | |
 | `app.shakeDice.sides` | int | 6 | 6 or 20 |
 | `app.paceNudge.enabled` | bool | true | |

@@ -12,7 +12,7 @@ Launch screen
 └─ Settings (sheet)                                       │
                                                           v
                                                   Play table
-   center button tap ──> Menu: Restart Game · New Game · Game History · Return Home · Settings
+   center button tap ──> Menu: Return Home · Restart Game · New Game · Life log · Settings
    center button hold ─> Shortcut wheel: Dice · Pace · Rematch · Timer · Go first (+ game clock)
    seat gestures ──────> life, commander damage in/out, seat options, reorder
 ```
@@ -101,14 +101,14 @@ No vertical swipes while a commander mode is open, on the toxic seat, on a seat 
 
 ### Menu popup
 
-Popup recipe (see design system), title "Menu", close X. Five outlined rows with subtitles:
+Popup recipe (see design system), title "Menu", close X. Five outlined rows with subtitles (order and contents from step 13: Game History lives only in Settings, and Two-Headed Giant is chosen only in New Game Setup):
 
 | Row | Subtitle | Action |
 |---|---|---|
+| Return Home | Go back to the opening screen | "Who won?" check, then launch screen |
 | Restart Game | Start a fresh game with current players and setup | "Who won?" check, then restart |
 | New Game | Launch a new game with new players | "Who won?" check, then New Game Setup sheet |
-| Game History | Review completed matches on this device | History sheet |
-| Return Home | Go back to the opening screen | "Who won?" check, then launch screen |
+| Life log | Recent life changes in this game | Life log popup |
 | Settings | Customize the app to fit your game | Settings sheet |
 
 Tap outside to close.
@@ -197,7 +197,7 @@ Hub of outlined rows, **Done** top right (refreshes analytics user properties).
 
 | Row | Page contents |
 |---|---|
-| General | Distraction free; Auto-death; Touch and hold: Speed, 5, 10, 15, 20, with a line explaining the choice. Footer: commander 21+ and toxic 10+ always ask. |
+| General | Distraction free; Auto-death; Touch and hold: Speed, 5, 10, 20 (15 removed in step 13), with a line explaining the choice. Footer: commander 21+ and toxic 10+ always ask. |
 | Pod People | Player Manager; Pod Manager. Footer: editing a profile does not change games in progress. |
 | Game History | Finished games (moved here from Pod People in step 13). |
 | Play shortcuts | Dice: Shake to roll dice, Default die d6/d20. Shortcut wheel: Long-press game menu, Dice roll, Pace quip, Rematch, Countdown timer, Go first, Timer length (1, 3, 5, 10, 15 min). Rows dim when the wheel is off. |
@@ -206,7 +206,7 @@ Hub of outlined rows, **Done** top right (refreshes analytics user properties).
 | Bug / Feedback | Feedback form (below) |
 | Developer Settings | Only once Dev Mode is on. Style guide; Developer mode toggle (off hides this row again). |
 
-Footer: "Beta" pill (while version starts with 0) and "0.1.0 (1)". Tapping it 5 times in a row (no pause over 1.5 s) turns on Dev Mode (new in the rebuild, step 13).
+Footer: "Beta" pill (while version starts with 0) and "0.1.0 (1)". Tapping it 5 times in a row (no pause over 1.5 s) turns Dev Mode on, or off again, (new in the rebuild, step 13).
 
 **Quip editor:** "Included quips" and "Custom quips" sections, each line with an NSFW tag; tap a line to edit (text, NSFW toggle, Delete line, Save); add line; **Reset to defaults** restores included lines and keeps custom ones.
 

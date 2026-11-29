@@ -20,9 +20,9 @@ describe('settings', () => {
 
   it('saves under the Swift key names and reads them back', () => {
     const kv = createMemoryKv();
-    const next = updateSettings(DEFAULT_SETTINGS, { longPressStep: 15, distractionFree: true });
+    const next = updateSettings(DEFAULT_SETTINGS, { longPressStep: 20, distractionFree: true });
     saveSettings(kv, next, DEFAULT_SETTINGS);
-    expect(kv.dump()).toEqual({ [KEYS.longPressStep]: '15', [KEYS.distractionFree]: 'true' });
+    expect(kv.dump()).toEqual({ [KEYS.longPressStep]: '20', [KEYS.distractionFree]: 'true' });
     expect(loadSettings(kv)).toEqual(next);
   });
 
@@ -44,6 +44,11 @@ describe('settings', () => {
     expect(s.autoDeath).toBe(true);
     expect(s.paceNudgeMinutes).toBe(15);
     expect(s.shakeDiceEnabled).toBe(true);
+  });
+
+  it('resets a saved jump of 15 (removed in step 13) to 5', () => {
+    const kv = createMemoryKv({ [KEYS.longPressStep]: '15' });
+    expect(loadSettings(kv).longPressStep).toBe(5);
   });
 
   it('keeps numbers to their allowed values', () => {

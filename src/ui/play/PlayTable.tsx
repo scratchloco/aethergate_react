@@ -278,16 +278,22 @@ const SeatCell = memo(function SeatCell({
           pointerEvents="none"
           style={[styles.outline, styles.hover, { borderRadius: cornerRadius }, hover]}
         />
-        {swapFlash ? (
-          <View
-            pointerEvents="none"
-            style={[
-              styles.outline,
-              styles.flash,
-              { borderRadius: cornerRadius, transform: [{ scale: 1.02 }] },
-            ]}
-          />
-        ) : null}
+        {/* One ring, drawn on the seat's own outline and growing with it. It used to sit 2%
+            further out and pop in while the seat was still growing, so two outlines showed. */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.outline,
+            styles.flash,
+            {
+              borderRadius: cornerRadius,
+              opacity: swapFlash ? 1 : 0,
+              transitionProperty: 'opacity',
+              transitionDuration: motion.fade.duration,
+              transitionTimingFunction: 'ease-in-out',
+            },
+          ]}
+        />
       </Animated.View>
     </Animated.View>
   );

@@ -7,7 +7,7 @@ import { resolveLayoutStyle, type TableLayoutStyle } from '../rules/layout';
 import { KEYS } from '../storage/keys';
 import { readJson, writeJson, type KeyValueStore } from '../storage/kv';
 
-export const LONG_PRESS_STEPS = [5, 10, 15, 20] as const;
+export const LONG_PRESS_STEPS = [5, 10, 20] as const;
 export const SHAKE_DICE_SIDES = [6, 20] as const;
 export const PACE_NUDGE_MINUTES = { min: 1, max: 120 } as const;
 

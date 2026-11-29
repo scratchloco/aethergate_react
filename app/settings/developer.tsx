@@ -21,7 +21,7 @@ export default function DeveloperSettings() {
       </SettingsSection>
       <SettingsSection
         title="Dev Mode"
-        footer="Tap the version number in Settings 5 times to turn it back on."
+        footer="Tapping the version number in Settings 5 times also turns it on or off."
       >
         <Toggle
           label="Developer mode"

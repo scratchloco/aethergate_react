@@ -2,7 +2,7 @@ import {
   countTap,
   DEV_MODE_TAP_GAP_MS,
   NO_TAPS,
-  unlocksDevMode,
+  togglesDevMode,
   type TapCount,
 } from '../devModeTaps';
 
@@ -12,14 +12,14 @@ function tapAt(times: number[]): TapCount {
 
 describe('hidden Dev Mode taps', () => {
   it('unlocks on the fifth quick tap, not before', () => {
-    expect(unlocksDevMode(tapAt([0, 200, 400, 600]))).toBe(false);
-    expect(unlocksDevMode(tapAt([0, 200, 400, 600, 800]))).toBe(true);
+    expect(togglesDevMode(tapAt([0, 200, 400, 600]))).toBe(false);
+    expect(togglesDevMode(tapAt([0, 200, 400, 600, 800]))).toBe(true);
   });
 
   it('starts over after a pause', () => {
     const taps = tapAt([0, 200, 400, 600, 600 + DEV_MODE_TAP_GAP_MS + 1]);
     expect(taps.count).toBe(1);
-    expect(unlocksDevMode(taps)).toBe(false);
+    expect(togglesDevMode(taps)).toBe(false);
   });
 
   it('counts a tap exactly at the gap limit as part of the run', () => {
