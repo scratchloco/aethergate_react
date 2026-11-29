@@ -4,14 +4,15 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { LAUNCH_LOGO_QUIPS, launchLogoLines, nextLaunchLogoLine } from '../src/rules';
+import { nextLaunchLogoLine } from '../src/rules';
 import {
+  launchLogoSecretLines,
   launchOptions,
   resumeSavedGame,
   savedPods,
   startFromPod,
   startFromSetup,
-  useSettings,
+  useQuipPool,
   type LaunchOptions,
 } from '../src/state';
 import { ActionCard } from '../src/ui/components';
@@ -41,8 +42,9 @@ export default function LaunchScreen() {
   const [podsOpen, setPodsOpen] = useState(false);
   const [error, setError] = useState<string>();
   const [secretIndex, setSecretIndex] = useState<number>();
-  const allowNSFW = useSettings((s) => s.allowNSFWQuips);
-  const secretLines = useMemo(() => launchLogoLines(LAUNCH_LOGO_QUIPS, allowNSFW), [allowNSFW]);
+  // The secret editor (Settings > Quips) sets the order and which lines are on.
+  const secretPool = useQuipPool('launchLogo');
+  const secretLines = useMemo(() => launchLogoSecretLines(secretPool), [secretPool]);
 
   useFocusEffect(
     useCallback(() => {

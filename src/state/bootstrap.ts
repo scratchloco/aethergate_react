@@ -9,6 +9,7 @@ import { deviceKv } from '../storage/deviceKv';
 import { ensureCorePlayer } from '../storage/profiles';
 import { flushSavedGame } from './gameStore';
 import { configureServices, hasServices } from './services';
+import { quipsStore } from './quipsStore';
 import { settingsStore } from './settingsStore';
 
 export type BootstrapResult = {
@@ -24,6 +25,7 @@ export function bootstrapApp(): BootstrapResult {
   configureServices({ db, kv: deviceKv() });
   ensureCorePlayer(db);
   settingsStore.getState().load();
+  quipsStore.getState().load();
   AppState.addEventListener('change', (state) => {
     if (state !== 'active') flushSavedGame();
   });

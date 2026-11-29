@@ -16,14 +16,19 @@ type Props = {
   compact?: boolean;
 };
 
+type SecondaryProps = Props & {
+  /** Deletes something: red label and outline (the one red in the app). */
+  destructive?: boolean;
+};
+
 /** The main next step on a screen. Solid orange, black label. At most one per screen. */
 export function PrimaryButton(props: Props) {
   return <BaseButton {...props} variant="primary" />;
 }
 
 /** Every other button: orange outline, orange label. */
-export function SecondaryButton(props: Props) {
-  return <BaseButton {...props} variant="secondary" />;
+export function SecondaryButton({ destructive, ...props }: SecondaryProps) {
+  return <BaseButton {...props} variant={destructive ? 'danger' : 'secondary'} />;
 }
 
 function BaseButton({
@@ -35,9 +40,9 @@ function BaseButton({
   icon,
   compact,
   variant,
-}: Props & { variant: 'primary' | 'secondary' }) {
+}: Props & { variant: 'primary' | 'secondary' | 'danger' }) {
   const isPrimary = variant === 'primary';
-  const tint = isPrimary ? color.field : color.text.primary;
+  const tint = isPrimary ? color.field : variant === 'danger' ? color.danger : color.text.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -53,6 +58,7 @@ function BaseButton({
         styles.base,
         compact && styles.compact,
         isPrimary ? styles.primary : styles.secondary,
+        variant === 'danger' && styles.danger,
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
@@ -83,6 +89,7 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: color.accent },
   secondary: { borderWidth: stroke.hairline, borderColor: color.line.standard },
+  danger: { borderColor: color.danger },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
   compact: { alignSelf: 'auto' },

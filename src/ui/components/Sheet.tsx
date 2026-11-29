@@ -51,7 +51,10 @@ export function Sheet({ visible, onClose, children }: Props) {
 
 type PageProps = {
   title: string;
-  back: { label: string; onPress: () => void };
+  /** Top-left back button. Left out on a screen whose only way out is the action (Settings: Done). */
+  back?: { label: string; onPress: () => void };
+  /** Tapping the title does this (the hidden way into the secret quip editor). */
+  onTitlePress?: () => void;
   action?: SheetAction;
   /** Pinned under the scrolling content, like Create Pod. */
   footer?: ReactNode;
@@ -61,32 +64,52 @@ type PageProps = {
 };
 
 /** One page inside a sheet: title bar, scrolling body, optional pinned footer. */
-export function SheetPage({ title, back, action, footer, scroll = true, children }: PageProps) {
+export function SheetPage({
+  title,
+  back,
+  onTitlePress,
+  action,
+  footer,
+  scroll = true,
+  children,
+}: PageProps) {
+  const titleText = (
+    <Text
+      accessibilityRole="header"
+      maxFontSizeMultiplier={maxFontScale}
+      numberOfLines={1}
+      style={[type.cardTitle, styles.title]}
+    >
+      {title}
+    </Text>
+  );
   return (
     <View style={styles.page}>
       <View style={styles.bar}>
         <View style={[styles.side, styles.left]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={back.label}
-            hitSlop={space.s}
-            onPress={() => {
-              tapFeedback();
-              back.onPress();
-            }}
-            style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}
-          >
-            <Icon name="chevronBack" size={BACK_ICON} color={color.text.tertiary} />
-          </Pressable>
+          {back ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={back.label}
+              hitSlop={space.s}
+              onPress={() => {
+                tapFeedback();
+                back.onPress();
+              }}
+              style={({ pressed }) => [styles.barButton, pressed && styles.pressed]}
+            >
+              <Icon name="chevronBack" size={BACK_ICON} color={color.text.tertiary} />
+            </Pressable>
+          ) : null}
         </View>
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={maxFontScale}
-          numberOfLines={1}
-          style={[type.cardTitle, styles.title]}
-        >
-          {title}
-        </Text>
+        {onTitlePress ? (
+          // No feedback or pressed look: the secret should not give itself away.
+          <Pressable onPress={onTitlePress} accessible={false} style={styles.titleHit}>
+            {titleText}
+          </Pressable>
+        ) : (
+          titleText
+        )}
         <View style={[styles.side, styles.right]}>
           {action ? (
             <Pressable
@@ -150,6 +173,7 @@ const styles = StyleSheet.create({
   left: { justifyContent: 'flex-start' },
   right: { justifyContent: 'flex-end' },
   title: { flexShrink: 1, color: color.text.primary, textAlign: 'center' },
+  titleHit: { flexShrink: 1, minHeight: tap.minimum, justifyContent: 'center' },
   barButton: {
     minWidth: tap.minimum,
     minHeight: tap.minimum,

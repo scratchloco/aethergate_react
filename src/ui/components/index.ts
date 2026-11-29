@@ -10,3 +10,5 @@ export * from './Row';
 export * from './Sheet';
 export * from './Stepper';
 export * from './Toggle';
+export * from './SettingsSection';
+export * from './TextField';

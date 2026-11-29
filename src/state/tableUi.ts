@@ -10,7 +10,7 @@ import { createStore } from 'zustand/vanilla';
 export type PendingReset = 'restart' | 'rematch' | 'newGame' | 'returnHome';
 
 /** Features whose screens arrive in later steps. */
-export type ComingSoon = 'commander' | 'history' | 'settings';
+export type ComingSoon = 'commander';
 
 /** A sheet opened from a seat's options: pick a saved player, or the seat's colors. */
 export type SeatSheet = { kind: 'profile' | 'color'; seatIndex: number };
@@ -45,6 +45,8 @@ export type TableUi = {
   menuOpen: boolean;
   whoWon?: PendingReset;
   newGameOpen: boolean;
+  /** Menu > Life log. */
+  lifeLogOpen: boolean;
   comingSoon?: ComingSoon;
   seatSheet?: SeatSheet;
   wheelOpen: boolean;
@@ -67,6 +69,7 @@ const CLOSED: TableUi = {
   menuOpen: false,
   whoWon: undefined,
   newGameOpen: false,
+  lifeLogOpen: false,
   comingSoon: undefined,
   seatSheet: undefined,
   wheelOpen: false,
@@ -99,6 +102,7 @@ export function isAnythingOpen(ui: TableUi): boolean {
     ui.menuOpen ||
     ui.whoWon !== undefined ||
     ui.newGameOpen ||
+    ui.lifeLogOpen ||
     ui.comingSoon !== undefined ||
     ui.seatSheet !== undefined ||
     ui.wheelOpen ||

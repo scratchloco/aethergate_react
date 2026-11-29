@@ -15,14 +15,17 @@ type Props = {
   label: string;
   /** How the value reads, e.g. "40" or "4 players". */
   format?: (n: number) => string;
+  /** Dimmed and not changeable. */
+  disabled?: boolean;
 };
 
 /**
  * Minus, value, plus (RN has no stepper). Buttons are outlined chips; the value uses tabular
  * digits. Screen readers get one adjustable element: swipe up or down to change it.
  */
-export function Stepper({ value, min, max, onChange, label, format = String }: Props) {
+export function Stepper({ value, min, max, onChange, label, format = String, disabled }: Props) {
   const set = (n: number) => {
+    if (disabled) return;
     const next = Math.min(max, Math.max(min, n));
     if (next === value) return;
     tapFeedback();
@@ -35,20 +38,21 @@ export function Stepper({ value, min, max, onChange, label, format = String }: P
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityValue={{ min, max, now: value, text: format(value) }}
+      accessibilityState={{ disabled }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) =>
         set(e.nativeEvent.actionName === 'increment' ? value + 1 : value - 1)
       }
     >
-      <StepButton icon="minus" disabled={value <= min} onPress={() => set(value - 1)} />
+      <StepButton icon="minus" disabled={disabled || value <= min} onPress={() => set(value - 1)} />
       <Text
         maxFontSizeMultiplier={maxFontScale}
-        style={[type.screenTitle, numbers, styles.value]}
+        style={[type.screenTitle, numbers, styles.value, disabled && styles.disabled]}
         numberOfLines={1}
       >
         {format(value)}
       </Text>
-      <StepButton icon="plus" disabled={value >= max} onPress={() => set(value + 1)} />
+      <StepButton icon="plus" disabled={disabled || value >= max} onPress={() => set(value + 1)} />
     </View>
   );
 }

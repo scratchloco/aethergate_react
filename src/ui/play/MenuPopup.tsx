@@ -1,6 +1,6 @@
 /**
  * The game Menu from the hub button. Port of `GameHubOverlay` in `PlayView.swift`:
- * five outlined rows with a line under each title.
+ * outlined rows with a line under each title. Life log is new in the rebuild.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { tapFeedback } from '../feedback';
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
 import { TablePopup } from './TablePopup';
 
-export type MenuItem = 'restart' | 'newGame' | 'history' | 'returnHome' | 'settings';
+export type MenuItem = 'restart' | 'newGame' | 'history' | 'lifeLog' | 'returnHome' | 'settings';
 
 const ROWS: { item: MenuItem; title: string; subtitle: string }[] = [
   {
@@ -18,6 +18,7 @@ const ROWS: { item: MenuItem; title: string; subtitle: string }[] = [
   },
   { item: 'newGame', title: 'New Game', subtitle: 'Launch a new game with new players' },
   { item: 'history', title: 'Game History', subtitle: 'Review completed matches on this device' },
+  { item: 'lifeLog', title: 'Life log', subtitle: 'Recent life changes in this game' },
   { item: 'returnHome', title: 'Return Home', subtitle: 'Go back to the opening screen' },
   { item: 'settings', title: 'Settings', subtitle: 'Customize the app to fit your game' },
 ];

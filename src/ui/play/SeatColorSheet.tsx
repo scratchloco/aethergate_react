@@ -88,7 +88,8 @@ function ColorEditor({
   );
 }
 
-function Swatches({
+/** Palette picker for one seat color (also used by the player editor). */
+export function Swatches({
   title,
   value,
   onChange,

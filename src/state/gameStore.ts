@@ -10,32 +10,37 @@ import {
   applySavedProfileToSeat,
   createEnv,
   createGame,
-  DEFEAT_QUIPS,
   FALLBACK_DEATH_QUIP,
   FALLBACK_GO_LAST_QUIP,
   FALLBACK_PACE_QUIP,
   FALLBACK_VICTORY_QUIP,
-  GO_LAST_QUIPS,
-  PACE_QUIPS,
   flushPendingDeathsForAutoDeathOn,
   hasMatchProgress,
   isResumable,
+  launchLogoLines,
+  noteLifeChanges,
   pickQuip,
+  restoreLifeLog,
   restoreGame,
   seatingFromProfiles,
   serializeGame,
   type EarlyEndChoice,
   type GameState,
+  type LifeLogEntry,
+  type QuipPoolKind,
+  type StoredQuip,
   type RecordedMatch,
   type RulesEnv,
-  VICTORY_QUIPS,
+  usableQuips,
 } from '../rules';
 import { KEYS } from '../storage/keys';
+import { readJson, writeJson } from '../storage/kv';
 import { recordEarlyEnd, syncMatchRecord } from '../storage/matches';
 import { getPod, podPlayerIds } from '../storage/pods';
 import { getProfile } from '../storage/profiles';
 import { getLastPodId, setForceConfigureNewGame, setLastPodId } from '../storage/sessionPrefs';
 import { services } from './services';
+import { NSFW_QUIPS_SUPPORTED, quipsStore } from './quipsStore';
 import { onSettingsChange, settingsStore } from './settingsStore';
 
 /** Wait this long after the last change before writing the table (blueprint: 500 ms). */
@@ -47,42 +52,62 @@ type GameStore = {
   game?: GameState;
   /** The last game this table saved to history (for the victory screen and analytics). */
   lastRecorded?: RecordedMatch;
+  /** Recent life changes in this game, oldest first (Menu > Life log). */
+  lifeLog: LifeLogEntry[];
 };
 
-export const gameStore = createStore<GameStore>()(() => ({}));
+export const gameStore = createStore<GameStore>()(() => ({ lifeLog: [] }));
+
+export function useLifeLog(): LifeLogEntry[] {
+  return useStore(gameStore, (s) => s.lifeLog);
+}
 
 export function useGame<T>(select: (game: GameState | undefined) => T): T {
   return useStore(gameStore, (s) => select(s.game));
 }
 
+/** Whether NSFW lines may be picked (never while NSFW support is off). */
+function allowNSFW(): boolean {
+  return NSFW_QUIPS_SUPPORTED && settingsStore.getState().settings.allowNSFWQuips;
+}
+
+/** A random line from one of the player's quip lists. */
+function randomQuip(kind: QuipPoolKind, fallback: string): string {
+  return pickQuip(usableQuips(kind, quipsStore.getState().pools[kind]), allowNSFW(), fallback);
+}
+
 /** The rules' view of the outside world: current settings, clock and ids. */
 export function rulesEnv(): RulesEnv {
   const { now, newId } = services();
-  const { autoDeath, allowNSFWQuips } = settingsStore.getState().settings;
+  const { autoDeath } = settingsStore.getState().settings;
   return createEnv({
     autoDeath,
     now,
     newId,
-    randomDeathQuip: () => pickQuip(DEFEAT_QUIPS, allowNSFWQuips, FALLBACK_DEATH_QUIP),
+    randomDeathQuip: () => randomQuip('defeat', FALLBACK_DEATH_QUIP),
   });
 }
 
 /** A line for the victory screen. */
 export function randomVictoryQuip(): string {
-  const { allowNSFWQuips } = settingsStore.getState().settings;
-  return pickQuip(VICTORY_QUIPS, allowNSFWQuips, FALLBACK_VICTORY_QUIP);
+  return randomQuip('victory', FALLBACK_VICTORY_QUIP);
 }
 
 /** A line for the pace nudge. */
 export function randomPaceQuip(): string {
-  const { allowNSFWQuips } = settingsStore.getState().settings;
-  return pickQuip(PACE_QUIPS, allowNSFWQuips, FALLBACK_PACE_QUIP);
+  return randomQuip('pace', FALLBACK_PACE_QUIP);
 }
 
 /** A line for a seat that has to go last in the go-first roulette. */
 export function randomGoLastQuip(): string {
-  const { allowNSFWQuips } = settingsStore.getState().settings;
-  return pickQuip(GO_LAST_QUIPS, allowNSFWQuips, FALLBACK_GO_LAST_QUIP);
+  return randomQuip('startingPlayer', FALLBACK_GO_LAST_QUIP);
+}
+
+/** The launch logo's hidden lines, in the player's order (only lines that are on). */
+export function launchLogoSecretLines(
+  pool: readonly StoredQuip[] = quipsStore.getState().pools.launchLogo,
+): string[] {
+  return launchLogoLines(usableQuips('launchLogo', pool), allowNSFW());
 }
 
 // ---- Saving the table in progress ----
@@ -96,8 +121,16 @@ export function isWorthResuming(game: GameState): boolean {
 
 function writeSavedGame(game: GameState | undefined): void {
   const { kv } = services();
-  if (game && isWorthResuming(game)) kv.setString(KEYS.gameInProgress, serializeGame(game));
-  else kv.remove(KEYS.gameInProgress);
+  if (game && isWorthResuming(game)) {
+    kv.setString(KEYS.gameInProgress, serializeGame(game));
+    writeJson(kv, KEYS.gameLifeLog, {
+      sessionId: game.sessionId,
+      entries: gameStore.getState().lifeLog,
+    });
+  } else {
+    kv.remove(KEYS.gameInProgress);
+    kv.remove(KEYS.gameLifeLog);
+  }
 }
 
 function scheduleSave(): void {
@@ -130,6 +163,7 @@ export function readSavedGame(): GameState | undefined {
 export function clearSavedGame(): void {
   cancelPendingSave();
   services().kv.remove(KEYS.gameInProgress);
+  services().kv.remove(KEYS.gameLifeLog);
 }
 
 // ---- Changing the table ----
@@ -142,7 +176,10 @@ function setGame(next: GameState, previous: GameState | undefined): void {
     if (outcome.recorded) lastRecorded = outcome.recorded;
     if (outcome.retracted && lastRecorded?.id === outcome.retracted.id) lastRecorded = undefined;
   }
-  gameStore.setState({ game: next, lastRecorded });
+  const lifeLog = previous
+    ? noteLifeChanges(gameStore.getState().lifeLog, previous, next, services())
+    : [];
+  gameStore.setState({ game: next, lastRecorded, lifeLog });
   scheduleSave();
 }
 
@@ -171,7 +208,7 @@ export function recordEarlyEndForCurrentGame(choice: EarlyEndChoice): RecordedMa
 
 function begin(game: GameState): void {
   clearSavedGame();
-  gameStore.setState({ game, lastRecorded: undefined });
+  gameStore.setState({ game, lastRecorded: undefined, lifeLog: [] });
 }
 
 /** New Game: guest seats. */
@@ -233,7 +270,8 @@ export function resumeSavedGame(): boolean {
   const game = readSavedGame();
   if (!game) return false;
   cancelPendingSave();
-  gameStore.setState({ game, lastRecorded: undefined });
+  const lifeLog = restoreLifeLog(readJson(services().kv, KEYS.gameLifeLog), game.sessionId);
+  gameStore.setState({ game, lastRecorded: undefined, lifeLog });
   return true;
 }
 
@@ -245,7 +283,7 @@ export function leaveTable(options: { discard?: boolean } = {}): void {
   if (options.discard) clearSavedGame();
   else flushSavedGame();
   setForceConfigureNewGame(services().kv, false);
-  gameStore.setState({ game: undefined });
+  gameStore.setState({ game: undefined, lifeLog: [] });
 }
 
 // ---- Launch screen ----

@@ -38,6 +38,11 @@ const ICONS = {
   minus: { sf: 'minus', fallback: '−' },
   addPerson: { sf: 'person.crop.circle.badge.plus', fallback: '+' },
   selected: { sf: 'checkmark', fallback: '✓' },
+  trash: { sf: 'trash', fallback: '✕' },
+  moveUp: { sf: 'arrow.up', fallback: '↑' },
+  moveDown: { sf: 'arrow.down', fallback: '↓' },
+  players: { sf: 'person.3.fill', fallback: '☷' },
+  history: { sf: 'clock.arrow.circlepath', fallback: '◷' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
