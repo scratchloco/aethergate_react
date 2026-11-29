@@ -26,6 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: ids.name,
   slug: 'aethergate',
+  owner: 'recasper',
   platforms: ['ios', 'android'],
   scheme: 'aethergate',
   version: '0.1.0',
@@ -66,5 +67,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   experiments: {
     typedRoutes: true,
+  },
+  extra: {
+    ...config.extra,
+    eas: { projectId: '42c7eb45-899d-4162-aad7-8f7d14573a6a' },
   },
 });
