@@ -1,12 +1,19 @@
 /**
  * The round button in the middle of the table. Port of `hubCluster` in `PlayView.swift`.
  * During a commander damage or toxic edit it shows a return arrow, and a tap applies the edit.
- * Otherwise it is the menu button. The hold for the shortcut wheel comes with the hub step.
+ * Otherwise it is the menu button: tap opens the Menu, hold 0.55 s opens the shortcut wheel
+ * (when the wheel is on). A hold never also counts as a tap.
  *
- * A gesture-handler tap, so the ring dims on the UI thread the moment a finger lands.
+ * Gesture-handler gestures, so the ring dims on the UI thread the moment a finger lands and
+ * the wheel opens the moment the hold is long enough, without waiting for the finger to lift.
  */
 import { StyleSheet, View } from 'react-native';
-import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  useExclusiveGestures,
+  useLongPressGesture,
+  useTapGesture,
+} from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -19,19 +26,42 @@ const BAR_WIDTH_RATIO = 0.34;
 const BAR_HEIGHT = 2.5;
 const BAR_GAP = 5;
 
+/** Swift: LongPressGesture(minimumDuration: 0.55). */
+export const HUB_HOLD_MS = 550;
+/** A tap may last any time when there is no hold to wait for (Swift buttons fire on lift). */
+const TAP_MAX_MS = 60_000;
+
 export type HubMode = 'menu' | 'applyCommander' | 'applyToxic';
 
-type Props = { size: number; mode: HubMode; onPress: () => void };
+type Props = {
+  size: number;
+  mode: HubMode;
+  onPress: () => void;
+  /** Hold opens the shortcut wheel (menu mode, wheel on). */
+  onHold?: () => void;
+};
 
-export function HubButton({ size, mode, onPress }: Props) {
+export function HubButton({ size, mode, onPress, onHold }: Props) {
   const barWidth = size * BAR_WIDTH_RATIO;
   const pressed = useSharedValue(0);
   const pressStyle = useAnimatedStyle(() => ({
     opacity: 1 - pressed.get() * (1 - opacity.pressed),
     transform: [{ scale: 1 - pressed.get() * 0.04 }],
   }));
+  const holdEnabled = mode === 'menu' && onHold !== undefined;
+  const hold = useLongPressGesture({
+    enabled: holdEnabled,
+    minDuration: HUB_HOLD_MS,
+    maxDistance: 20,
+    onActivate: () => {
+      'worklet';
+      pressed.set(withTiming(0, { duration: motion.press.duration }));
+      if (onHold) scheduleOnRN(onHold);
+    },
+  });
   const tap = useTapGesture({
     maxDistance: 20,
+    maxDuration: TAP_MAX_MS,
     onBegin: () => {
       'worklet';
       pressed.set(1);
@@ -46,6 +76,8 @@ export function HubButton({ size, mode, onPress }: Props) {
     },
   });
 
+  const gesture = useExclusiveGestures(hold, tap);
+
   const a11y =
     mode === 'applyCommander'
       ? {
@@ -57,16 +89,25 @@ export function HubButton({ size, mode, onPress }: Props) {
             label: 'Apply toxic poison',
             hint: 'Applies toxic poison changes. You can also swipe left or right on that seat.',
           }
-        : { label: 'Game menu', hint: 'Opens the game menu.' };
+        : {
+            label: 'Game menu',
+            hint: holdEnabled
+              ? 'Opens the game menu. Long-press for shortcuts.'
+              : 'Opens the menu for game setup, new game, and settings.',
+          };
 
   return (
-    <GestureDetector gesture={tap}>
+    <GestureDetector gesture={gesture}>
       <Animated.View
         accessible
         accessibilityRole="button"
         accessibilityLabel={a11y.label}
         accessibilityHint={a11y.hint}
         onAccessibilityTap={onPress}
+        accessibilityActions={holdEnabled ? [{ name: 'longpress', label: 'Shortcuts' }] : undefined}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'longpress') onHold?.();
+        }}
         style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }, pressStyle]}
       >
         {mode === 'menu' ? (

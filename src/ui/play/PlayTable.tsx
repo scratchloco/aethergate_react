@@ -7,7 +7,7 @@
  * big rounded corners follow the screen corners, and seat content sits in the middle,
  * clear of the notch and home bar.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
@@ -18,24 +18,33 @@ import {
   hubPoint,
   tableLayout,
 } from '../../rules';
-import { applyGame, layoutStyleFor, useGame, useSettings } from '../../state';
+import {
+  applyGame,
+  isWheelAvailable,
+  layoutStyleFor,
+  setTableUi,
+  useGame,
+  useSettings,
+} from '../../state';
 import { longPressFeedback, tapFeedback } from '../feedback';
 import { color, maxFontScale } from '../theme';
 import { hubReach, seatFontScale, shouldRotateTable } from './geometry';
 import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
-import { Seat, type ComingSoon } from './Seat';
+import { Seat } from './Seat';
+import { tableToScreen } from './wheelGeometry';
 
 /** Space between seats (Swift: 4 pt). */
 export const SEAT_GUTTER = 4;
 /** Seat corner radius (Swift: 75, scaled with text size). */
 export const SEAT_CORNER_RADIUS = 75;
 
-type Props = { onOpenMenu: () => void; onComingSoon: (feature: ComingSoon) => void };
+type Props = { onOpenMenu: () => void; onOpenWheel: () => void };
 
-export function PlayTable({ onOpenMenu, onComingSoon }: Props) {
+export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const { width, height } = useWindowDimensions();
   const playerCount = useGame((g) => g?.players.length ?? 0);
   const style = useSettings((s) => layoutStyleFor(s, playerCount));
+  const wheelAvailable = useSettings(isWheelAvailable);
   const [grid, setGrid] = useState({ width: 0, height: 0 });
   const hubMode: HubMode = useGame((g) =>
     g?.toxicModeSeatIndex !== undefined
@@ -56,16 +65,36 @@ export function PlayTable({ onOpenMenu, onComingSoon }: Props) {
       onOpenMenu();
     }
   }, [hubMode, onOpenMenu]);
-
-  if (playerCount < 2) return null;
+  const onHubHold = useCallback(() => {
+    longPressFeedback();
+    onOpenWheel();
+  }, [onOpenWheel]);
 
   const rotate = shouldRotateTable(width, height);
   const tableWidth = rotate ? height : width;
   const tableHeight = rotate ? width : height;
   const fontScale = seatFontScale(PixelRatio.getFontScale(), maxFontScale);
-  const layout = tableLayout(style, playerCount);
+  const layout = tableLayout(style, Math.max(2, playerCount));
   const hubSize = HUB_SIZE * fontScale;
   const hub = hubPoint(layout, grid.width, grid.height, SEAT_GUTTER);
+  const measured = grid.width > 0;
+
+  // The wheel opens around the hub, drawn upright on the portrait screen.
+  const hubScreen = tableToScreen(
+    hub,
+    { width: tableWidth, height: tableHeight },
+    { width, height },
+    rotate,
+  );
+  const hubX = measured ? hubScreen.x : undefined;
+  const hubY = measured ? hubScreen.y : undefined;
+  useEffect(() => {
+    setTableUi({
+      hubCenter: hubX === undefined || hubY === undefined ? undefined : { x: hubX, y: hubY },
+    });
+  }, [hubX, hubY]);
+
+  if (playerCount < 2) return null;
 
   return (
     <View style={styles.screen}>
@@ -95,7 +124,6 @@ export function PlayTable({ onOpenMenu, onComingSoon }: Props) {
                     index={cell.playerIndex}
                     isTopRow={row.isTopRow}
                     rotation={(rotate ? 90 : 0) + (row.isTopRow ? 180 : 0)}
-                    onComingSoon={onComingSoon}
                     hubClearance={hubReach(layout, r, cell.playerIndex, hubSize)}
                     cornerRadius={SEAT_CORNER_RADIUS * fontScale}
                     fontScale={fontScale}
@@ -116,7 +144,12 @@ export function PlayTable({ onOpenMenu, onComingSoon }: Props) {
               },
             ]}
           >
-            <HubButton size={hubSize} mode={hubMode} onPress={onHub} />
+            <HubButton
+              size={hubSize}
+              mode={hubMode}
+              onPress={onHub}
+              onHold={wheelAvailable ? onHubHold : undefined}
+            />
           </View>
         ) : null}
       </View>

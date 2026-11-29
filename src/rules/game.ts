@@ -557,3 +557,8 @@ export function setSeatColors(
     if (inRange(s, index)) applyColorsInPlace(s.players[index], stroke, text, textMatchesStroke);
   });
 }
+
+/** The pace nudge was dismissed: the table counts as active again (Swift: recordTableCombatActivity). */
+export function noteTableActivity(state: GameState, env: RulesEnv): GameState {
+  return produce(state, (s) => markActivity(s, env));
+}

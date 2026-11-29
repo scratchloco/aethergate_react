@@ -111,6 +111,27 @@ export function anyWheelShortcutEnabled(s: Settings): boolean {
   return WHEEL_SHORTCUTS.some((k) => s[k]);
 }
 
+/** A shortcut on the hub wheel, in the order they appear (clockwise from the top). */
+export type WheelShortcut = 'dice' | 'pace' | 'rematch' | 'timer' | 'goFirst';
+
+const SHORTCUT_SETTING: Record<WheelShortcut, (typeof WHEEL_SHORTCUTS)[number]> = {
+  dice: 'hubWheelShowDice',
+  pace: 'hubWheelShowPaceMessage',
+  rematch: 'hubWheelShowResetLife',
+  timer: 'hubWheelShowCountdown',
+  goFirst: 'hubWheelShowStartingPlayer',
+};
+
+/** The shortcuts turned on, in wheel order: Dice, Pace, Rematch, Timer, Go first. */
+export function wheelShortcuts(s: Settings): WheelShortcut[] {
+  return (Object.keys(SHORTCUT_SETTING) as WheelShortcut[]).filter((k) => s[SHORTCUT_SETTING[k]]);
+}
+
+/** Holding the hub opens the wheel only when the wheel is on and has something to show. */
+export function isWheelAvailable(s: Settings): boolean {
+  return s.hubWheelLongPressEnabled && anyWheelShortcutEnabled(s);
+}
+
 function readBool(kv: KeyValueStore, key: string, fallback: boolean): boolean {
   const v = readJson(kv, key);
   return typeof v === 'boolean' ? v : fallback;

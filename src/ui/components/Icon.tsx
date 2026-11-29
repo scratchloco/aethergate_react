@@ -15,6 +15,14 @@ const ICONS = {
   back: { sf: 'arrow.uturn.backward', fallback: '↩' },
   crown: { sf: 'crown.fill', fallback: '♛' },
   sparkle: { sf: 'sparkle', fallback: '✦' },
+  close: { sf: 'xmark.circle.fill', fallback: '✕' },
+  draw: { sf: 'equal.circle.fill', fallback: '=' },
+  skip: { sf: 'forward.fill', fallback: '»' },
+  dice: { sf: 'dice.fill', fallback: '⚄' },
+  pace: { sf: 'bubble.left.and.bubble.right.fill', fallback: '❝' },
+  rematch: { sf: 'arrow.counterclockwise.circle.fill', fallback: '↺' },
+  timer: { sf: 'timer', fallback: '◷' },
+  shortcuts: { sf: 'circle.grid.cross.fill', fallback: '✚' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
