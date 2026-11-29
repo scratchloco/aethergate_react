@@ -26,7 +26,7 @@ import {
   space,
   stroke,
 } from '../theme';
-import { seatTextSizes } from './geometry';
+import { lifeFontToFit, seatTextSizes } from './geometry';
 import { seatStrokeHex, seatTextHex } from './seatColors';
 import { createTapBurst, formatTapBurst, type TapBurstState } from './tapBurst';
 import { TapHalf } from './TapHalf';
@@ -55,7 +55,7 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
     [speedCount, step],
   );
 
-  const [height, setHeight] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const [burst, setBurst] = useState<TapBurstState>({ net: 0, visible: false });
   const burstRef = useRef<ReturnType<typeof createTapBurst> | null>(null);
   if (burstRef.current === null) burstRef.current = createTapBurst(setBurst);
@@ -85,7 +85,13 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
   const strokeColor = seatStrokeHex(player);
   const textColor = seatTextHex(player);
   const knockedOut = isEliminated(player) && !player.deathConfirmationPending;
-  const sizes = seatTextSizes(height, fontScale, !distractionFree);
+  const sizes = seatTextSizes(size.height, fontScale, !distractionFree);
+  const lifeSize = lifeFontToFit(
+    sizes.life,
+    String(player.currentLife).length,
+    size.width,
+    sizes.padding,
+  );
   const underline = needsLifeMark(player.currentLife);
 
   const label = knockedOut
@@ -121,7 +127,9 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
   return (
     <View
       style={[styles.fill, isTopRow && styles.flipped]}
-      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      onLayout={(e) =>
+        setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
+      }
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
@@ -155,18 +163,17 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
           pointerEvents="none"
         >
           <View style={styles.numberRow}>
+            {/* Sized by lifeFontToFit rather than adjustsFontSizeToFit, which re-measures on every tap. */}
             <Text
               allowFontScaling={false}
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.38}
               style={[
                 styles.life,
                 numbers,
                 {
                   color: textColor,
-                  fontSize: sizes.life,
-                  lineHeight: sizes.life * 1.2,
+                  fontSize: lifeSize,
+                  lineHeight: lifeSize * 1.2,
                   textDecorationLine: underline ? 'underline' : 'none',
                   textDecorationColor: textColor,
                 },

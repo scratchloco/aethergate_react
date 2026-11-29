@@ -7,7 +7,7 @@
  * points cancels both, which leaves room for the seat swipes added in the next step.
  * Callbacks run on the JS thread because every step changes the game store.
  */
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   GestureDetector,
@@ -35,7 +35,7 @@ type Props = {
   onStep: (delta: number) => void;
 };
 
-export function TapHalf({ direction, holdMode, enabled, onStep }: Props) {
+function TapHalfView({ direction, holdMode, enabled, onStep }: Props) {
   // Keep the latest values for the repeat timer without restarting it.
   const latest = useRef({ direction, holdMode, onStep });
   useLayoutEffect(() => {
@@ -95,6 +95,12 @@ export function TapHalf({ direction, holdMode, enabled, onStep }: Props) {
     </GestureDetector>
   );
 }
+
+/**
+ * Memoized: a life change redraws the seat but not its halves, so the native tap and hold
+ * recognizers are not reconfigured on every tap.
+ */
+export const TapHalf = memo(TapHalfView);
 
 const styles = StyleSheet.create({
   half: { flex: 1 },

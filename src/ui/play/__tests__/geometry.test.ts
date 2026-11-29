@@ -1,4 +1,10 @@
-import { SEAT_TEXT_BASE, seatFontScale, seatTextSizes, shouldRotateTable } from '../geometry';
+import {
+  lifeFontToFit,
+  SEAT_TEXT_BASE,
+  seatFontScale,
+  seatTextSizes,
+  shouldRotateTable,
+} from '../geometry';
 import { rgbToHex } from '../seatColors';
 
 describe('sideways table', () => {
@@ -39,5 +45,20 @@ describe('seat colors', () => {
   it('turns a 0..1 color into hex', () => {
     expect(rgbToHex({ r: 1, g: 159 / 255, b: 10 / 255 })).toBe('#FF9F0A');
     expect(rgbToHex({ r: 0, g: 0, b: 2 })).toBe('#0000FF');
+  });
+});
+
+describe('life number fit', () => {
+  it('keeps the full size when the number fits', () => {
+    expect(lifeFontToFit(70, 2, 400, 12)).toBe(70);
+  });
+  it('shrinks long numbers in narrow seats, never below 38%', () => {
+    const fitted = lifeFontToFit(70, 4, 160, 12);
+    expect(fitted).toBeLessThan(70);
+    expect(fitted).toBeGreaterThanOrEqual(70 * 0.38);
+    expect(lifeFontToFit(70, 6, 20, 12)).toBeCloseTo(70 * 0.38);
+  });
+  it('uses the full size before the seat is measured', () => {
+    expect(lifeFontToFit(70, 3, 0, 12)).toBe(70);
   });
 });

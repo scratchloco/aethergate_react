@@ -57,3 +57,24 @@ export function seatTextSizes(seatHeight: number, scale: number, showName: boole
     spacing: spacing * fit,
   };
 }
+
+/** Width of one tabular digit (or minus sign) as a share of the font size, rounded bold. */
+const DIGIT_WIDTH_RATIO = 0.62;
+/** Room kept on each side for the "-" and "+" glyphs and the burst chip. */
+const LIFE_SIDE_ROOM_RATIO = 0.18;
+
+/**
+ * Life number size that fits the seat's width (Swift: minimumScaleFactor 0.38), worked out
+ * once per change instead of letting the text view shrink itself by measuring repeatedly.
+ */
+export function lifeFontToFit(
+  size: number,
+  characters: number,
+  seatWidth: number,
+  padding: number,
+): number {
+  if (seatWidth <= 0 || characters <= 0) return size;
+  const room = Math.max(0, seatWidth * (1 - 2 * LIFE_SIDE_ROOM_RATIO) - padding * 2);
+  const fits = room / (characters * DIGIT_WIDTH_RATIO);
+  return Math.max(size * 0.38, Math.min(size, fits));
+}

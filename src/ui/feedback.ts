@@ -14,6 +14,12 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
+/**
+ * Off for now. Expo's audio player is built for music (AVPlayer on iOS) and starts each
+ * sound a little late, so the click trailed the buzz and made taps feel slow. It comes back
+ * as the real iPhone keyboard click once our own development build can play system sounds.
+ */
+export const CLICK_ENABLED = false;
 const CLICK_PLAYERS = 4;
 /** Soft, like the keyboard click. */
 const CLICK_VOLUME = 0.7;
@@ -31,6 +37,10 @@ function ignore(): void {}
 /** Loads the click. Safe to call more than once; also runs on the first tick if needed. */
 export function prepareFeedback(): void {
   if (players) return;
+  if (!CLICK_ENABLED) {
+    players = [];
+    return;
+  }
   try {
     setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(
       ignore,
@@ -78,7 +88,7 @@ function playClick(): void {
   }
 }
 
-/** Life, poison or commander damage changed by a tap or a hold tick: light haptic and click. */
+/** Life, poison or commander damage changed by a tap or a hold tick: light haptic (and click when on). */
 export function damageTick(): void {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignore);
   playClick();
