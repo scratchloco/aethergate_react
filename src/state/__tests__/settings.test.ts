@@ -20,10 +20,18 @@ describe('settings', () => {
 
   it('saves under the Swift key names and reads them back', () => {
     const kv = createMemoryKv();
-    const next = updateSettings(DEFAULT_SETTINGS, { longPressStep: 15, distractionFree: true });
+    const next = updateSettings(DEFAULT_SETTINGS, { longPressStep: 20, distractionFree: true });
     saveSettings(kv, next, DEFAULT_SETTINGS);
-    expect(kv.dump()).toEqual({ [KEYS.longPressStep]: '15', [KEYS.distractionFree]: 'true' });
+    expect(kv.dump()).toEqual({ [KEYS.longPressStep]: '20', [KEYS.distractionFree]: 'true' });
     expect(loadSettings(kv)).toEqual(next);
+  });
+
+  it('keeps hidden Dev Mode off until unlocked, then remembers it', () => {
+    const kv = createMemoryKv();
+    expect(loadSettings(kv).devModeEnabled).toBe(false);
+    saveSettings(kv, updateSettings(DEFAULT_SETTINGS, { devModeEnabled: true }), DEFAULT_SETTINGS);
+    expect(kv.dump()).toEqual({ [KEYS.devModeEnabled]: 'true' });
+    expect(loadSettings(kv).devModeEnabled).toBe(true);
   });
 
   it('ignores damaged or wrong-type values', () => {
@@ -36,6 +44,11 @@ describe('settings', () => {
     expect(s.autoDeath).toBe(true);
     expect(s.paceNudgeMinutes).toBe(15);
     expect(s.shakeDiceEnabled).toBe(true);
+  });
+
+  it('resets a saved jump of 15 (removed in step 13) to 5', () => {
+    const kv = createMemoryKv({ [KEYS.longPressStep]: '15' });
+    expect(loadSettings(kv).longPressStep).toBe(5);
   });
 
   it('keeps numbers to their allowed values', () => {

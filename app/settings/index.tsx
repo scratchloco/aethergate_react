@@ -1,16 +1,19 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { useSettings } from '../../src/state';
 import { Row } from '../../src/ui/components';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 import { VersionFooter } from '../../src/ui/settings/VersionFooter';
 import { space } from '../../src/ui/theme';
 
 /**
- * Settings hub. Port of `SettingsView.swift`. Bug / Feedback arrives with the Firebase step;
- * the style guide row is for development builds only.
+ * Settings hub. Port of `SettingsView.swift`. Bug / Feedback arrives with the Firebase step.
+ * Developer Settings (with the style guide) shows only once Dev Mode is on: tap the version
+ * number 5 times.
  */
 export default function SettingsHub() {
+  const devMode = useSettings((s) => s.devModeEnabled);
   return (
     <SettingsPage
       title="Settings"
@@ -29,6 +32,11 @@ export default function SettingsHub() {
           onPress={() => router.push('/settings/people')}
         />
         <Row
+          title="Game History"
+          subtitle="Finished games and who won them."
+          onPress={() => router.push('/history')}
+        />
+        <Row
           title="Play shortcuts"
           subtitle="Dice, timers, and burger-menu chaos."
           onPress={() => router.push('/settings/shortcuts')}
@@ -43,11 +51,11 @@ export default function SettingsHub() {
           subtitle="Gestures, setup, and hidden table tricks."
           onPress={() => router.push('/settings/help')}
         />
-        {__DEV__ ? (
+        {devMode ? (
           <Row
-            title="Style guide"
-            subtitle="The colors, text and buttons the app uses (development builds only)"
-            onPress={() => router.push('/settings/style')}
+            title="Developer Settings"
+            subtitle="Internal tools, like the style guide."
+            onPress={() => router.push('/settings/developer')}
           />
         ) : null}
       </View>

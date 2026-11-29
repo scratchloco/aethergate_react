@@ -18,7 +18,7 @@ Key names are kept from Swift so a future import (decision 1) stays simple.
 | `app.distractionFree` | bool | false | |
 | `app.autoDeath` | bool | **true** | Turning on confirms pending life-only deaths |
 | `app.longPressSpeedCount` | bool | **true** | true = speed count, false = fixed step |
-| `app.longPressStep` | int | 5 | One of 5, 10, 15, 20; anything else resets to 5 |
+| `app.longPressStep` | int | 5 | One of 5, 10, 20 (15 removed in step 13); anything else, including a saved 15, resets to 5 |
 | `app.shakeDice.enabled` | bool | true | |
 | `app.shakeDice.sides` | int | 6 | 6 or 20 |
 | `app.paceNudge.enabled` | bool | true | |
@@ -44,7 +44,6 @@ Note: 0.1.0 still writes `session.quickGame.*` but the Quick Game card was remov
 player_profiles {
   id uuid pk, display_name text, is_core bool,
   favorite_commanders json text[]   // Swift stores this in `favoriteCommanderName` as JSON
-  deck_links json text[],
   stroke_r/g/b real, text_r/g/b real, text_matches_stroke bool,
   career_matches_played int, career_wins int, career_losses int,
   career_sum_finish_place int, career_matches_with_placement int
@@ -75,7 +74,7 @@ Rules carried over:
 
 - **Exactly one core "Me" player.** On start: create "Me" if none; if several, keep the first. Core player cannot be deleted.
 - **Favorites:** trimmed, empty dropped, de-duplicated ignoring case, kept in order; when added from a seat, list is sorted A to Z. Old delimited text (comma, semicolon, newline) is still readable.
-- **Deck links:** trimmed, empty dropped.
+- **Deck links:** removed in step 13 (migration 2 drops the column and any saved links).
 - **Career caption:** "N games · W–L · avg place X.X" (avg only when there is placement data). Win rate = round(100 x wins / played).
 - **Profile edits never change career numbers.** Only recording does.
 - Recording a game, its seats and all stat changes run in **one transaction**. Retract does the same in reverse.

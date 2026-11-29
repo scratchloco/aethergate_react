@@ -63,6 +63,7 @@ import {
   alpha,
   color,
   motion,
+  numbers,
   opacity,
   radius,
   roundedFamily,
@@ -107,6 +108,10 @@ const SEAT_CONTENT_PAD = 12;
 
 /** Swift: the handle's touch area is 96 wide. */
 const HANDLE_HIT_WIDTH = 96;
+/** The poison icon is drawn a little taller than the count beside it. */
+const POISON_ICON_SCALE = 1.2;
+/** The poison count's size as a share of the name size (step 13: was 0.5, too small to read). */
+const POISON_TEXT_SHARE = 0.8;
 /** The first-time hint lifts the options grid this far (Swift: half way). */
 const HINT_PEEK = 0.5;
 
@@ -406,6 +411,9 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const lifeHalves = !isFocus && !isEditor && !isToxic && !view.lostForGood;
   const halvesEnabled = !view.optionsOpen && (isEditor || isToxic || lifeHalves);
   const showGlyphs = halvesEnabled && (isEditor || isToxic || !distractionFree);
+  // The - and + marks: life only. Commander damage and Toxic leave them out (step 13); the tap
+  // chip stays.
+  const showSigns = showGlyphs && !isEditor && !isToxic;
   const showName = !distractionFree;
   const showHandle =
     view.playerCount >= 2 &&
@@ -430,7 +438,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       : 0;
   const topInset = Math.max(hubInset, handleInset);
   const contentH = Math.max(0, size.height - topInset);
-  const sizes = seatTextSizes(contentH, fontScale, showName);
+  const sizes = seatTextSizes(contentH, fontScale, showName, distractionFree);
   const pad = sizes.padding;
   // Wrapped text keeps clear of the seat's big rounded corners.
   const innerW = Math.max(0, width - 2 * Math.max(pad, cornerRadius * 0.45));
@@ -507,9 +515,9 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       </View>
     );
 
-  /** Height the "Poison N" line takes, so the life stack does not grow toward the hub. */
+  /** Height the poison line (icon and count) takes, so the life stack does not grow toward the hub. */
   function poisonRoom(nameSize: number): number {
-    return player!.toxicPoison > 0 && showName ? nameSize * 0.5 * 1.3 + sizes.spacing : 0;
+    return player!.toxicPoison > 0 ? nameSize * POISON_TEXT_SHARE * 1.3 + sizes.spacing : 0;
   }
 
   const lifeView = () => {
@@ -532,11 +540,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           );
       const btnH = btnFont * 1.2 + space.m * 2;
       const rest = sideBySide
-        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName)
+        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName, distractionFree)
         : seatTextSizes(
             Math.max(0, contentH - btnH - space.l - poisonRoom(sizes.name)),
             fontScale,
             showName,
+            distractionFree,
           );
       const lifeWidth = sideBySide ? width - sideBtnW - space.l : width;
       return (
@@ -643,12 +652,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     }
     const normal =
       poisonRoom(sizes.name) > 0
-        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName)
+        ? seatTextSizes(contentH - poisonRoom(sizes.name), fontScale, showName, distractionFree)
         : sizes;
     return (
       <View style={[styles.center, { padding: pad, gap: normal.spacing }]} pointerEvents="none">
         {number(player.currentLife, normal.life, { underline: needsLifeMark(player.currentLife) })}
-        {showName && player.toxicPoison > 0 ? poisonLine(normal.name) : null}
+        {player.toxicPoison > 0 ? poisonLine(normal.name) : null}
         {showName ? nameLine(normal.name) : null}
       </View>
     );
@@ -676,15 +685,20 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     );
   }
 
+  /** Poison under the life: the toxic icon and the count (step 13: no "Poison" word). */
   function poisonLine(nameSize: number) {
+    const fontSize = nameSize * POISON_TEXT_SHARE;
     return (
-      <Text
-        allowFontScaling={false}
-        numberOfLines={1}
-        style={[styles.poison, { color: secondary, fontSize: nameSize * 0.5 }]}
-      >
-        Poison {player!.toxicPoison}
-      </Text>
+      <View style={styles.poisonRow}>
+        <Icon name="toxic" size={fontSize * POISON_ICON_SCALE} color={secondary} />
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          style={[styles.poison, numbers, { color: secondary, fontSize }]}
+        >
+          {player!.toxicPoison}
+        </Text>
+      </View>
     );
   }
   function nameLine(nameSize: number) {
@@ -819,11 +833,15 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       content = banner(
         'Commander damage received',
         'If any of these reach 21+, you die!',
-        'Received',
+        'Commander Received',
       );
       break;
     case 'outgoingFocus':
-      content = banner('Commander damage dealt', 'What you’ve dealt to each opponent.', 'Dealt');
+      content = banner(
+        'Commander damage dealt',
+        'What you’ve dealt to each opponent.',
+        'Commander Dealt',
+      );
       break;
     case 'commanderEditor':
       content = editorView();
@@ -992,12 +1010,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
                 ? halves(stepSlot0, 'a')
                 : null}
           </View>
-          {showGlyphs ? (
+          {showSigns ? (
             <View
               style={[styles.halves, rouletteLoser && { opacity: ROULETTE_LOSER_CHROME }]}
               pointerEvents="none"
             >
-              {bands ? [glyphRow('a'), glyphRow('b')] : glyphRow('a')}
+              {glyphRow('a')}
             </View>
           ) : null}
 
@@ -1087,6 +1105,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   wrapped: { fontFamily: roundedFamily, textAlign: 'center' },
   poison: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
+  poisonRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   name: { fontFamily: roundedFamily, fontWeight: '500', textAlign: 'center' },
   slotLabel: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
   outlineButton: {

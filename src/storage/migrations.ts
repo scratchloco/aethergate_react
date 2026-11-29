@@ -75,6 +75,8 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
     `CREATE INDEX commander_career_stats_profile ON commander_career_stats (profile_id)`,
   ],
+  // 2: deck links removed from players (step 13); saved links are dropped with the column.
+  [`ALTER TABLE player_profiles DROP COLUMN deck_links`],
 ];
 
 /** The small piece of a SQLite connection that migrations need. Both the phone and test drivers fit it. */

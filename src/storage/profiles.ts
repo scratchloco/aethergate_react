@@ -13,7 +13,6 @@ export const CORE_PLAYER_DEFAULT_NAME = 'Me';
 export type PlayerProfile = SeatProfile & {
   isCore: boolean;
   favoriteCommanders: string[];
-  deckLinks: string[];
   career: CareerStats;
 };
 
@@ -23,7 +22,6 @@ export type PlayerProfileInput = {
   displayName: string;
   isCore?: boolean;
   favoriteCommanders?: string[];
-  deckLinks?: string[];
   seatStroke?: RGB;
   seatText?: RGB;
   seatTextMatchesStroke?: boolean;
@@ -73,21 +71,6 @@ export function decodeFavoriteCommanders(raw: string | null | undefined): string
   return normalizeFavoriteCommanders(trimmed.split(/[,;\n]/));
 }
 
-export function normalizeDeckLinks(links: readonly string[]): string[] {
-  return links.map((l) => l.trim()).filter((l) => l.length > 0);
-}
-
-function decodeDeckLinks(raw: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? normalizeDeckLinks(parsed.filter((v): v is string => typeof v === 'string'))
-      : [];
-  } catch {
-    return [];
-  }
-}
-
 // ---- Rows ----
 
 function fromRow(r: Row): PlayerProfile {
@@ -97,7 +80,6 @@ function fromRow(r: Row): PlayerProfile {
     displayName: r.displayName,
     isCore: r.isCore,
     favoriteCommanders: decodeFavoriteCommanders(r.favoriteCommanders),
-    deckLinks: decodeDeckLinks(r.deckLinks),
     seatStroke: stroke,
     seatText: r.textMatchesStroke ? { ...stroke } : { r: r.textR, g: r.textG, b: r.textB },
     seatTextMatchesStroke: r.textMatchesStroke,
@@ -146,7 +128,6 @@ export function saveProfile(db: AppDb, input: PlayerProfileInput): PlayerProfile
   const values = {
     displayName,
     favoriteCommanders: JSON.stringify(normalizeFavoriteCommanders(input.favoriteCommanders ?? [])),
-    deckLinks: JSON.stringify(normalizeDeckLinks(input.deckLinks ?? [])),
     strokeR: stroke.r,
     strokeG: stroke.g,
     strokeB: stroke.b,

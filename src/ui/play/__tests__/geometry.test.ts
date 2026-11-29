@@ -4,6 +4,7 @@ import {
   lifeTextWidth,
   SEAT_TEXT_BASE,
   seatFontScale,
+  DISTRACTION_FREE_LIFE_SCALE,
   seatTextSizes,
   shouldRotateTable,
 } from '../geometry';
@@ -40,6 +41,17 @@ describe('seat text sizes', () => {
 
   it('distraction free has more room for the number', () => {
     expect(seatTextSizes(120, 1, false).life).toBeGreaterThan(seatTextSizes(120, 1, true).life);
+  });
+
+  it('distraction free draws the life number bigger when the seat has room', () => {
+    expect(seatTextSizes(400, 1, false, true).life).toBeCloseTo(
+      SEAT_TEXT_BASE.life * DISTRACTION_FREE_LIFE_SCALE,
+    );
+    expect(seatTextSizes(400, 1, false, true).life).toBeGreaterThan(
+      seatTextSizes(400, 1, false).life,
+    );
+    // Still shrinks to fit a short seat.
+    expect(seatTextSizes(100, 1, false, true).life * 1.2).toBeLessThanOrEqual(100 - 24 + 0.01);
   });
 });
 

@@ -1,6 +1,6 @@
 /**
  * Select Pod: saved pods ("Name", "N seats"); picking one starts the game and remembers it
- * as the last pod. Create Pod opens the pod editor (name, seats, a player per seat), which
+ * as the last pod. Opens from Quickstart from Pod in New Game Setup. Create Pod opens the pod editor (name, seats, a player per seat), which
  * Pod Manager in Settings also uses. Port of `PodSelectionSheetView` in
  * `SessionLaunchView.swift` and `PodEditorSheet` in `ProfilePodEditors.swift`.
  */
@@ -17,30 +17,22 @@ import {
   type Pod,
 } from '../../state';
 import { DEFAULT_POD_NAME } from '../../storage/pods';
-import { PrimaryButton, Row, SecondaryButton, Sheet, SheetPage, Stepper } from '../components';
+import { PrimaryButton, Row, SecondaryButton, SheetPage, Stepper } from '../components';
 import { color, maxFontScale, radius, space, stroke, tap, type } from '../theme';
 import { NewPlayerPage } from './NewPlayerPage';
 import { PlayerPickerPage } from './PlayerPickerPage';
 import { resizeSeats } from './setupSeats';
 
 type Props = {
-  onClose: () => void;
+  onBack: () => void;
   /** Start the game with this pod. */
   onPick: (pod: Pod) => void;
   /** Why the last pick could not start a game. */
   error?: string;
 };
 
-/** The `/select-pod` sheet. */
-export function SelectPodSheet(props: Props) {
-  return (
-    <Sheet>
-      <PodList {...props} />
-    </Sheet>
-  );
-}
-
-function PodList({ onClose, onPick, error }: Props) {
+/** The pod list page inside New Game Setup. */
+export function PodPickerPage({ onBack, onPick, error }: Props) {
   const [creating, setCreating] = useState(false);
   const [pods, setPods] = useState(savedPods);
 
@@ -58,7 +50,7 @@ function PodList({ onClose, onPick, error }: Props) {
   return (
     <SheetPage
       title="Select Pod"
-      back={{ label: 'Done', onPress: onClose }}
+      back={{ label: 'Back', onPress: onBack }}
       footer={<PrimaryButton label="Create Pod" icon="plus" onPress={() => setCreating(true)} />}
     >
       <View style={styles.list}>

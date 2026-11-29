@@ -1,14 +1,16 @@
 /**
  * One icon name list (06-design-system.md, "Icon"). iOS draws the SF Symbol through
  * expo-image. Android gets its Material Symbols with the Android step; until then it shows a
- * plain text stand-in so nothing is left blank.
+ * plain text stand-in so nothing is left blank. A few icons are our own SVGs (`asset`), drawn
+ * on both platforms and tinted like the rest.
  */
 import { Image } from 'expo-image';
 import { Platform, Text } from 'react-native';
 
 const ICONS = {
   profile: { sf: 'person.crop.rectangle', fallback: '☺' },
-  toxic: { sf: 'leaf.fill', fallback: '☘' },
+  /** Casper's poison drop (step 13), 600 x 1059.7: drawn at the full height, narrower. */
+  toxic: { asset: require('../../../assets/icons/poison.svg'), aspect: 600 / 1059.7 },
   color: { sf: 'paintpalette.fill', fallback: '◐' },
   star: { sf: 'star.fill', fallback: '★' },
   starSlash: { sf: 'star.slash', fallback: '☆' },
@@ -45,14 +47,28 @@ const ICONS = {
   history: { sf: 'clock.arrow.circlepath', fallback: '◷' },
   partner: { sf: 'person.2.fill', fallback: '⚇' },
   partnerRemove: { sf: 'person.2.slash', fallback: '⚇' },
-} as const;
+} as const satisfies Record<string, SymbolIcon | AssetIcon>;
+
+type SymbolIcon = { sf: string; fallback: string };
+type AssetIcon = { asset: number; aspect: number };
 
 export type IconName = keyof typeof ICONS;
 
 type Props = { name: IconName; size: number; color: string };
 
 export function Icon({ name, size, color }: Props) {
-  const icon = ICONS[name];
+  const icon: SymbolIcon | AssetIcon = ICONS[name];
+  if ('asset' in icon) {
+    return (
+      <Image
+        source={icon.asset}
+        style={{ width: size * icon.aspect, height: size }}
+        tintColor={color}
+        contentFit="contain"
+        accessible={false}
+      />
+    );
+  }
   if (Platform.OS === 'ios') {
     return (
       <Image

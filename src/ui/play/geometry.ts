@@ -36,14 +36,22 @@ export const SEAT_TEXT_BASE: SeatTextSizes = {
   spacing: 6,
 };
 
+/** Distraction free draws the life number this much bigger (step 13), still shrinking to fit. */
+export const DISTRACTION_FREE_LIFE_SCALE = 1.4;
+
 /**
  * Sizes for a seat of the given height: the base sizes times the text-size multiplier,
  * shrunk together if the life number and name would not fit (Swift: minimumScaleFactor).
- * `showName` is false in distraction free, where only the number shows.
+ * `showName` is false where only the number shows; `distractionFree` also makes it bigger.
  */
-export function seatTextSizes(seatHeight: number, scale: number, showName: boolean): SeatTextSizes {
+export function seatTextSizes(
+  seatHeight: number,
+  scale: number,
+  showName: boolean,
+  distractionFree = false,
+): SeatTextSizes {
   const b = SEAT_TEXT_BASE;
-  const life = b.life * scale;
+  const life = b.life * scale * (distractionFree ? DISTRACTION_FREE_LIFE_SCALE : 1);
   const name = b.name * scale;
   const padding = b.padding * scale;
   const spacing = b.spacing * scale;

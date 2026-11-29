@@ -15,8 +15,6 @@ import {
   PACE_CHECK_INTERVAL_MS,
   resetToStartingLife,
   settleTransientModes,
-  setTwoHeadedGiant,
-  supportsTwoHeadedGiant,
   tableLayoutFor,
   type EarlyEndChoice,
 } from '../src/rules';
@@ -77,8 +75,6 @@ function settleTable() {
 export default function PlayScreen() {
   const hasGame = useGame((g) => g !== undefined);
   const victory = useGame((g) => g?.victory);
-  const playerCount = useGame((g) => g?.players.length ?? 0);
-  const teams = useGame(isTwoHeadedGiant);
   const startedAt = useGame((g) => g?.matchStartedAt ?? 0);
   const lastActivityAt = useGame((g) => g?.lastTableActivityAt ?? 0);
   const ui = useTableUi((s) => s);
@@ -160,9 +156,6 @@ export default function PlayScreen() {
       case 'rematch':
         applyGame((g, env) => resetToStartingLife(g, env));
         return;
-      case 'twoHeadedGiant':
-        applyGame((g, env) => setTwoHeadedGiant(g, !isTwoHeadedGiant(g), env));
-        return;
       case 'newGame':
         router.push({
           pathname: '/new-game',
@@ -204,14 +197,10 @@ export default function PlayScreen() {
       switch (item) {
         case 'restart':
           return requestReset('restart');
-        case 'twoHeadedGiant':
-          return requestReset('twoHeadedGiant');
         case 'newGame':
           return requestReset('newGame');
         case 'returnHome':
           return requestReset('returnHome');
-        case 'history':
-          return router.push('/history');
         case 'lifeLog':
           return setTableUi({ lifeLogOpen: true });
         case 'settings':
@@ -354,11 +343,7 @@ export default function PlayScreen() {
       <PlayTable onOpenMenu={openMenu} onOpenWheel={openWheel} />
 
       {ui.menuOpen ? (
-        <MenuPopup
-          onSelect={onMenu}
-          onClose={() => setTableUi({ menuOpen: false })}
-          twoHeadedGiant={supportsTwoHeadedGiant(playerCount) ? { on: teams } : undefined}
-        />
+        <MenuPopup onSelect={onMenu} onClose={() => setTableUi({ menuOpen: false })} />
       ) : null}
       {ui.lifeLogOpen ? <LifeLogPopup onClose={() => setTableUi({ lifeLogOpen: false })} /> : null}
       {ui.whoWon ? (

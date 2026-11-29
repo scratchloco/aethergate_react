@@ -1,6 +1,6 @@
 /**
  * New player with just a name, so pickers can add someone on the spot. The full player
- * editor (colors, stats, deck links) is in Settings > Pod People.
+ * editor (colors, stats) is in Settings > Pod People.
  */
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';

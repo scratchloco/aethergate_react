@@ -9,8 +9,6 @@ import {
   launchLogoSecretLines,
   launchOptions,
   resumeSavedGame,
-  savedPods,
-  startFromPod,
   useQuipPool,
   type LaunchOptions,
 } from '../src/state';
@@ -21,21 +19,14 @@ import { color, layout, maxFontScale, space, type } from '../src/ui/theme';
 /** Swift: long-press the logo for 0.45 s to show the next hidden line. */
 const LOGO_HOLD_MS = 450;
 
-type Launch = LaunchOptions & { hasPods: boolean };
-
-function readLaunch(): Launch {
-  return { ...launchOptions(), hasPods: savedPods().length > 0 };
-}
-
 /**
  * Launch screen. Port of `SessionLaunchView.swift`: logo (hold it for hidden lines), title,
- * welcome text, then Resume Game, Play last pod, New Game, Quickstart from Pod and Settings.
- * Resume Game puts the saved table back exactly (blueprint decision 5); Play last pod keeps
- * the Swift app's old "fresh game with the last pod" behavior.
+ * welcome text, then Resume Game, New Game and Settings. Resume Game puts the saved table
+ * back exactly (blueprint decision 5). Quickstart from Pod lives in New Game Setup and Play
+ * last pod is gone (step 13).
  */
 export default function LaunchScreen() {
-  const [launch, setLaunch] = useState<Launch>(readLaunch);
-  const [error, setError] = useState<string>();
+  const [launch, setLaunch] = useState<LaunchOptions>(launchOptions);
   const [secretIndex, setSecretIndex] = useState<number>();
   // The secret editor (Settings > Quips) sets the order and which lines are on.
   const secretPool = useQuipPool('launchLogo');
@@ -43,23 +34,11 @@ export default function LaunchScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setLaunch(readLaunch());
+      setLaunch(launchOptions());
     }, []),
   );
 
-  const startPod = (podId: string) => {
-    const problem = startFromPod(podId);
-    if (problem) {
-      setError(problem);
-      setLaunch(readLaunch());
-      return;
-    }
-    setError(undefined);
-    router.push('/play');
-  };
-
   const saved = launch.savedGame;
-  const lastPod = launch.lastPod;
   const secret = secretIndex === undefined ? undefined : secretLines[secretIndex];
 
   return (
@@ -114,54 +93,17 @@ export default function LaunchScreen() {
               subtitle="Continue from your past game session"
               accessibilityLabel={`Resume Game. Continues your saved game with ${saved.playerNames.join(', ')}.`}
               onPress={() => {
-                if (resumeSavedGame()) {
-                  setError(undefined);
-                  router.push('/play');
-                } else {
-                  setLaunch(readLaunch());
-                }
+                if (resumeSavedGame()) router.push('/play');
+                else setLaunch(launchOptions());
               }}
-            />
-          ) : null}
-          {lastPod ? (
-            <ActionCard
-              icon="playPod"
-              title="Play last pod"
-              subtitle={`Start a fresh game with ${lastPod.name}`}
-              accessibilityLabel={`Play last pod. Starts a fresh game with ${lastPod.name}.`}
-              onPress={() => startPod(lastPod.id)}
             />
           ) : null}
           <ActionCard
             icon="newGame"
             title="New Game"
-            subtitle="Configure seats on the next screen."
-            onPress={() => {
-              setError(undefined);
-              router.push('/new-game');
-            }}
+            subtitle="Set up seats, or quickstart from a pod."
+            onPress={() => router.push('/new-game')}
           />
-          {launch.hasPods ? (
-            <ActionCard
-              icon="pod"
-              title="Quickstart from Pod"
-              subtitle="Select pod on the next screen."
-              accessibilityLabel="Quickstart from Pod. Opens pod selection."
-              onPress={() => {
-                setError(undefined);
-                router.push('/select-pod');
-              }}
-            />
-          ) : (
-            <ActionCard
-              icon="podEmpty"
-              title="Quickstart from Pod"
-              subtitle="Select pod on the next screen."
-              accessibilityLabel="Quickstart from Pod. Unavailable until you create a saved pod."
-              disabled
-              onPress={() => {}}
-            />
-          )}
           <ActionCard
             icon="settings"
             title="Settings"
@@ -170,16 +112,6 @@ export default function LaunchScreen() {
             onPress={() => router.push('/settings')}
           />
         </View>
-
-        {error ? (
-          <Text
-            accessibilityRole="alert"
-            maxFontSizeMultiplier={maxFontScale}
-            style={[type.caption, styles.text]}
-          >
-            {error}
-          </Text>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

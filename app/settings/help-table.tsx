@@ -11,7 +11,7 @@ export default function HelpAtTable() {
           <HelpBullet emphasis="Tap" text="a seat's left or right half to change life by 1." />
           <HelpBullet
             emphasis="Touch and hold"
-            text="a half to keep counting, faster the longer you hold. To jump by 5, 10, 15 or 20 instead, go to Settings > General."
+            text="a half to keep counting, faster the longer you hold. To jump by 5, 10 or 20 instead, go to Settings > General."
           />
           <HelpBullet
             emphasis="Underlined 6 and 9:"

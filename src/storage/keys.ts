@@ -38,4 +38,6 @@ export const KEYS = {
   gameInProgress: 'game.inProgress',
   /** New in the rebuild: recent life changes for the table in progress (Menu > Life log). */
   gameLifeLog: 'game.lifeLog',
+  /** New in the rebuild (step 13): hidden Developer Settings unlocked from the version number. */
+  devModeEnabled: 'app.devMode.enabled',
 } as const;
