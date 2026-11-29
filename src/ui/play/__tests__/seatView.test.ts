@@ -5,6 +5,7 @@ import {
   openCommanderDamageOutMode,
   openToxicMode,
   setSeatCards,
+  splitCommanderDamage,
   type SeatCard,
 } from '../../../rules';
 import { makeGame, testEnv } from '../../../rules/__testUtils__/helpers';
@@ -52,6 +53,15 @@ describe('seatView', () => {
     expect(v.slot1Label).toBe('Tymna');
     expect(v.slot1).toBe(4);
     expect(v.caption).toBe('Player 3 dealing damage to Player 1');
+  });
+
+  it('shows two bands once the seat adds a partner from seat options', () => {
+    const env = testEnv();
+    const g = openCommanderDamageOutMode(splitCommanderDamage(makeGame(env), 2), 2);
+    const v = seatView(g, 0);
+    expect(v.partner).toBe(true);
+    expect(v.slot0Label).toBe('Commander');
+    expect(v.slot1Label).toBe('Partner');
   });
 
   it('marks the toxic seat and the others', () => {

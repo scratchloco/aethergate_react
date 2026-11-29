@@ -308,6 +308,7 @@ export function resetToStartingLife(state: GameState, env: RulesEnv): GameState 
     clearToxicModeState(s);
     for (const p of s.players) {
       p.currentLife = p.startingLife;
+      delete p.commanderSplit;
       p.lostToCommanderDamage = false;
       p.toxicPoison = 0;
       p.lostToToxicPoison = false;
@@ -407,6 +408,7 @@ export function applyGameSetup(
     for (const p of s.players) {
       p.currentLife = life;
       p.startingLife = life;
+      delete p.commanderSplit;
       p.lostToCommanderDamage = false;
       p.toxicPoison = 0;
       p.lostToToxicPoison = false;

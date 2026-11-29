@@ -1,6 +1,5 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useKeepAwake } from 'expo-keep-awake';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
@@ -34,10 +33,8 @@ const MODAL_OPTIONS = {
 // Open saved data before the first screen draws (all synchronous, a few milliseconds).
 bootstrapApp();
 
-/** Root: gestures, black everywhere, status bar hidden, screen stays awake (same as the Swift app). Saved data opens above. */
+/** Root: gestures, black everywhere, status bar hidden. Saved data opens above. The screen stays awake only on the play table (app/play.tsx). */
 export default function RootLayout() {
-  useKeepAwake();
-
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(color.field).catch(() => {});
     // Load the tap click once so the first tap at the table is not late.

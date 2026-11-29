@@ -1,3 +1,4 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Redirect, router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -57,6 +58,9 @@ import { ShortcutWheel } from '../src/ui/play/ShortcutWheel';
 import { VictoryOverlay } from '../src/ui/play/VictoryOverlay';
 import { WhoWonPopup } from '../src/ui/play/WhoWonPopup';
 
+/** Wake-lock tag for the play table, so nothing else can release it by accident. */
+const TABLE_KEEP_AWAKE_TAG = 'playTable';
+
 /** Opening anything over the table applies an open commander or toxic edit and closes seat options. */
 function settleTable() {
   applyGame((g, env) => settleTransientModes(g, env));
@@ -84,6 +88,17 @@ export default function PlayScreen() {
   useEffect(() => {
     focusedRef.current = focused;
   }, [focused]);
+
+  // The screen stays awake only while the table is on screen. A sheet over it (Settings, New
+  // Game, Game History, a seat sheet) or leaving the table lets the phone sleep as normal.
+  const keepAwake = hasGame && focused;
+  useEffect(() => {
+    if (!keepAwake) return;
+    activateKeepAwakeAsync(TABLE_KEEP_AWAKE_TAG).catch(() => {});
+    return () => {
+      deactivateKeepAwake(TABLE_KEEP_AWAKE_TAG).catch(() => {});
+    };
+  }, [keepAwake]);
 
   // Leaving the table closes everything that was open over it.
   useEffect(() => {

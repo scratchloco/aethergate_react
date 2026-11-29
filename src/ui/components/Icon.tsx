@@ -43,6 +43,8 @@ const ICONS = {
   moveDown: { sf: 'arrow.down', fallback: '↓' },
   players: { sf: 'person.3.fill', fallback: '☷' },
   history: { sf: 'clock.arrow.circlepath', fallback: '◷' },
+  partner: { sf: 'person.2.fill', fallback: '⚇' },
+  partnerRemove: { sf: 'person.2.slash', fallback: '⚇' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

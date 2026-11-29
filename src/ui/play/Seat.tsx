@@ -49,6 +49,10 @@ import {
   resignSeat,
   revive,
   settleTransientModes,
+  canMergeCommanderDamage,
+  hasPartnerCommander,
+  mergeCommanderDamage,
+  splitCommanderDamage,
   type CommanderSlot,
   type HoldRepeatMode,
 } from '../../rules';
@@ -354,6 +358,17 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       switch (option) {
         case 'toxic':
           applyGame((g, env) => openToxicMode(settleTransientModes(g, env), index));
+          return;
+        case 'partner':
+          // A second commander was cast (or a mistaken add): toggle and close the grid.
+          applyGame((g) => {
+            const p = g.players[index];
+            if (!p) return g;
+            const next = canMergeCommanderDamage(p)
+              ? mergeCommanderDamage(g, index)
+              : splitCommanderDamage(g, index);
+            return closeSeatOptions(next);
+          });
           return;
         case 'resign':
           longPressFeedback();
@@ -808,11 +823,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       );
       break;
     case 'outgoingFocus':
-      content = banner(
-        'Commander damage dealt',
-        'What you’ve dealt to each opponent. Swipe up to return.',
-        'Dealt',
-      );
+      content = banner('Commander damage dealt', 'What you’ve dealt to each opponent.', 'Dealt');
       break;
     case 'commanderEditor':
       content = editorView();
@@ -1022,6 +1033,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
               linkedProfile={player.linkedProfileId !== undefined}
               enabled={view.optionsOpen}
               toxicDisabled={view.lostForGood}
+              hasPartner={hasPartnerCommander(player)}
+              partnerDisabled={player.partner !== undefined}
               fontScale={fontScale}
               onSelect={onOption}
             />
