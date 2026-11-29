@@ -49,6 +49,7 @@ import {
   resignSeat,
   revive,
   settleTransientModes,
+  mergeCommanderDamage,
   splitCommanderDamage,
   type CommanderSlot,
   type HoldRepeatMode,
@@ -198,6 +199,13 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     if (sourceIndex < 0) return;
     tapFeedback();
     applyGame((g) => splitCommanderDamage(g, sourceIndex));
+  }, [sourceIndex]);
+  // The − undoes a split (a mistaken +): partner damage folds back into the first commander.
+  const mergeCommander = useCallback(() => {
+    if (sourceIndex < 0) return;
+    tapFeedback();
+    setLastSlot(0);
+    applyGame((g) => mergeCommanderDamage(g, sourceIndex));
   }, [sourceIndex]);
 
   // A new mode starts a fresh running total.
@@ -734,7 +742,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       );
     }
     const labelSize = Math.max(9, nameBase * 0.42);
-    const rowRoom = (innerH - captionRoom - sizes.spacing * 2) / 2;
+    const mergeRoom = view.canMerge ? tap.minimum + sizes.spacing : 0;
+    const rowRoom = (innerH - captionRoom - mergeRoom - sizes.spacing * 2) / 2;
     const num = Math.max(12, Math.min(70 * fontScale * 0.82, (rowRoom - labelSize * 1.25) / 1.2));
     const row = (slot: CommanderSlot, label: string, value: number) => (
       <View style={styles.stack}>
@@ -751,10 +760,25 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       </View>
     );
     return (
-      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
-        {row(0, view.slot0Label, view.slot0)}
-        {row(1, view.slot1Label, view.slot1)}
-        {caption}
+      <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="box-none">
+        <View style={[styles.stack, { gap: sizes.spacing }]} pointerEvents="none">
+          {row(0, view.slot0Label, view.slot0)}
+          {row(1, view.slot1Label, view.slot1)}
+          {caption}
+        </View>
+        {view.canMerge ? (
+          <SeatButton
+            onPress={mergeCommander}
+            enabled={halvesEnabled}
+            style={styles.splitHit}
+            accessibilityLabel="Remove partner commander"
+            accessibilityHint="Goes back to one commander. Partner damage is added to the first."
+          >
+            <View style={[styles.splitCircle, { borderColor: textColor }]}>
+              <Icon name="minus" size={SPLIT_ICON} color={textColor} />
+            </View>
+          </SeatButton>
+        ) : null}
       </View>
     );
   };
@@ -915,6 +939,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
         return view.partner ? changeBy(-step, 1) : undefined;
       case 'splitCommander':
         return isEditor && !view.partner ? splitCommander() : undefined;
+      case 'mergeCommander':
+        return isEditor && view.canMerge ? mergeCommander() : undefined;
       case 'options':
         return runSwipe(view.optionsOpen ? 'closeOptions' : 'openOptions');
     }
@@ -979,6 +1005,9 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           ? [
               { name: 'partnerUp', label: `Partner commander damage by ${step}` },
               { name: 'partnerDown', label: `Partner commander damage by minus ${step}` },
+              ...(isEditor && view.canMerge
+                ? [{ name: 'mergeCommander', label: 'Remove partner commander' }]
+                : []),
             ]
           : isEditor
             ? [{ name: 'splitCommander', label: 'Add partner commander' }]

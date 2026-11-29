@@ -266,6 +266,39 @@ export function splitCommanderDamage(state: GameState, sourceIndex: number): Gam
   });
 }
 
+/** Seat `sourceIndex` was split with the + (not a partner card), so the − can merge it back. */
+export function canMergeCommanderDamage(p: Player): boolean {
+  return p.commanderSplit === true && p.partner === undefined;
+}
+
+/**
+ * The − in the commander damage view: undoes a split (usually a mistaken +). The seat goes
+ * back to one tracker, and any damage on the second commander, saved or in the open draft,
+ * is added to the first, so life totals do not move. No-op unless the seat was split.
+ */
+export function mergeCommanderDamage(state: GameState, sourceIndex: number): GameState {
+  return produce(state, (s) => {
+    if (!inRange(s, sourceIndex)) return;
+    const source = s.players[sourceIndex];
+    if (!canMergeCommanderDamage(source)) return;
+    delete source.commanderSplit;
+    const fold = (slots: Slots): Slots => ({ 0: (slots[0] ?? 0) + (slots[1] ?? 0) });
+    const saved = s.commanderDamage[source.id];
+    if (saved) for (const t of Object.keys(saved)) saved[t] = fold(saved[t]);
+    const mode = s.commanderDamageMode;
+    if (!mode) return;
+    if (mode.kind === 'incoming') {
+      const draft = s.draftBySourceIndex[sourceIndex];
+      if (draft) s.draftBySourceIndex[sourceIndex] = fold(draft);
+    } else if (mode.sourceIndex === sourceIndex) {
+      for (const k of Object.keys(s.draftByTargetIndex)) {
+        const i = Number(k);
+        s.draftByTargetIndex[i] = fold(s.draftByTargetIndex[i]);
+      }
+    }
+  });
+}
+
 /** Closes the editor without applying anything. */
 export function cancelCommanderDamageMode(state: GameState): GameState {
   return produce(state, (s) => clearCommanderModeState(s));

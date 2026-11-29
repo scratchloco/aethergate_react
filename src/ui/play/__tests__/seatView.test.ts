@@ -65,6 +65,8 @@ describe('seatView', () => {
     expect(v.partner).toBe(true);
     expect(v.slot0Label).toBe('Commander');
     expect(v.slot1Label).toBe('Partner');
+    expect(v.canMerge).toBe(true);
+    expect(seatView(outgoing, 0).canMerge).toBe(false);
   });
 
   it('marks the toxic seat and the others', () => {

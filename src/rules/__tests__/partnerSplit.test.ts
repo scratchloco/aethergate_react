@@ -5,15 +5,23 @@
 import { dealCommanderDamage, makeGame, testEnv } from '../__testUtils__/helpers';
 import {
   adjustCommanderDamageDraft,
+  canMergeCommanderDamage,
   commanderDamageDraftSlot,
   commanderDamageSlot,
   confirmCommanderDamage,
   hasPartnerCommander,
+  mergeCommanderDamage,
   openCommanderDamageMode,
   openCommanderDamageOutMode,
   splitCommanderDamage,
 } from '../commanderDamage';
-import { applyGameSetup, createGame, resetToStartingLife, swapPlayers } from '../game';
+import {
+  applyGameSetup,
+  createGame,
+  resetToStartingLife,
+  setSeatCards,
+  swapPlayers,
+} from '../game';
 import { restoreGame, serializeGame } from '../savedGame';
 
 describe('partner split', () => {
@@ -101,5 +109,58 @@ describe('partner split', () => {
     const split = splitCommanderDamage(makeGame(env), 1);
     expect(hasPartnerCommander(resetToStartingLife(split, env).players[1])).toBe(false);
     expect(hasPartnerCommander(applyGameSetup(split, 4, 40, env).players[1])).toBe(false);
+  });
+});
+
+describe('undoing a split with the −', () => {
+  test('a mistaken + goes back to one tracker with nothing lost', () => {
+    const env = testEnv();
+    let game = dealCommanderDamage(makeGame(env), env, 1, 0, 8, 0);
+    game = splitCommanderDamage(game, 1);
+    expect(canMergeCommanderDamage(game.players[1])).toBe(true);
+    game = mergeCommanderDamage(game, 1);
+    expect(hasPartnerCommander(game.players[1])).toBe(false);
+    expect(commanderDamageSlot(game, game.players[1].id, game.players[0].id, 0)).toBe(8);
+    expect(game.players[0].currentLife).toBe(32);
+  });
+
+  test('partner damage, saved and in the open draft, folds into the first commander', () => {
+    const env = testEnv();
+    let game = splitCommanderDamage(makeGame(env), 1);
+    game = dealCommanderDamage(game, env, 1, 0, 5, 0);
+    game = dealCommanderDamage(game, env, 1, 0, 4, 1);
+    game = openCommanderDamageMode(game, 0);
+    game = adjustCommanderDamageDraft(game, 1, 1, 2);
+    game = mergeCommanderDamage(game, 1);
+    expect(commanderDamageDraftSlot(game, 1, 0)).toBe(11);
+    expect(commanderDamageDraftSlot(game, 1, 1)).toBe(0);
+    game = confirmCommanderDamage(game, env);
+    const [t, s] = [game.players[0].id, game.players[1].id];
+    expect(commanderDamageSlot(game, s, t, 0)).toBe(11);
+    expect(commanderDamageSlot(game, s, t, 1)).toBe(0);
+    expect(game.players[0].currentLife).toBe(29);
+  });
+
+  test('merging in the dealt editor folds every opponent’s draft', () => {
+    const env = testEnv();
+    let game = openCommanderDamageOutMode(splitCommanderDamage(makeGame(env), 2), 2);
+    game = adjustCommanderDamageDraft(game, 0, 1, 3);
+    game = adjustCommanderDamageDraft(game, 3, 0, 1);
+    game = adjustCommanderDamageDraft(game, 3, 1, 1);
+    game = mergeCommanderDamage(game, 2);
+    expect(commanderDamageDraftSlot(game, 0, 0)).toBe(3);
+    expect(commanderDamageDraftSlot(game, 3, 0)).toBe(2);
+  });
+
+  test('a seat that was never split, or has a partner card, cannot be merged', () => {
+    const env = testEnv();
+    const base = makeGame(env);
+    expect(mergeCommanderDamage(base, 1)).toBe(base);
+    const withCard = setSeatCards(base, 1, {
+      commander: { cardId: 'a', name: 'Thrasios', colorIdentity: [], keywords: ['Partner'] },
+      partner: { cardId: 'b', name: 'Tymna', colorIdentity: [], keywords: ['Partner'] },
+    });
+    expect(canMergeCommanderDamage(withCard.players[1])).toBe(false);
+    expect(mergeCommanderDamage(withCard, 1)).toBe(withCard);
   });
 });
