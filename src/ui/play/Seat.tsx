@@ -406,6 +406,8 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const lifeHalves = !isFocus && !isEditor && !isToxic && !view.lostForGood;
   const halvesEnabled = !view.optionsOpen && (isEditor || isToxic || lifeHalves);
   const showGlyphs = halvesEnabled && (isEditor || isToxic || !distractionFree);
+  // The - and + marks. Commander damage screens leave them out (step 13); the tap chip stays.
+  const showSigns = showGlyphs && !isEditor;
   const showName = !distractionFree;
   const showHandle =
     view.playerCount >= 2 &&
@@ -819,11 +821,15 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       content = banner(
         'Commander damage received',
         'If any of these reach 21+, you die!',
-        'Received',
+        'Commander Received',
       );
       break;
     case 'outgoingFocus':
-      content = banner('Commander damage dealt', 'What you’ve dealt to each opponent.', 'Dealt');
+      content = banner(
+        'Commander damage dealt',
+        'What you’ve dealt to each opponent.',
+        'Commander Dealt',
+      );
       break;
     case 'commanderEditor':
       content = editorView();
@@ -992,12 +998,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
                 ? halves(stepSlot0, 'a')
                 : null}
           </View>
-          {showGlyphs ? (
+          {showSigns ? (
             <View
               style={[styles.halves, rouletteLoser && { opacity: ROULETTE_LOSER_CHROME }]}
               pointerEvents="none"
             >
-              {bands ? [glyphRow('a'), glyphRow('b')] : glyphRow('a')}
+              {glyphRow('a')}
             </View>
           ) : null}
 
