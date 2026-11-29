@@ -1,19 +1,46 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Badge, Card, Popup, PrimaryButton, SecondaryButton } from '../src/ui/components';
+import { supportedLayoutStyles, TABLE_LAYOUT_INFO } from '../src/rules';
+import {
+  launchOptions,
+  layoutStyleFor,
+  layoutStylePatch,
+  LONG_PRESS_STEPS,
+  resumeSavedGame,
+  settingsStore,
+  startNewGame,
+  updateSettingsNow,
+  useSettings,
+  type LaunchOptions,
+} from '../src/state';
+import { Badge, Card, Chip, Popup, PrimaryButton, SecondaryButton } from '../src/ui/components';
 import { color, layout, maxFontScale, space, type } from '../src/ui/theme';
 
 const version = Constants.expoConfig?.version ?? '0.1.0';
 const isBeta = version.startsWith('0.');
+const PLAYER_COUNTS = [2, 3, 4, 5, 6] as const;
 
-/** Launch screen. For now a starter that proves the app, theme and navigation work. */
+/**
+ * Launch screen. Until the real launch screen and New Game Setup arrive (blueprint step 8),
+ * New Game opens a short "try the table" setup: players, table layout, hold style and
+ * distraction free.
+ */
 export default function LaunchScreen() {
-  const [showComingSoon, setShowComingSoon] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [options, setOptions] = useState<LaunchOptions>({});
+
+  useFocusEffect(
+    useCallback(() => {
+      setOptions(launchOptions());
+    }, []),
+  );
+
+  const saved = options.savedGame;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -36,12 +63,22 @@ export default function LaunchScreen() {
 
         <Card
           hero
-          title="The new app is running"
-          subtitle="This is the starting point of the iPhone and Android rebuild. Game screens arrive in the next steps."
+          title="Try the table"
+          subtitle="Seats, taps and holds work. Swipes, commander damage and the full menu come in the next steps."
         />
 
         <View style={styles.actions}>
-          <PrimaryButton label="New Game" onPress={() => setShowComingSoon(true)} />
+          <PrimaryButton label="New Game" onPress={() => setSetupOpen(true)} />
+          {saved ? (
+            <SecondaryButton
+              label="Resume Game"
+              accessibilityHint={`Continues the saved game with ${saved.playerNames.join(', ')}`}
+              onPress={() => {
+                if (resumeSavedGame()) router.push('/play');
+                else setOptions(launchOptions());
+              }}
+            />
+          ) : null}
           <SecondaryButton
             label="Style guide"
             accessibilityHint="Shows the colors, text and buttons the app uses"
@@ -54,16 +91,102 @@ export default function LaunchScreen() {
         </Text>
       </ScrollView>
 
-      <Popup visible={showComingSoon} onClose={() => setShowComingSoon(false)}>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
-          Coming soon
-        </Text>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.subtitle]}>
-          The play table is built in a later step of the rebuild.
-        </Text>
-        <SecondaryButton label="OK" onPress={() => setShowComingSoon(false)} />
-      </Popup>
+      <TrySetup
+        visible={setupOpen}
+        onClose={() => setSetupOpen(false)}
+        onStart={(playerCount) => {
+          setSetupOpen(false);
+          startNewGame({ playerCount });
+          router.push('/play');
+        }}
+      />
     </SafeAreaView>
+  );
+}
+
+function TrySetup({
+  visible,
+  onClose,
+  onStart,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onStart: (playerCount: number) => void;
+}) {
+  const [count, setCount] = useState(4);
+  const style = useSettings((s) => layoutStyleFor(s, count));
+  const speedCount = useSettings((s) => s.longPressSpeedCount);
+  const step = useSettings((s) => s.longPressStep);
+  const distractionFree = useSettings((s) => s.distractionFree);
+
+  return (
+    <Popup visible={visible} onClose={onClose}>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
+        New Game
+      </Text>
+
+      <Section title="Players">
+        {PLAYER_COUNTS.map((n) => (
+          <Chip key={n} label={String(n)} selected={n === count} onPress={() => setCount(n)} />
+        ))}
+      </Section>
+
+      <Section title="Table layout">
+        {supportedLayoutStyles(count).map((s) => (
+          <Chip
+            key={s}
+            label={TABLE_LAYOUT_INFO[s].title}
+            selected={s === style}
+            onPress={() =>
+              updateSettingsNow(layoutStylePatch(settingsStore.getState().settings, count, s))
+            }
+          />
+        ))}
+      </Section>
+
+      <Section title="Touch and hold">
+        <Chip
+          label="Speed"
+          selected={speedCount}
+          onPress={() => updateSettingsNow({ longPressSpeedCount: true })}
+        />
+        {LONG_PRESS_STEPS.map((n) => (
+          <Chip
+            key={n}
+            label={String(n)}
+            accessibilityLabel={`Jump by ${n}`}
+            selected={!speedCount && step === n}
+            onPress={() => updateSettingsNow({ longPressSpeedCount: false, longPressStep: n })}
+          />
+        ))}
+      </Section>
+
+      <Section title="Distraction free">
+        <Chip
+          label="Off"
+          selected={!distractionFree}
+          onPress={() => updateSettingsNow({ distractionFree: false })}
+        />
+        <Chip
+          label="On"
+          selected={distractionFree}
+          onPress={() => updateSettingsNow({ distractionFree: true })}
+        />
+      </Section>
+
+      <PrimaryButton label="Start" onPress={() => onStart(count)} />
+    </Popup>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.sectionTitle]}>
+        {title}
+      </Text>
+      <View style={styles.chips}>{children}</View>
+    </View>
   );
 }
 
@@ -84,4 +207,7 @@ const styles = StyleSheet.create({
   subtitle: { color: color.text.secondary, textAlign: 'center' },
   actions: { gap: space.m },
   footer: { color: color.text.tertiary, textAlign: 'center' },
+  section: { gap: space.xs },
+  sectionTitle: { color: color.text.secondary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
 });

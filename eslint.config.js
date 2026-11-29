@@ -11,7 +11,8 @@ module.exports = defineConfig([
   },
   {
     // Design tokens only: no raw colors in screens and components (06-design-system.md).
-    files: ['app/**/*.{ts,tsx}', 'src/ui/components/**/*.{ts,tsx}'],
+    files: ['app/**/*.{ts,tsx}', 'src/ui/components/**/*.{ts,tsx}', 'src/ui/play/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-syntax': [
         'error',

@@ -1,0 +1,294 @@
+/**
+ * One player's seat: outline, life and name, tap halves with hold repeat, the tap burst chip,
+ * the 6/9 underline and distraction free. Port of the normal state of `PlayerSeat.swift`.
+ *
+ * Modes (commander damage, toxic), swipes, seat options, the death quip and Revive are
+ * added in the next step; here a knocked-out seat simply fades to 25%.
+ *
+ * Each seat reads only its own player from the store, so a tap on one seat does not
+ * redraw the others.
+ */
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native';
+import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+
+import { adjustLife, isEliminated, needsLifeMark, type HoldRepeatMode } from '../../rules';
+import { applyGame, useGame, useSettings } from '../../state';
+import { damageTick } from '../feedback';
+import {
+  alpha,
+  color,
+  motion,
+  numbers,
+  opacity,
+  radius,
+  roundedFamily,
+  space,
+  stroke,
+} from '../theme';
+import { seatTextSizes } from './geometry';
+import { seatStrokeHex, seatTextHex } from './seatColors';
+import { createTapBurst, formatTapBurst, type TapBurstState } from './tapBurst';
+import { TapHalf } from './TapHalf';
+
+/** A knocked-out seat fades to this strength (Swift: eliminatedSeatOpacityTarget). */
+export const ELIMINATED_SEAT_OPACITY = 0.25;
+/** The chip's black fill lets a little of the seat show through. */
+const CHIP_FILL_OPACITY = 0.94;
+
+type Props = {
+  index: number;
+  /** Far side of the table: turned 180 degrees so that player reads it. */
+  isTopRow: boolean;
+  cornerRadius: number;
+  /** System text size multiplier (already capped). */
+  fontScale: number;
+};
+
+function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
+  const player = useGame((g) => g?.players[index]);
+  const distractionFree = useSettings((s) => s.distractionFree);
+  const speedCount = useSettings((s) => s.longPressSpeedCount);
+  const step = useSettings((s) => s.longPressStep);
+  const holdMode: HoldRepeatMode = useMemo(
+    () => (speedCount ? { kind: 'speedCount' } : { kind: 'fixedStep', step }),
+    [speedCount, step],
+  );
+
+  const [height, setHeight] = useState(0);
+  const [burst, setBurst] = useState<TapBurstState>({ net: 0, visible: false });
+  const burstRef = useRef<ReturnType<typeof createTapBurst> | null>(null);
+  if (burstRef.current === null) burstRef.current = createTapBurst(setBurst);
+  useEffect(() => () => burstRef.current?.dispose(), []);
+
+  const changeLife = useCallback(
+    (delta: number) => {
+      // Feedback first, then the table (07-hard-parts.md, item 3).
+      damageTick();
+      applyGame((g, env) => adjustLife(g, index, delta, env));
+      burstRef.current?.record(delta);
+    },
+    [index],
+  );
+
+  const lostForGood = !!player && (player.lostToCommanderDamage || player.lostToToxicPoison);
+  const canTap = !!player && !lostForGood;
+  const showSideGlyphs = canTap && !distractionFree;
+
+  // A seat that can no longer be tapped drops its running total.
+  useEffect(() => {
+    if (!showSideGlyphs) burstRef.current?.cancel();
+  }, [showSideGlyphs]);
+
+  if (!player) return <View style={[styles.fill, { borderRadius: cornerRadius }, styles.empty]} />;
+
+  const strokeColor = seatStrokeHex(player);
+  const textColor = seatTextHex(player);
+  const knockedOut = isEliminated(player) && !player.deathConfirmationPending;
+  const sizes = seatTextSizes(height, fontScale, !distractionFree);
+  const underline = needsLifeMark(player.currentLife);
+
+  const label = knockedOut
+    ? player.lostToToxicPoison
+      ? `${player.name}, lost to toxic poison`
+      : player.lostToCommanderDamage
+        ? `${player.name}, lost to commander damage`
+        : `${player.name}, eliminated`
+    : player.deathConfirmationPending
+      ? `${player.name}, confirm elimination`
+      : player.name;
+  const value =
+    `${player.currentLife} life, starting total ${player.startingLife}` +
+    (player.toxicPoison > 0 ? `. Poison ${player.toxicPoison}` : '');
+  const holdPhrase = speedCount
+    ? 'touch and hold a half to keep counting, faster the longer you hold'
+    : `touch and hold a half to change by ${step} every half second`;
+
+  const onAccessibilityAction = (e: AccessibilityActionEvent) => {
+    if (!canTap) return;
+    switch (e.nativeEvent.actionName) {
+      case 'increment':
+        return changeLife(1);
+      case 'decrement':
+        return changeLife(-1);
+      case 'increaseByStep':
+        return changeLife(step);
+      case 'decreaseByStep':
+        return changeLife(-step);
+    }
+  };
+
+  return (
+    <View
+      style={[styles.fill, isTopRow && styles.flipped]}
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: value }}
+      accessibilityHint={`Use the left or right half of this tile to subtract or add one life, or ${holdPhrase}. Or swipe up or down to change by one when this element is selected.`}
+      accessibilityActions={[
+        { name: 'increment' },
+        { name: 'decrement' },
+        { name: 'increaseByStep', label: `Increase life by ${step}` },
+        { name: 'decreaseByStep', label: `Decrease life by ${step}` },
+      ]}
+      onAccessibilityAction={onAccessibilityAction}
+    >
+      <Animated.View
+        style={[
+          styles.fill,
+          styles.chrome,
+          {
+            borderRadius: cornerRadius,
+            borderColor: strokeColor,
+            opacity: knockedOut ? ELIMINATED_SEAT_OPACITY : 1,
+            transitionProperty: 'opacity',
+            transitionDuration: motion.fadeSlow.duration,
+            transitionTimingFunction: 'ease-in-out',
+          },
+        ]}
+      >
+        {/* Number and name, drawn under the tap halves so touches always reach the halves. */}
+        <View
+          style={[styles.center, { padding: sizes.padding, gap: sizes.spacing }]}
+          pointerEvents="none"
+        >
+          <View style={styles.numberRow}>
+            <Text
+              allowFontScaling={false}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.38}
+              style={[
+                styles.life,
+                numbers,
+                {
+                  color: textColor,
+                  fontSize: sizes.life,
+                  lineHeight: sizes.life * 1.2,
+                  textDecorationLine: underline ? 'underline' : 'none',
+                  textDecorationColor: textColor,
+                },
+              ]}
+            >
+              {player.currentLife}
+            </Text>
+            {showSideGlyphs && burst.visible && burst.net !== 0 ? (
+              <Animated.View
+                entering={FadeIn.duration(motion.press.duration).reduceMotion(ReduceMotion.Never)}
+                exiting={FadeOut.duration(motion.fade.duration).reduceMotion(ReduceMotion.Never)}
+                style={[styles.chip, { borderColor: alpha(textColor, opacity.lineStandard) }]}
+              >
+                <Text
+                  allowFontScaling={false}
+                  style={[styles.chipText, numbers, { color: textColor, fontSize: sizes.chip }]}
+                >
+                  {formatTapBurst(burst.net)}
+                </Text>
+              </Animated.View>
+            ) : null}
+          </View>
+          {!distractionFree && player.toxicPoison > 0 ? (
+            <Text
+              allowFontScaling={false}
+              numberOfLines={1}
+              style={[
+                styles.poison,
+                { color: alpha(textColor, opacity.secondary), fontSize: sizes.name * 0.5 },
+              ]}
+            >
+              Poison {player.toxicPoison}
+            </Text>
+          ) : null}
+          {!distractionFree ? (
+            <Text
+              allowFontScaling={false}
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.55}
+              style={[styles.name, { color: textColor, fontSize: sizes.name }]}
+            >
+              {player.name}
+            </Text>
+          ) : null}
+        </View>
+
+        {showSideGlyphs ? (
+          <View style={styles.glyphs} pointerEvents="none">
+            <Text
+              allowFontScaling={false}
+              style={[
+                styles.glyph,
+                { color: alpha(textColor, opacity.disabled), fontSize: sizes.glyph },
+              ]}
+            >
+              -
+            </Text>
+            <Text
+              allowFontScaling={false}
+              style={[
+                styles.glyph,
+                { color: alpha(textColor, opacity.disabled), fontSize: sizes.glyph },
+              ]}
+            >
+              +
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.halves}>
+          <TapHalf direction={-1} holdMode={holdMode} enabled={canTap} onStep={changeLife} />
+          <TapHalf direction={1} holdMode={holdMode} enabled={canTap} onStep={changeLife} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+export const Seat = memo(SeatView);
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flipped: { transform: [{ rotate: '180deg' }] },
+  empty: { borderWidth: stroke.standard, borderColor: color.line.subtle },
+  chrome: {
+    backgroundColor: color.field,
+    borderWidth: stroke.standard,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
+  center: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numberRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: space.s,
+    maxWidth: '100%',
+  },
+  life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  chip: {
+    paddingHorizontal: space.s,
+    paddingVertical: space.xs,
+    borderRadius: radius.small,
+    borderCurve: 'continuous',
+    borderWidth: stroke.hairline,
+    backgroundColor: alpha(color.field, CHIP_FILL_OPACITY),
+  },
+  chipText: { fontFamily: roundedFamily, fontWeight: '700' },
+  poison: { fontFamily: roundedFamily, fontWeight: '600', textAlign: 'center' },
+  name: { fontFamily: roundedFamily, fontWeight: '500', textAlign: 'center' },
+  glyphs: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.m,
+  },
+  glyph: { fontFamily: roundedFamily, fontWeight: '800' },
+  halves: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
+});
