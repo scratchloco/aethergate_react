@@ -41,6 +41,8 @@ import { TapHalf } from './TapHalf';
 export const ELIMINATED_SEAT_OPACITY = 0.25;
 /** How long a new life number takes to roll in. */
 const NUMBER_ROLL_MS = 140;
+/** Room beside the number for the tap total chip (fits "-100" at the largest text size). */
+const CHIP_SLOT_WIDTH = 160;
 /** The chip's black fill lets a little of the seat show through. */
 const CHIP_FILL_OPACITY = 0.94;
 
@@ -203,19 +205,21 @@ function SeatView({ index, isTopRow, cornerRadius, fontScale }: Props) {
             </Animated.Text>
             {/* The chip floats to the right so the number never shifts when it appears. */}
             {showSideGlyphs && burst.visible && burst.net !== 0 ? (
-              <Animated.View
-                entering={FadeIn.duration(motion.press.duration).reduceMotion(ReduceMotion.Never)}
-                exiting={FadeOut.duration(motion.fade.duration).reduceMotion(ReduceMotion.Never)}
-                style={[styles.chip, { borderColor: alpha(textColor, opacity.lineStandard) }]}
-              >
-                <Text
-                  allowFontScaling={false}
-                  numberOfLines={1}
-                  style={[styles.chipText, numbers, { color: textColor, fontSize: sizes.chip }]}
+              <View style={styles.chipSlot} pointerEvents="none">
+                <Animated.View
+                  entering={FadeIn.duration(motion.press.duration).reduceMotion(ReduceMotion.Never)}
+                  exiting={FadeOut.duration(motion.fade.duration).reduceMotion(ReduceMotion.Never)}
+                  style={[styles.chip, { borderColor: alpha(textColor, opacity.lineStandard) }]}
                 >
-                  {formatTapBurst(burst.net)}
-                </Text>
-              </Animated.View>
+                  <Text
+                    allowFontScaling={false}
+                    numberOfLines={1}
+                    style={[styles.chipText, numbers, { color: textColor, fontSize: sizes.chip }]}
+                  >
+                    {formatTapBurst(burst.net)}
+                  </Text>
+                </Animated.View>
+              </View>
             ) : null}
           </View>
           {!distractionFree && player.toxicPoison > 0 ? (
@@ -306,11 +310,17 @@ const styles = StyleSheet.create({
   },
   numberRow: { alignItems: 'center', justifyContent: 'center' },
   life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  chip: {
+  // A fixed-width slot to the right of the number. (An absolutely placed chip at left 100%
+  // gets zero width to grow into and disappears, so the slot gives it room.)
+  chipSlot: {
     position: 'absolute',
     left: '100%',
     top: 0,
-    marginLeft: space.s,
+    width: CHIP_SLOT_WIDTH,
+    paddingLeft: space.s,
+    alignItems: 'flex-start',
+  },
+  chip: {
     paddingHorizontal: space.s,
     paddingVertical: space.xs,
     borderRadius: radius.small,
