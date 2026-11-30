@@ -23,44 +23,39 @@ export default function SettingsHub() {
       <View style={styles.rows}>
         <Row
           title="General"
-          accessibilityHint="Distraction-free mode, auto-death, and burst size."
+          subtitle="Distraction free mode, auto-death, and more."
           onPress={() => router.push('/settings/general')}
         />
         <Row
-          title="Pod People"
-          accessibilityHint="Your regulars, pods, and match stats."
+          title="People and Pods"
+          subtitle="Your regulars, pods, and match stats."
           onPress={() => router.push('/settings/people')}
         />
         <Row
-          title="Game History"
-          accessibilityHint="Finished games and who won them."
-          onPress={() => router.push('/history')}
-        />
-        <Row
           title="Play shortcuts"
-          accessibilityHint="Dice, timers, and the shortcut wheel."
+          subtitle="Dice, timers, and overflow menu setup."
           onPress={() => router.push('/settings/shortcuts')}
         />
         <Row
           title="Quips"
-          accessibilityHint="Defeat, pace, victory, and go-last lines."
+          subtitle="Change what we yell at you when you're slow or dead."
           onPress={() => router.push('/settings/quips')}
         />
         <Row
           title="Help"
-          accessibilityHint="Gestures, setup, and hidden table tricks."
+          subtitle="How does any of this app work... and why?"
           onPress={() => router.push('/settings/help')}
         />
         <Row
           title="Bug / Feedback"
-          accessibilityHint="Report a bug, share feedback, or request a feature. Sent directly to the team."
-          accessibilityLabel="Bug and feedback"
+          subtitle="Did something go wrong? Can something be better? Let us know."
+          accessibilityLabel="Bug and feedback. Did something go wrong? Can something be better? Let us know."
           onPress={() => router.push('/settings/feedback')}
         />
         {devMode ? (
           <Row
             title="Developer Settings"
-            accessibilityHint="Internal tools, like the style guide."
+            subtitle="Internal tools, like the style guide."
             onPress={() => router.push('/settings/developer')}
           />
         ) : null}

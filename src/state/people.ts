@@ -61,7 +61,7 @@ export function podSeatCaption(pod: Pod): string {
 
 export type { PlayerProfile, PlayerProfileInput, Pod };
 
-// ---- Player Manager and Pod Manager (Settings > Pod People) ----
+// ---- Player Manager and Pod Manager (Settings > People and Pods) ----
 
 export function savedPlayer(id: string): PlayerProfile | undefined {
   return getProfile(services().db, id);

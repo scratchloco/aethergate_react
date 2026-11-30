@@ -125,7 +125,7 @@ describe('editable quips', () => {
   });
 });
 
-describe('Pod People', () => {
+describe('People and Pods', () => {
   it('the player editor saves everything but career numbers, and Me cannot be deleted', () => {
     const me = ensureCorePlayer(db);
     const ana = savePlayer({ displayName: 'Ana' })!;

@@ -47,7 +47,7 @@ export default function QuipPoolScreen() {
 
   if (ordered) {
     return (
-      <SettingsPage title={info.title} back={{ label: 'Done', onPress: () => router.back() }}>
+      <SettingsPage title={info.title}>
         <SettingsSection title="Sequence" footer={info.footer}>
           {lines.map((line, i) => (
             <View key={line.id} style={styles.orderedRow}>
@@ -84,7 +84,7 @@ export default function QuipPoolScreen() {
   const included = lines.filter((l) => l.builtInKey !== undefined);
   const custom = lines.filter((l) => l.builtInKey === undefined);
   return (
-    <SettingsPage title={info.title} back={{ label: 'Done', onPress: () => router.back() }}>
+    <SettingsPage title={info.title}>
       <SettingsSection title="Included quips" footer={info.footer}>
         {included.map((line) => (
           <QuipText key={line.id} line={line} onPress={() => edit(line)} />

@@ -199,8 +199,7 @@ Hub of outlined rows, **Done** top right (refreshes analytics user properties).
 | Row | Page contents |
 |---|---|
 | General | Distraction free; Auto-death; Touch and hold: Speed, 5, 10, 20 (15 removed in step 13), with a line explaining the choice. Footer: commander 21+ and toxic 10+ always ask. |
-| Pod People | Player Manager; Pod Manager. Footer: editing a profile does not change games in progress. |
-| Game History | Finished games (moved here from Pod People in step 13). |
+| People and Pods | Player Manager; Pod Manager; Game History (finished games; back here from the Settings hub in step 15.5). Footer: editing a profile does not change games in progress. |
 | Play shortcuts | Dice: Shake to roll dice, Default die d6/d20. Shortcut wheel: Long-press game menu, Dice roll, Pace quip, Rematch, Countdown timer, Go first, Timer length (1, 3, 5, 10, 15 min). Rows dim when the wheel is off. |
 | Quips | Allow NSFW; Pace: Pace reminders, Idle time (1 to 120 min stepper), Edit pace quips; Elimination: Edit defeat quips; Starting player: Edit go-last quips; Victory: Edit victory quips. Tapping the "Quips" title 10 times within 2 s windows opens the secret launch-logo editor. |
 | Help | Start a game, At the table, Rules, Replay seat swipe hint ("Queued. Return to the game to see it.") |

@@ -6,6 +6,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { bootstrapApp } from '../src/state';
+import { sheetScreenOptions } from '../src/ui/components';
 import { color } from '../src/ui/theme';
 
 /**
@@ -17,17 +18,8 @@ const NAV_THEME = {
   colors: { ...DarkTheme.colors, background: color.field, card: color.field },
 };
 
-/**
- * Every sheet (Settings, Game History, New Game, Select Pod, seat Profile and Color). The
- * sheet's own native view is see-through unless given a color, so iOS drew a lighter edge at
- * the rounded corners. An opaque black view matches the Swift sheets.
- * (`style` replaces the default, so it keeps the default full-screen fill.)
- */
-const MODAL_OPTIONS = {
-  presentation: 'modal',
-  animation: 'default',
-  unstable_nativeProps: { style: [StyleSheet.absoluteFill, { backgroundColor: color.field }] },
-} as const;
+/** Every sheet from the root: Settings, Game History, New Game, seat Profile and Color. */
+const MODAL_OPTIONS = sheetScreenOptions;
 
 // Open saved data before the first screen draws (all synchronous, a few milliseconds).
 bootstrapApp();

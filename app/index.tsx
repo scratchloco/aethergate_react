@@ -22,9 +22,8 @@ const LOGO_HOLD_MS = 450;
 
 /**
  * Launch screen. Port of `SessionLaunchView.swift`: logo (hold it for hidden lines), title,
- * then Resume Game, New Game and Settings, titles only (step 15.5 removed the welcome text and
- * card subtitles; screen readers still get the details). Resume Game puts the saved table back
- * exactly (blueprint decision 5). Quickstart from Pod lives in New Game Setup and Play
+ * then Resume Game, New Game and Settings (step 15.5 removed the welcome text). Resume Game
+ * puts the saved table back exactly (blueprint decision 5). Quickstart from Pod lives in New Game Setup and Play
  * last pod is gone (step 13).
  */
 export default function LaunchScreen() {
@@ -88,6 +87,7 @@ export default function LaunchScreen() {
             <ActionCard
               icon="resume"
               title="Resume Game"
+              subtitle="Continue from your past game session"
               accessibilityLabel={`Resume Game. Continues your saved game with ${saved.playerNames.join(', ')}.`}
               onPress={() => {
                 if (resumeSavedGame()) router.push('/play');
@@ -98,12 +98,13 @@ export default function LaunchScreen() {
           <ActionCard
             icon="newGame"
             title="New Game"
-            accessibilityHint="Set up seats, or quickstart from a pod."
+            subtitle="Configure a fresh game or select from a Pod"
             onPress={() => router.push('/new-game')}
           />
           <ActionCard
             icon="settings"
             title="Settings"
+            subtitle="Adjust app preferences and behavior"
             accessibilityLabel="Settings. Open app preferences."
             onPress={() => {
               sessionLaunchAction('settings');
