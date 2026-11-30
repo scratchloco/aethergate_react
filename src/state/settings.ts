@@ -35,6 +35,8 @@ export type Settings = {
   devModeEnabled: boolean;
   /** Keeps the top of the table clear of the Dynamic Island (set in New Game Setup). */
   avoidDynamicIsland: boolean;
+  /** With Avoid Dynamic Island on: game time on either side of the island. */
+  topGameClock: boolean;
   /** Table layout chosen per player count ("4" -> "splitBands"). Missing counts use Classic. */
   tableLayoutStyles: Partial<Record<string, TableLayoutStyle>>;
 };
@@ -59,6 +61,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   seatSwipeHintHasShown: false,
   devModeEnabled: false,
   avoidDynamicIsland: false,
+  topGameClock: false,
   tableLayoutStyles: {},
 };
 
@@ -168,6 +171,7 @@ const FIELD_KEYS: { [K in ScalarField]: string } = {
   seatSwipeHintHasShown: KEYS.seatSwipeHintHasShown,
   devModeEnabled: KEYS.devModeEnabled,
   avoidDynamicIsland: KEYS.avoidDynamicIsland,
+  topGameClock: KEYS.topGameClock,
 };
 
 /** Reads every setting, using the default for anything missing or damaged. */

@@ -54,6 +54,7 @@ import {
 } from './reorder';
 import { ReorderGhost } from './ReorderGhost';
 import { Seat } from './Seat';
+import { TopGameClock } from './TopGameClock';
 import { tableToScreen } from './wheelGeometry';
 
 /** Space between seats (Swift: 4 pt). */
@@ -96,6 +97,8 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
 
   const insets = useSafeAreaInsets();
   const avoidIsland = useSettings((s) => s.avoidDynamicIsland);
+  const topClock = useSettings((s) => s.avoidDynamicIsland && s.topGameClock);
+  const startedAt = useGame((g) => g?.matchStartedAt ?? 0);
   const table = tableSize(width, height, avoidIsland ? insets.top : 0);
   const rotate = table.rotated;
   const tableWidth = table.width;
@@ -163,6 +166,9 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
 
   return (
     <View style={styles.screen}>
+      {topClock && table.offsetY > 0 && startedAt > 0 ? (
+        <TopGameClock startedAt={startedAt} height={table.offsetY} />
+      ) : null}
       <View
         style={[
           styles.table,

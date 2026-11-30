@@ -128,4 +128,12 @@ describe('settings', () => {
     expect(loadSettings(kv).avoidDynamicIsland).toBe(true);
     expect(DEFAULT_SETTINGS.avoidDynamicIsland).toBe(false);
   });
+
+  it('remembers game time beside the island', () => {
+    const kv = createMemoryKv();
+    const next = updateSettings(DEFAULT_SETTINGS, { topGameClock: true });
+    saveSettings(kv, next, DEFAULT_SETTINGS);
+    expect(loadSettings(kv).topGameClock).toBe(true);
+    expect(DEFAULT_SETTINGS.topGameClock).toBe(false);
+  });
 });

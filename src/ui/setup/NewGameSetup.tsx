@@ -90,6 +90,7 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
   const [players, setPlayers] = useState(savedPlayers);
   const layoutStyle = useSettings((s) => layoutStyleFor(s, count));
   const avoidIsland = useSettings((s) => s.avoidDynamicIsland);
+  const topClock = useSettings((s) => s.topGameClock);
   const [podError, setPodError] = useState<string>();
   // The seat whose player dropdown is open (one at a time).
   const [openSeat, setOpenSeat] = useState<number>();
@@ -279,6 +280,17 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
             updateSettingsNow({ avoidDynamicIsland: on });
           }}
         />
+        {avoidIsland ? (
+          <Toggle
+            label="Game time beside the island"
+            value={topClock}
+            hint="Shows Game Time left of the Dynamic Island and the running clock on its right"
+            onChange={(on) => {
+              tapFeedback();
+              updateSettingsNow({ topGameClock: on });
+            }}
+          />
+        ) : null}
       </View>
 
       {seats.map((id, seat) => (
