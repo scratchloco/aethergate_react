@@ -120,4 +120,12 @@ describe('settings', () => {
         .tableLayoutStyles,
     ).toEqual({});
   });
+
+  it('remembers Avoid Dynamic Island', () => {
+    const kv = createMemoryKv();
+    const next = updateSettings(DEFAULT_SETTINGS, { avoidDynamicIsland: true });
+    saveSettings(kv, next, DEFAULT_SETTINGS);
+    expect(loadSettings(kv).avoidDynamicIsland).toBe(true);
+    expect(DEFAULT_SETTINGS.avoidDynamicIsland).toBe(false);
+  });
 });

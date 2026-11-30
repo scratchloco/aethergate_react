@@ -5,11 +5,13 @@
  *
  * The table runs edge to edge (no safe-area margins, Casper's choice in PR #6): the seats'
  * big rounded corners follow the screen corners, and seat content sits in the middle,
- * clear of the notch and home bar.
+ * clear of the notch and home bar. Avoid Dynamic Island (New Game Setup) pulls both ends of
+ * the table in by the top safe-area inset so no seat sits under the island.
  */
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   cellFlex,
@@ -39,7 +41,7 @@ import {
 import { Icon } from '../components';
 import { longPressFeedback, tapFeedback } from '../feedback';
 import { color, maxFontScale, motion, stroke } from '../theme';
-import { hubReach, seatFontScale, shouldRotateTable } from './geometry';
+import { hubReach, seatFontScale, tableSize } from './geometry';
 import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
 import {
   REORDER_HOVER_STROKE,
@@ -92,9 +94,12 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
     onOpenWheel();
   }, [onOpenWheel]);
 
-  const rotate = shouldRotateTable(width, height);
-  const tableWidth = rotate ? height : width;
-  const tableHeight = rotate ? width : height;
+  const insets = useSafeAreaInsets();
+  const avoidIsland = useSettings((s) => s.avoidDynamicIsland);
+  const table = tableSize(width, height, avoidIsland ? insets.top : 0);
+  const rotate = table.rotated;
+  const tableWidth = table.width;
+  const tableHeight = table.height;
   const fontScale = seatFontScale(PixelRatio.getFontScale(), maxFontScale);
   const layout = tableLayoutFor(style, Math.max(2, playerCount), teams);
   const hubSize = HUB_SIZE * fontScale;

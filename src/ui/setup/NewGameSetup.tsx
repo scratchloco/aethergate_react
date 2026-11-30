@@ -1,6 +1,6 @@
 /**
  * New Game Setup: player count, Two-Headed Giant (4 or 6 players), starting life (presets or
- * any number), table layout, and
+ * any number), table layout, Avoid Dynamic Island, and
  * who sits in each seat (Guest or a saved player). Start builds the game. Quickstart from Pod
  * (at the top) skips all of that and starts with a saved pod. Port of the
  * configure step in `SessionLaunchView.swift`. Opens from the launch screen (4 players)
@@ -20,7 +20,14 @@ import {
   TEAM_POISON_LETHAL,
   TWO_HEADED_GIANT_LIFE,
 } from '../../rules';
-import { layoutStyleFor, savedPlayers, useSettings, type GameSetup, type Pod } from '../../state';
+import {
+  layoutStyleFor,
+  savedPlayers,
+  updateSettingsNow,
+  useSettings,
+  type GameSetup,
+  type Pod,
+} from '../../state';
 import {
   ActionCard,
   Chip,
@@ -82,6 +89,7 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
   // Read when the setup opens and after adding someone.
   const [players, setPlayers] = useState(savedPlayers);
   const layoutStyle = useSettings((s) => layoutStyleFor(s, count));
+  const avoidIsland = useSettings((s) => s.avoidDynamicIsland);
   const [podError, setPodError] = useState<string>();
   // The seat whose player dropdown is open (one at a time).
   const [openSeat, setOpenSeat] = useState<number>();
@@ -262,6 +270,15 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
             />
           </>
         )}
+        <Toggle
+          label="Avoid Dynamic Island"
+          value={avoidIsland}
+          hint="Pulls the table in from the screen ends so no seat sits under the Dynamic Island"
+          onChange={(on) => {
+            tapFeedback();
+            updateSettingsNow({ avoidDynamicIsland: on });
+          }}
+        />
       </View>
 
       {seats.map((id, seat) => (

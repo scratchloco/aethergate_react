@@ -33,6 +33,8 @@ export type Settings = {
   seatSwipeHintHasShown: boolean;
   /** Shows Developer Settings. Unlocked by tapping the version in Settings 5 times. */
   devModeEnabled: boolean;
+  /** Keeps the table's ends clear of the Dynamic Island (set in New Game Setup). */
+  avoidDynamicIsland: boolean;
   /** Table layout chosen per player count ("4" -> "splitBands"). Missing counts use Classic. */
   tableLayoutStyles: Partial<Record<string, TableLayoutStyle>>;
 };
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   allowNSFWQuips: false,
   seatSwipeHintHasShown: false,
   devModeEnabled: false,
+  avoidDynamicIsland: false,
   tableLayoutStyles: {},
 };
 
@@ -164,6 +167,7 @@ const FIELD_KEYS: { [K in ScalarField]: string } = {
   allowNSFWQuips: KEYS.allowNSFWQuips,
   seatSwipeHintHasShown: KEYS.seatSwipeHintHasShown,
   devModeEnabled: KEYS.devModeEnabled,
+  avoidDynamicIsland: KEYS.avoidDynamicIsland,
 };
 
 /** Reads every setting, using the default for anything missing or damaged. */

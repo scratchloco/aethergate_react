@@ -4,11 +4,26 @@ import { cellFlex, hubPoint, seatFacing, seatFrames, type TableLayout } from '..
  * Geometry for the sideways table (07-hard-parts.md, item 2).
  *
  * In portrait the whole table is drawn turned 90 degrees clockwise so seats sit along the
- * long edges like a real table. The table runs edge to edge, so no safe-area insets apply.
+ * long edges like a real table. The table runs edge to edge unless Avoid Dynamic Island is on.
  */
 /** True when the table should be turned (window taller than wide). */
 export function shouldRotateTable(width: number, height: number): boolean {
   return height > width;
+}
+
+/**
+ * The table's size before it is turned. `islandInset` (the screen's top safe-area inset, or 0)
+ * comes off both the top and bottom of the screen, so the table stays centered and clear of
+ * the Dynamic Island at the top and the home bar at the bottom.
+ */
+export function tableSize(
+  width: number,
+  height: number,
+  islandInset: number,
+): { width: number; height: number; rotated: boolean } {
+  const rotated = shouldRotateTable(width, height);
+  const tall = Math.max(0, height - 2 * Math.max(0, islandInset));
+  return rotated ? { width: tall, height: width, rotated } : { width, height: tall, rotated };
 }
 
 /** Text size multiplier: follows the system text size like `@ScaledMetric`, with a cap. */
