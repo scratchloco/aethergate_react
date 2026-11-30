@@ -98,7 +98,7 @@ export default function LaunchScreen() {
           <ActionCard
             icon="newGame"
             title="New Game"
-            subtitle="Configure a fresh game or select from a Pod"
+            subtitle="Create a fresh game or select a Pod"
             onPress={() => router.push('/new-game')}
           />
           <ActionCard
