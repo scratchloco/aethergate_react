@@ -20,11 +20,11 @@ export default function NewGameScreen() {
       initialPlayerCount={players ? Number(players) : undefined}
       onClose={() => router.back()}
       onStart={(setup) => {
-        startFromSetup(setup);
+        startFromSetup(setup, fromTable ? 'table' : 'launch');
         toTable();
       }}
       onQuickstart={(pod) => {
-        const problem = startFromPod(pod.id);
+        const problem = startFromPod(pod.id, undefined, fromTable ? 'table' : 'launch');
         if (!problem) toTable();
         return problem;
       }}

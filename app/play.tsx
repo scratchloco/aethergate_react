@@ -42,6 +42,7 @@ import {
   type PendingReset,
   type WheelShortcut,
 } from '../src/state';
+import * as Telemetry from '../src/services/telemetry';
 import { LifeLogPopup } from '../src/ui/play/LifeLogPopup';
 import { successFeedback, tapFeedback } from '../src/ui/feedback';
 import { DicePopup } from '../src/ui/play/DicePopup';
@@ -65,6 +66,43 @@ const TABLE_KEEP_AWAKE_TAG = 'playTable';
 /** Opening anything over the table applies an open commander or toxic edit and closes seat options. */
 function settleTable() {
   applyGame((g, env) => settleTransientModes(g, env));
+}
+
+/** The table right now, for analytics. */
+function currentGame() {
+  return gameStore.getState().game;
+}
+
+const MENU_ITEM_EVENT: Record<MenuItem, Telemetry.HubItem> = {
+  restart: 'restart_game',
+  newGame: 'new_game',
+  returnHome: 'return_home',
+  lifeLog: 'life_log',
+  settings: 'settings',
+};
+
+const SHORTCUT_EVENT: Record<WheelShortcut, Telemetry.HubWheelAction> = {
+  dice: 'dice',
+  pace: 'pace_message',
+  rematch: 'reset_life',
+  timer: 'countdown',
+  goFirst: 'starting_player',
+};
+
+/** The single die the dice popup rolls (Swift `dice_count`). */
+const DICE_COUNT = 1;
+
+function showDice(source: Telemetry.DiceOverlaySource) {
+  setTableUi({ dice: { rerollTick: 0 } });
+  const game = currentGame();
+  const sides = settingsStore.getState().settings.shakeDiceSides;
+  if (game) Telemetry.diceOverlayShown(game, DICE_COUNT, sides, source);
+}
+
+function showPace(trigger: Telemetry.PaceNudgeTrigger) {
+  setTableUi({ paceQuip: randomPaceQuip() });
+  const game = currentGame();
+  if (game) Telemetry.paceNudgeShown(game, trigger);
 }
 
 /**
@@ -125,12 +163,18 @@ export default function PlayScreen() {
   const celebrating = celebration !== undefined;
   useEffect(() => {
     if (!celebrating) return;
+    const game = currentGame();
+    if (game?.victory) Telemetry.victoryOverlayShown(game.victory.seatIndex, game);
     successFeedback();
     stopRoulette();
     setTableUi({ wheelOpen: false, countdownSeconds: undefined, menuOpen: false });
     applyGame((g) => closeSeatOptions(g));
   }, [celebrating]);
-  const closeCelebration = useCallback(() => setCelebration(undefined), []);
+  const closeCelebration = useCallback(() => {
+    setCelebration(undefined);
+    const game = currentGame();
+    if (game?.victory) Telemetry.victoryOverlayDismissed(game.victory.seatIndex, game);
+  }, []);
 
   // ---- Hub: Menu and shortcut wheel ----
 
@@ -142,21 +186,40 @@ export default function PlayScreen() {
   const openWheel = useCallback(() => {
     settleTable();
     setTableUi({ wheelOpen: true });
+    const game = currentGame();
+    if (game) Telemetry.hubWheelOpened(game);
+  }, []);
+  const dismissWheel = useCallback(() => {
+    setTableUi({ wheelOpen: false });
+    const game = currentGame();
+    if (game) Telemetry.hubWheelDismissed(game);
   }, []);
 
   // ---- Resets ("Who won?" first when the game is not over) ----
 
   const performReset = useCallback((reset: PendingReset, ended: boolean) => {
+    const before = currentGame();
     switch (reset) {
       case 'restart':
-        applyGame((g, env) =>
-          applyGameSetup(g, g.players.length, g.players[0]?.startingLife ?? 40, env),
+        if (before) Telemetry.matchReset(before, 'hub_restart');
+        applyGame(
+          (g, env) => applyGameSetup(g, g.players.length, g.players[0]?.startingLife ?? 40, env),
+          {
+            after: (_, next) => {
+              Telemetry.matchStarted(next, 'game_setup');
+              Telemetry.gameSetupApplied(next, 'hub_restart');
+            },
+          },
         );
         return;
       case 'rematch':
-        applyGame((g, env) => resetToStartingLife(g, env));
+        if (before) Telemetry.matchReset(before, 'hub_wheel');
+        applyGame((g, env) => resetToStartingLife(g, env), {
+          after: (_, next) => Telemetry.lifeResetApplied(next, 'hub_wheel'),
+        });
         return;
       case 'newGame':
+        if (before) Telemetry.matchAbandoned(before, 'new_game');
         router.push({
           pathname: '/new-game',
           params: {
@@ -166,6 +229,7 @@ export default function PlayScreen() {
         });
         return;
       case 'returnHome':
+        if (before) Telemetry.matchAbandoned(before, 'return_home');
         // A game just ended with "Who won?" is not offered as Resume Game.
         leaveTable({ discard: ended });
         router.replace('/');
@@ -194,6 +258,7 @@ export default function PlayScreen() {
   const onMenu = useCallback(
     (item: MenuItem) => {
       setTableUi({ menuOpen: false });
+      Telemetry.hubItemSelected(MENU_ITEM_EVENT[item], currentGame());
       switch (item) {
         case 'restart':
           return requestReset('restart');
@@ -215,17 +280,21 @@ export default function PlayScreen() {
   const onShortcut = useCallback(
     (shortcut: WheelShortcut) => {
       setTableUi({ wheelOpen: false });
+      const game = currentGame();
+      if (game) Telemetry.hubWheelAction(SHORTCUT_EVENT[shortcut], game);
       switch (shortcut) {
         case 'dice':
-          return setTableUi({ dice: { rerollTick: 0 } });
+          return showDice('hub_wheel');
         case 'pace':
-          return setTableUi({ paceQuip: randomPaceQuip() });
+          return showPace('hub_wheel');
         case 'rematch':
           return requestReset('rematch');
-        case 'timer':
-          return setTableUi({
-            countdownSeconds: settingsStore.getState().settings.hubWheelCountdownSeconds,
-          });
+        case 'timer': {
+          const seconds = settingsStore.getState().settings.hubWheelCountdownSeconds;
+          setTableUi({ countdownSeconds: seconds });
+          if (game) Telemetry.countdownOverlayShown(game, seconds);
+          return;
+        }
         case 'goFirst': {
           settleTable();
           const game = gameStore.getState().game;
@@ -250,7 +319,7 @@ export default function PlayScreen() {
     if (isAnythingOpen(now) || celebrating) return;
     applyGame((g) => closeSeatOptions(g));
     tapFeedback();
-    setTableUi({ dice: { rerollTick: 0 } });
+    showDice('shake');
   }, [celebrating]);
   useShake(hasGame && shakeEnabled && focused, onShake);
 
@@ -265,17 +334,22 @@ export default function PlayScreen() {
       if (!focusedRef.current) return;
       if (!isPaceNudgeDue(game.lastTableActivityAt, Date.now(), paceNudgeMinutes)) return;
       applyGame((g) => closeSeatOptions(g));
-      setTableUi({ paceQuip: randomPaceQuip() });
+      showPace('idle_timer');
     };
     const t = setInterval(check, PACE_CHECK_INTERVAL_MS);
     return () => clearInterval(t);
   }, []);
   // Any life, poison or damage change closes it.
   useEffect(() => {
-    if (tableUiStore.getState().paceQuip !== undefined) setTableUi({ paceQuip: undefined });
+    if (tableUiStore.getState().paceQuip === undefined) return;
+    setTableUi({ paceQuip: undefined });
+    const game = currentGame();
+    if (game) Telemetry.paceNudgeDismissed(game, 'combat_activity');
   }, [lastActivityAt]);
   const closePace = useCallback(() => {
     setTableUi({ paceQuip: undefined });
+    const game = currentGame();
+    if (game) Telemetry.paceNudgeDismissed(game, 'double_tap');
     applyGame((g, env) => noteTableActivity(g, env));
   }, []);
 
@@ -313,8 +387,10 @@ export default function PlayScreen() {
       markShown();
       return;
     }
+    const game = currentGame();
+    if (game) Telemetry.seatSwipeHintShown(game, replayPending, reduceMotion);
     startHint({
-      playerCount: gameStore.getState().game?.players.length ?? 0,
+      playerCount: game?.players.length ?? 0,
       reduceMotion,
       wheelPreview: wheelAvailable,
       tap: tapFeedback,
@@ -331,8 +407,22 @@ export default function PlayScreen() {
     reduceMotion,
   ]);
 
-  const closeCountdown = useCallback(() => setTableUi({ countdownSeconds: undefined }), []);
-  const closeDice = useCallback(() => setTableUi({ dice: undefined }), []);
+  const closeCountdown = useCallback(
+    (reason: Telemetry.CountdownDismissReason, elapsedSeconds: number) => {
+      const configured = tableUiStore.getState().countdownSeconds;
+      setTableUi({ countdownSeconds: undefined });
+      const game = currentGame();
+      if (game && configured !== undefined) {
+        Telemetry.countdownOverlayDismissed(game, reason, configured, elapsedSeconds);
+      }
+    },
+    [],
+  );
+  const closeDice = useCallback((reason: Telemetry.DiceOverlayDismissReason) => {
+    setTableUi({ dice: undefined });
+    const game = currentGame();
+    if (game) Telemetry.diceOverlayDismissed(game, reason);
+  }, []);
 
   if (!hasGame) return <Redirect href="/" />;
 
@@ -355,7 +445,7 @@ export default function PlayScreen() {
           center={ui.hubCenter}
           startedAt={startedAt}
           onSelect={onShortcut}
-          onClose={() => setTableUi({ wheelOpen: false })}
+          onClose={dismissWheel}
         />
       ) : null}
       {ui.hint.wheelPreview ? (

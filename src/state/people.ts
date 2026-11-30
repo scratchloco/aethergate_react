@@ -14,8 +14,10 @@ import {
 } from '../storage/profiles';
 import { deletePod, getPod, listPods, savePod, type Pod, type PodInput } from '../storage/pods';
 import { getLastPodId, setLastPodId } from '../storage/sessionPrefs';
+import { profileLinkedToSeat } from '../services/telemetry';
 import { applyGame } from './gameStore';
 import { services } from './services';
+import { syncUserPropertiesNow } from './telemetryWiring';
 
 export function savedPlayers(): PlayerProfile[] {
   return listProfiles(services().db);
@@ -27,7 +29,9 @@ export function savedPods(): Pod[] {
 
 /** Adds a player with just a name (default colors). Undefined when the name is empty. */
 export function addPlayer(name: string): PlayerProfile | undefined {
-  return saveProfile(services().db, { displayName: name });
+  const saved = saveProfile(services().db, { displayName: name });
+  syncUserPropertiesNow();
+  return saved;
 }
 
 /** Saves a pod. Like the Swift pod editor, a saved pod also becomes the last pod. */
@@ -35,6 +39,7 @@ export function savePodAndRemember(input: PodInput): Pod {
   const { db, kv } = services();
   const pod = savePod(db, input);
   setLastPodId(kv, pod.id);
+  syncUserPropertiesNow();
   return pod;
 }
 
@@ -42,7 +47,9 @@ export function savePodAndRemember(input: PodInput): Pod {
 export function linkSeatToPlayer(seatIndex: number, profileId: string): boolean {
   const profile = getProfile(services().db, profileId);
   if (!profile) return false;
-  applyGame((g) => applySavedProfileToSeat(g, seatIndex, profile));
+  applyGame((g) => applySavedProfileToSeat(g, seatIndex, profile), {
+    after: (_, next) => profileLinkedToSeat(seatIndex, next, 'seat_options'),
+  });
   return true;
 }
 
@@ -62,12 +69,16 @@ export function savedPlayer(id: string): PlayerProfile | undefined {
 
 /** Player editor Save. Never changes career numbers. Undefined when the name is empty. */
 export function savePlayer(input: PlayerProfileInput): PlayerProfile | undefined {
-  return saveProfile(services().db, input);
+  const saved = saveProfile(services().db, input);
+  syncUserPropertiesNow();
+  return saved;
 }
 
 /** Deletes a saved player (not the core "Me" player). Their pod seats become empty. */
 export function deletePlayer(id: string): boolean {
-  return deleteProfile(services().db, id);
+  const deleted = deleteProfile(services().db, id);
+  syncUserPropertiesNow();
+  return deleted;
 }
 
 /** A player's commander stats for the editor's "Recorded games". */
@@ -84,6 +95,7 @@ export function deletePodAndForget(id: string): void {
   const { db, kv } = services();
   deletePod(db, id);
   if (getLastPodId(kv) === id) setLastPodId(kv, undefined);
+  syncUserPropertiesNow();
 }
 
 // ---- Game History ----

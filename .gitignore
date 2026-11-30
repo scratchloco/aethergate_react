@@ -42,3 +42,8 @@ yarn-error.*
 
 # Jest coverage output
 coverage/
+
+# Firebase config files: kept out of this public repo, EAS builds get them from
+# the GOOGLE_SERVICES_PLIST / GOOGLE_SERVICES_JSON environment variables
+GoogleService-Info.plist
+google-services.json

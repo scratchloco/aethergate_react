@@ -41,6 +41,7 @@ import {
   confirmCommanderDamage,
   confirmPendingDeath,
   confirmToxic,
+  isEliminated,
   needsLifeMark,
   openCommanderDamageMode,
   openCommanderDamageOutMode,
@@ -56,7 +57,15 @@ import {
   type CommanderSlot,
   type HoldRepeatMode,
 } from '../../rules';
-import { applyGame, rouletteSeatView, useGame, useSettings, useTableUi } from '../../state';
+import * as Telemetry from '../../services/telemetry';
+import {
+  applyGame,
+  rouletteSeatView,
+  settingsStore,
+  useGame,
+  useSettings,
+  useTableUi,
+} from '../../state';
 import { Icon } from '../components';
 import { damageTick, longPressFeedback, tapFeedback } from '../feedback';
 import {
@@ -229,7 +238,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           return;
         case 'closeOptions':
           tapFeedback();
-          applyGame((g) => closeSeatOptions(g));
+          applyGame((g) => closeSeatOptions(g), { seatOptionsCloseReason: 'swipe_close' });
           return;
         case 'none':
           return;
@@ -377,7 +386,15 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           return;
         case 'resign':
           longPressFeedback();
-          applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env)));
+          applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env)), {
+            after: (_, next) => {
+              const seat = next.players[index];
+              const immediate =
+                settingsStore.getState().settings.autoDeath ||
+                (seat !== undefined && isEliminated(seat));
+              Telemetry.resignSeat(index, next, immediate);
+            },
+          });
           return;
         case 'profile':
         case 'color':
@@ -391,12 +408,23 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const onConfirmDeath = useCallback(() => {
     if (!playerId) return;
     longPressFeedback();
-    applyGame((g, env) => confirmPendingDeath(g, playerId, env));
+    applyGame((g, env) => confirmPendingDeath(g, playerId, env), {
+      after: (_, next) => {
+        const at = next.players.findIndex((p) => p.id === playerId);
+        const seat = next.players[at];
+        if (seat) Telemetry.pendingDeathConfirmed(at, next, isEliminated(seat));
+      },
+    });
   }, [playerId]);
   const onRevive = useCallback(() => {
     if (!playerId) return;
     tapFeedback();
-    applyGame((g, env) => revive(g, playerId, env));
+    applyGame((g, env) => revive(g, playerId, env), {
+      after: (prev, next) => {
+        const at = next.players.findIndex((p) => p.id === playerId);
+        Telemetry.reviveApplied(at, next, next.matchReviveCount > prev.matchReviveCount);
+      },
+    });
   }, [playerId]);
 
   if (!player) return <View style={[styles.fill, { borderRadius: cornerRadius }, styles.empty]} />;

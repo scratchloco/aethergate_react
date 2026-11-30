@@ -14,7 +14,14 @@ import {
   spinPlan,
   type TableLayout,
 } from '../../rules';
-import { IDLE_ROULETTE, randomGoLastQuip, tableUiStore, type RouletteState } from '../../state';
+import * as Telemetry from '../../services/telemetry';
+import {
+  gameStore,
+  IDLE_ROULETTE,
+  randomGoLastQuip,
+  tableUiStore,
+  type RouletteState,
+} from '../../state';
 import { successFeedback, tapFeedback } from '../feedback';
 import { quipRevealMs } from './DeathQuip';
 
@@ -51,6 +58,8 @@ export function startRoulette(layout: TableLayout, playerCount: number, reduceMo
   skipRequested = false;
   wake = undefined;
   tableUiStore.setState({ roulette: { ...IDLE_ROULETTE, phase: 'spinning' } });
+  const game = gameStore.getState().game;
+  if (game) Telemetry.startingPlayerRouletteStarted(game, playerCount);
   void sequence(id, layout, playerCount, reduceMotion);
 }
 
@@ -90,6 +99,8 @@ async function sequence(
       quipShownAtOnce: { ...r.quipShownAtOnce, [loser]: atOnce },
     });
     tapFeedback();
+    const landedOn = gameStore.getState().game;
+    if (landedOn) Telemetry.startingPlayerRouletteRoundLanded(landedOn, loser, remaining.size);
 
     if (atOnce) {
       if (!(await wait(id, ROULETTE_QUICK_HOLD_MS, false))) return;
@@ -111,6 +122,8 @@ async function sequence(
   if (id !== run) return;
   const [winner] = [...remaining];
   setRoulette({ phase: 'winner', pulseSeat: undefined, winnerSeat: winner });
+  const done = gameStore.getState().game;
+  if (done && winner !== undefined) Telemetry.startingPlayerRouletteCompleted(done, winner);
   successFeedback();
 }
 

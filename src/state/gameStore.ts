@@ -30,9 +30,18 @@ import {
   type QuipPoolKind,
   type StoredQuip,
   type RecordedMatch,
+  resultKindOf,
   type RulesEnv,
   usableQuips,
 } from '../rules';
+import { trackGameChange, type GameChangeHint } from '../services/gameTelemetry';
+import {
+  gameSetupApplied,
+  matchCompleted,
+  matchStarted,
+  profileLinkedToSeat,
+  sessionLaunchAction,
+} from '../services/telemetry';
 import { KEYS } from '../storage/keys';
 import { readJson, writeJson } from '../storage/kv';
 import { recordEarlyEnd, syncMatchRecord } from '../storage/matches';
@@ -168,12 +177,18 @@ export function clearSavedGame(): void {
 
 // ---- Changing the table ----
 
-function setGame(next: GameState, previous: GameState | undefined): void {
+/** Analytics for a game that was just saved to history (Swift `MatchRecording`). */
+function trackRecorded(game: GameState, recorded: RecordedMatch): void {
+  matchCompleted(game, recorded.winnerSeatIndex, resultKindOf(recorded), recorded.endedAt);
+}
+
+function setGame(next: GameState, previous: GameState | undefined, hint?: GameChangeHint): void {
   let lastRecorded = gameStore.getState().lastRecorded;
+  let newlyRecorded: RecordedMatch | undefined;
   if (previous && next.matchLifecycleTick !== previous.matchLifecycleTick) {
     const { db, now, newId } = services();
     const outcome = syncMatchRecord(db, next, { now, newId });
-    if (outcome.recorded) lastRecorded = outcome.recorded;
+    if (outcome.recorded) lastRecorded = newlyRecorded = outcome.recorded;
     if (outcome.retracted && lastRecorded?.id === outcome.retracted.id) lastRecorded = undefined;
   }
   const lifeLog = previous
@@ -181,14 +196,27 @@ function setGame(next: GameState, previous: GameState | undefined): void {
     : [];
   gameStore.setState({ game: next, lastRecorded, lifeLog });
   scheduleSave();
+  if (previous) trackGameChange(previous, next, hint);
+  if (newlyRecorded) trackRecorded(next, newlyRecorded);
 }
 
+export type ApplyOptions = GameChangeHint & {
+  /** Runs after the change is on the table, with the table before and after (analytics). */
+  after?: (previous: GameState, next: GameState) => void;
+};
+
 /** Runs one rule on the table, e.g. `applyGame((g, env) => adjustLife(g, 0, -1, env))`. */
-export function applyGame(change: (game: GameState, env: RulesEnv) => GameState): void {
+export function applyGame(
+  change: (game: GameState, env: RulesEnv) => GameState,
+  options: ApplyOptions = {},
+): void {
   const previous = gameStore.getState().game;
   if (!previous) return;
   const next = change(previous, rulesEnv());
-  if (next !== previous) setGame(next, previous);
+  if (next === previous) return;
+  const { after, ...hint } = options;
+  setGame(next, previous, hint);
+  after?.(previous, next);
 }
 
 /**
@@ -200,7 +228,10 @@ export function recordEarlyEndForCurrentGame(choice: EarlyEndChoice): RecordedMa
   if (!game) return undefined;
   const { db, now, newId } = services();
   const recorded = recordEarlyEnd(db, game, choice, { now, newId });
-  if (recorded) gameStore.setState({ lastRecorded: recorded });
+  if (recorded) {
+    gameStore.setState({ lastRecorded: recorded });
+    trackRecorded(game, recorded);
+  }
   return recorded;
 }
 
@@ -215,6 +246,9 @@ function begin(game: GameState): void {
 export function startNewGame(options: { playerCount?: number; startingLife?: number } = {}): void {
   begin(createGame(rulesEnv(), options));
 }
+
+/** Where a new game was started from: the launch screen, or the table's Menu > New Game. */
+export type StartOrigin = 'launch' | 'table';
 
 /** Starts an already-built table (New Game Setup with players and commanders picked). */
 export function startPreparedGame(game: GameState): void {
@@ -234,7 +268,7 @@ export type GameSetup = {
  * New Game Setup's Start: guest seats, then each picked saved player's name and colors on
  * their seat. A player deleted since they were picked stays a guest.
  */
-export function startFromSetup(setup: GameSetup): void {
+export function startFromSetup(setup: GameSetup, origin: StartOrigin = 'launch'): void {
   const { db } = services();
   const env = rulesEnv();
   let game = createGame(env, {
@@ -242,11 +276,23 @@ export function startFromSetup(setup: GameSetup): void {
     startingLife: setup.startingLife,
     twoHeadedGiant: setup.twoHeadedGiant,
   });
+  const linkedSeats: number[] = [];
   setup.seatProfileIds.slice(0, setup.playerCount).forEach((id, index) => {
     const profile = id ? getProfile(db, id) : undefined;
-    if (profile) game = applySavedProfileToSeat(game, index, profile);
+    if (profile) {
+      game = applySavedProfileToSeat(game, index, profile);
+      linkedSeats.push(index);
+    }
   });
   begin(game);
+  for (const index of linkedSeats) profileLinkedToSeat(index, game, 'launch_configure');
+  if (origin === 'table') {
+    matchStarted(game, 'game_setup');
+    gameSetupApplied(game, 'game_setup_view');
+  } else {
+    sessionLaunchAction('new_game', game, setup.startingLife);
+    matchStarted(game, 'launch_new_game');
+  }
 }
 
 /**
@@ -254,7 +300,11 @@ export function startFromSetup(setup: GameSetup): void {
  * order (empty seats skipped) and remembers it as the last pod.
  * Returns an error message to show when the pod cannot start.
  */
-export function startFromPod(podId: string, startingLife?: number): string | undefined {
+export function startFromPod(
+  podId: string,
+  startingLife?: number,
+  origin: StartOrigin = 'launch',
+): string | undefined {
   const { db, kv } = services();
   const pod = getPod(db, podId);
   if (!pod) return 'That pod no longer exists.';
@@ -265,6 +315,10 @@ export function startFromPod(podId: string, startingLife?: number): string | und
   const game = seatingFromProfiles(profiles, rulesEnv(), { startingLife, podId: pod.id });
   setLastPodId(kv, pod.id);
   begin(game);
+  if (origin === 'launch') {
+    sessionLaunchAction('play_from_pod', game, game.players[0]?.startingLife);
+  }
+  matchStarted(game, 'launch_pod');
   return undefined;
 }
 
@@ -275,6 +329,8 @@ export function resumeSavedGame(): boolean {
   cancelPendingSave();
   const lifeLog = restoreLifeLog(readJson(services().kv, KEYS.gameLifeLog), game.sessionId);
   gameStore.setState({ game, lastRecorded: undefined, lifeLog });
+  sessionLaunchAction('resume_pod', game, game.players[0]?.startingLife);
+  matchStarted(game, 'launch_resume');
   return true;
 }
 

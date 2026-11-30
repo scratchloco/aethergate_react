@@ -41,7 +41,10 @@ const D6_FACES = [
 
 const randomFace = (sides: number) => 1 + Math.floor(Math.random() * sides);
 
-type Props = { rerollTick: number; onClose: () => void };
+/** Why the popup closed (analytics): the Done button or a tap on the dim around it. */
+export type DiceCloseReason = 'done_button' | 'tap_outside';
+
+type Props = { rerollTick: number; onClose: (reason: DiceCloseReason) => void };
 
 export function DicePopup({ rerollTick, onClose }: Props) {
   const sides = useSettings((s) => s.shakeDiceSides);
@@ -103,7 +106,7 @@ export function DicePopup({ rerollTick, onClose }: Props) {
   return (
     <TablePopup
       title="Dice Roll"
-      onClose={onClose}
+      onClose={() => onClose('tap_outside')}
       hideClose
       maxWidth={420}
       accessory={
@@ -161,7 +164,7 @@ export function DicePopup({ rerollTick, onClose }: Props) {
           disabled={rolling}
           onPress={() => roll(sides)}
         />
-        <PrimaryButton compact label="Done" onPress={onClose} />
+        <PrimaryButton compact label="Done" onPress={() => onClose('done_button')} />
       </View>
     </TablePopup>
   );
