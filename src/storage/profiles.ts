@@ -1,5 +1,5 @@
 /**
- * Saved players ("Pod People"). Ported from `PlayerProfileModels.swift`.
+ * Saved players ("People and Pods"). Ported from `PlayerProfileModels.swift`.
  * Career numbers are read here but only match recording (`matches.ts`) changes them.
  */
 import { asc, eq } from 'drizzle-orm';

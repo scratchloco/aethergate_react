@@ -27,7 +27,7 @@ export default function SettingsHub() {
           onPress={() => router.push('/settings/general')}
         />
         <Row
-          title="Pod People"
+          title="People and Pods"
           subtitle="Your regulars, pods, and match stats."
           onPress={() => router.push('/settings/people')}
         />

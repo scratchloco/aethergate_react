@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { Row, SectionFooter, SettingsSection } from '../../src/ui/components';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 
-/** Settings > Pod People. Port of `SettingsPeoplePodsView.swift`. Game History moved to the Settings hub (step 13). */
+/** Settings > People and Pods. Port of `SettingsPeoplePodsView.swift`. Game History moved to the Settings hub (step 13). */
 export default function PodPeopleSettings() {
   return (
-    <SettingsPage title="Pod People">
-      <SettingsSection title="Pod People">
+    <SettingsPage title="People and Pods">
+      <SettingsSection title="People and Pods">
         <Row
           title="Player Manager"
           accessibilityHint="Saved player profiles, colors, and stats."

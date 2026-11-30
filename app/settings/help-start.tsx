@@ -28,8 +28,8 @@ export default function HelpStartGame() {
         <SubsectionDivider />
         <HelpTopic title="Saved setup">
           <HelpBullet
-            emphasis="Pod People"
-            text="create players and pods in Settings > Pod People (Player Manager and Pod Manager)."
+            emphasis="People and Pods"
+            text="create players and pods in Settings > People and Pods (Player Manager and Pod Manager)."
           />
           <HelpBullet
             emphasis="Quips"

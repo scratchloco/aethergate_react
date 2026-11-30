@@ -73,8 +73,7 @@ export default function LaunchScreen() {
         </View>
 
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.text]}>
-          Welcome to my kick-ass, life counting, app-thingy! Its a work in progress with plenty of
-          bugs. Have fun giving it a try.
+          {"Simple life tracking for Commander. You'll still lose, but now with accurate numbers."}
         </Text>
         {secret ? (
           <Text
