@@ -1,6 +1,6 @@
 /**
  * New Game Setup: player count, Two-Headed Giant (4 or 6 players), starting life (presets or
- * any number), table layout, and
+ * any number), table layout, Avoid Dynamic Island, and
  * who sits in each seat (Guest or a saved player). Start builds the game. Quickstart from Pod
  * (at the top) skips all of that and starts with a saved pod. Port of the
  * configure step in `SessionLaunchView.swift`. Opens from the launch screen (4 players)
@@ -16,11 +16,18 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   supportsTwoHeadedGiant,
-  TABLE_LAYOUT_INFO,
+  tableLayoutInfo,
   TEAM_POISON_LETHAL,
   TWO_HEADED_GIANT_LIFE,
 } from '../../rules';
-import { layoutStyleFor, savedPlayers, useSettings, type GameSetup, type Pod } from '../../state';
+import {
+  layoutStyleFor,
+  savedPlayers,
+  updateSettingsNow,
+  useSettings,
+  type GameSetup,
+  type Pod,
+} from '../../state';
 import {
   ActionCard,
   Chip,
@@ -36,7 +43,7 @@ import { tapFeedback } from '../feedback';
 import { TableLayoutPicker } from '../TableLayoutPicker';
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
 import { NewPlayerPage } from './NewPlayerPage';
-import { PlayerPickerPage } from './PlayerPickerPage';
+import { SeatDropdown } from './SeatDropdown';
 import { PodPickerPage } from './SelectPodSheet';
 import { isLifePreset, LIFE_PRESETS, resizeSeats } from './setupSeats';
 
@@ -49,7 +56,6 @@ type Page =
   | { name: 'life' }
   | { name: 'layout' }
   | { name: 'pods' }
-  | { name: 'pickPlayer'; seat: number }
   | { name: 'newPlayer'; seat: number };
 
 type Props = {
@@ -83,7 +89,11 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
   // Read when the setup opens and after adding someone.
   const [players, setPlayers] = useState(savedPlayers);
   const layoutStyle = useSettings((s) => layoutStyleFor(s, count));
+  const avoidIsland = useSettings((s) => s.avoidDynamicIsland);
+  const topClock = useSettings((s) => s.topGameClock);
   const [podError, setPodError] = useState<string>();
+  // The seat whose player dropdown is open (one at a time).
+  const [openSeat, setOpenSeat] = useState<number>();
   const toSetup = () => setPage({ name: 'setup' });
 
   const setSeat = (seat: number, profileId: string | undefined) =>
@@ -125,27 +135,14 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
           onPick={(pod) => setPodError(onQuickstart(pod))}
         />
       );
-    case 'pickPlayer':
-      return (
-        <PlayerPickerPage
-          players={players}
-          selectedId={seats[page.seat]}
-          noneLabel="Guest"
-          onBack={toSetup}
-          onAdd={() => setPage({ name: 'newPlayer', seat: page.seat })}
-          onPick={(id) => {
-            setSeat(page.seat, id);
-            toSetup();
-          }}
-        />
-      );
     case 'newPlayer':
       return (
         <NewPlayerPage
-          onBack={() => setPage({ name: 'pickPlayer', seat: page.seat })}
+          onBack={toSetup}
           onSaved={(profile) => {
             setPlayers(savedPlayers());
             setSeat(page.seat, profile.id);
+            setOpenSeat(undefined);
             toSetup();
           }}
         />
@@ -153,9 +150,6 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
     case 'setup':
       break;
   }
-
-  const nameOf = (id: string | undefined) =>
-    (id && players.find((p) => p.id === id)?.displayName) || 'Guest';
 
   return (
     <SheetPage
@@ -270,13 +264,33 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
           <>
             <Label text="Table layout" />
             <Row
-              title={`${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
+              title={`${count} players: ${tableLayoutInfo(layoutStyle, count).title}`}
               subtitle="Choose the table geometry for this player count."
-              accessibilityLabel={`Table layout, ${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
+              accessibilityLabel={`Table layout, ${count} players: ${tableLayoutInfo(layoutStyle, count).spokenTitle}`}
               onPress={() => setPage({ name: 'layout' })}
             />
           </>
         )}
+        <Toggle
+          label="Avoid Dynamic Island"
+          value={avoidIsland}
+          hint="Moves the top of the table down so no seat sits under the Dynamic Island"
+          onChange={(on) => {
+            tapFeedback();
+            updateSettingsNow({ avoidDynamicIsland: on });
+          }}
+        />
+        {avoidIsland ? (
+          <Toggle
+            label="Game time beside the island"
+            value={topClock}
+            hint="Shows Game Time left of the Dynamic Island and the running clock on its right"
+            onChange={(on) => {
+              tapFeedback();
+              updateSettingsNow({ topGameClock: on });
+            }}
+          />
+        ) : null}
       </View>
 
       {seats.map((id, seat) => (
@@ -284,11 +298,17 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.seatLabel]}>
             Seat {seat + 1}
           </Text>
-          <Row
-            title={nameOf(id)}
-            accessibilityLabel={`Seat ${seat + 1} player: ${nameOf(id)}`}
-            accessibilityHint="Choose Guest or a saved player for this seat."
-            onPress={() => setPage({ name: 'pickPlayer', seat })}
+          <SeatDropdown
+            seat={seat}
+            players={players}
+            selectedId={id}
+            open={openSeat === seat}
+            onToggle={() => setOpenSeat(openSeat === seat ? undefined : seat)}
+            onPick={(profileId) => {
+              setSeat(seat, profileId);
+              setOpenSeat(undefined);
+            }}
+            onAdd={() => setPage({ name: 'newPlayer', seat })}
           />
         </View>
       ))}
