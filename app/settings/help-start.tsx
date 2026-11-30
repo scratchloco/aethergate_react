@@ -3,7 +3,7 @@ import { HelpBullet, HelpTopic } from '../../src/ui/settings/Help';
 import { useVoiceText } from '../../src/state';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 
-/** Help > Start a game. Port of `HelpStartGameView.swift`, updated for Resume Game and Play last pod. */
+/** Help > Start a game. Port of `HelpStartGameView.swift`, updated for Resume Game (Play last pod was removed in step 13). */
 export default function HelpStartGame() {
   const t = useVoiceText();
   return (
@@ -11,10 +11,6 @@ export default function HelpStartGame() {
       <SettingsSection title="Start a game">
         <HelpTopic title="Launch">
           <HelpBullet emphasis="Resume Game" text={t.helpStartResume} />
-          <HelpBullet
-            emphasis="Play last pod"
-            text="starts a fresh game with the pod you used last."
-          />
           <HelpBullet
             emphasis="New Game"
             text="pick the player count, starting life, layout, and who sits where before the table opens."
