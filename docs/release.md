@@ -41,9 +41,9 @@ iOS builds use the EAS image for SDK 58 (Xcode 27), which meets Apple's current 
 
 ### Apple (App Store Connect)
 
-- The app record already exists (the Swift app). The store build is a new version, `2026.48.0`, of that same app.
+- The app record already exists (the Swift app, App Store Connect id `6777325959`, saved as `ascAppId` in `eas.json`). The store build is a new version, `2026.48.0`, of that same app.
 - First production build: EAS signs in to Apple and makes a provisioning profile for `com.aethergate.AetherGate`, reusing the existing distribution certificate. The App ID already has App Attest.
-- First submit: EAS creates an App Store Connect API key (or use one you made).
+- First submit (done 29 Nov 2026): EAS made an App Store Connect API key with the App Manager role and keeps it on its servers.
 - Encryption: `ITSAppUsesNonExemptEncryption` is `false`, so TestFlight does not ask about export compliance.
 - Store listing for the new version: screenshots for 6.9" iPhone and 13" iPad (the app runs on iPad), description, keywords, support URL, privacy policy URL, age rating questions, review notes.
 - App Privacy answers (same as the privacy manifest): Usage Data > Product Interaction (analytics) and User Content > Other User Content (Bug / Feedback text, app functionality). Neither linked to the person, no tracking.
