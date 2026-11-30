@@ -20,7 +20,14 @@ import {
   TEAM_POISON_LETHAL,
   TWO_HEADED_GIANT_LIFE,
 } from '../../rules';
-import { layoutStyleFor, savedPlayers, useSettings, type GameSetup, type Pod } from '../../state';
+import {
+  layoutStyleFor,
+  savedPlayers,
+  useSettings,
+  useVoiceText,
+  type GameSetup,
+  type Pod,
+} from '../../state';
 import {
   ActionCard,
   Chip,
@@ -83,6 +90,7 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
   // Read when the setup opens and after adding someone.
   const [players, setPlayers] = useState(savedPlayers);
   const layoutStyle = useSettings((s) => layoutStyleFor(s, count));
+  const t = useVoiceText();
   const [podError, setPodError] = useState<string>();
   const toSetup = () => setPage({ name: 'setup' });
 
@@ -94,7 +102,7 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
       return (
         <SheetPage title="Starting life" back={{ label: 'Back', onPress: toSetup }}>
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
-            Choose any starting life for this game.
+            {t.startingLifePrompt}
           </Text>
           <Stepper
             label="Starting life"
@@ -178,13 +186,13 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
       <ActionCard
         icon="pod"
         title="Quickstart from Pod"
-        subtitle="Skip setup and start with a saved pod."
+        subtitle={t.quickstartSubtitle}
         accessibilityLabel="Quickstart from Pod. Opens your saved pods; picking one starts the game."
         onPress={() => setPage({ name: 'pods' })}
       />
 
       <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
-        Or configure seats
+        {t.configureDivider}
       </Text>
 
       <View style={styles.group}>
@@ -271,7 +279,7 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
             <Label text="Table layout" />
             <Row
               title={`${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
-              subtitle="Choose the table geometry for this player count."
+              subtitle={t.tableLayoutSubtitle}
               accessibilityLabel={`Table layout, ${count} players: ${TABLE_LAYOUT_INFO[layoutStyle].title}`}
               onPress={() => setPage({ name: 'layout' })}
             />

@@ -4,43 +4,54 @@
  * Players edit the lists in Settings > Quips (see "Editable pools" below).
  */
 
-export type QuipLine = { text: string; isNSFW: boolean };
+import { DEFAULT_VOICE, type Voice } from './voice';
 
+/**
+ * `voice` says which voice a shipped line belongs to; a line without one (custom lines, the
+ * launch logo lines) shows in both. NSFW lines were removed before the store release (Casper);
+ * the `isNSFW` tag stays so the option can come back later as its own decision.
+ */
+export type QuipLine = { text: string; isNSFW: boolean; voice?: Voice };
+
+const clean = (text: string): QuipLine => ({ text, isNSFW: false, voice: 'clean' });
+const spicy = (text: string): QuipLine => ({ text, isNSFW: false, voice: 'spicy' });
 const line = (text: string, isNSFW = false): QuipLine => ({ text, isNSFW });
 
 /** Shown on a seat that has been knocked out. */
 export const DEFEAT_QUIPS: readonly QuipLine[] = [
-  line('Damn, you died', true),
-  line('WTH, why did you play that card'),
-  line('Next time, play better'),
-  line('Oof, that was rough'),
-  line("Don't be salty, you played terrible"),
-  line('Better lick next time'),
-  line('Make better decisions'),
-  line('Not your best day'),
-  line('Never forget who killed you'),
-  line('Fuck around, find out — you found out.', true),
-  line('Holy fuck, how did you lose like that?', true),
-  line('Rest in shit, buddy.', true),
-  line('Dead as hell and twice as ugly on the stack.', true),
-  line("Well, shit — you're dead.", true),
-  line('Zero life, zero dignity.', true),
-  line('Got bent over by the meta — no lube.', true),
-  line('That loss left you sore. Stay down.', true),
+  clean('Good game.'),
+  clean('Out of the game. Grab a snack.'),
+  clean("That's a knockout."),
+  clean("You'll get them next time."),
+  clean('Down, but not forgotten.'),
+  spicy('You died. Statistically, it was your fault.'),
+  spicy('Zero life. Zero excuses.'),
+  spicy("Your deck had potential. You didn't."),
+  spicy('WTH, why did you play that card'),
+  spicy('Next time, play better'),
+  spicy('Oof, that was rough'),
+  spicy("Don't be salty, you played terrible"),
+  spicy('Better luck next time'),
+  spicy('Make better decisions'),
+  spicy('Not your best day'),
+  spicy('Never forget who killed you'),
 ];
 
 /** Under "Victory" on the win screen. */
 export const VICTORY_QUIPS: readonly QuipLine[] = [
-  line("That's how you close a game."),
-  line('Absolute table dominance.'),
-  line('The stack resolved — and you won.'),
-  line('Nobody does it like that seat.'),
-  line('GG — go find your next victim.'),
-  line("Fucking beautiful. That's a W.", true),
-  line('Shit, that was dirty — in a good way.', true),
+  clean('Well played.'),
+  clean("That's the game."),
+  clean('Nicely done.'),
+  clean('GG.'),
+  spicy("You won. Don't make it your whole personality."),
+  spicy("Enjoy it. It won't happen again soon."),
+  spicy('Winning is easy when everyone else misplays.'),
+  spicy("That's how you close a game."),
+  spicy('Absolute table dominance.'),
+  spicy('The stack resolved, and you won.'),
+  spicy('Nobody does it like that seat.'),
+  spicy('GG, go find your next victim.'),
 ];
-
-export const FALLBACK_VICTORY_QUIP = 'Victory!';
 
 /** With Allow NSFW on, an NSFW line is this many times more likely to be picked. */
 export const NSFW_QUIP_WEIGHT = 4;
@@ -77,67 +88,64 @@ export function pickQuip(
 
 /** Shown full screen when the table has been idle too long, or from the Pace shortcut. */
 export const PACE_QUIPS: readonly QuipLine[] = [
-  line('Somebody better make a move before I power down.'),
-  line('The table is getting cold — throw hands or pass the turn.'),
-  line("Clock's ticking. Shuffle less, smash more."),
-  line("If nobody takes damage soon, we're calling a judge named Boredom."),
-  line('This game has entered geological time. Do something.'),
-  line("I've seen glaciers advance faster than this table."),
-  line("Someone take a point of damage so we know you're alive."),
-  line("We're not playing Solitaire"),
-  line('Untap, upkeep, draw — then actually do something.'),
-  line('The stack is empty and so is my patience.'),
-  line("The board is full and nobody's swinging. Cowards."),
-  line('Less foreplay, more combat step.', true),
-  line('Stop blue-balling the pod and pass combat.', true),
-  line('Fuck the slow roll — swing your board.', true),
-  line("Shit's getting stale. Make a play.", true),
-  line("Damn, y'all — somebody attack somebody.", true),
-  line('What the fuck are we waiting for — permission to think?', true),
-  line("This table's slower than hell. Move.", true),
-  line('Quit stroking off your mana and spend it.', true),
-  line('The only thing taking beats is my will to live.', true),
+  clean('Your move, table.'),
+  clean("Let's keep it moving."),
+  clean('Somebody take a turn.'),
+  clean('The table is waiting.'),
+  spicy('Any day now.'),
+  spicy('This turn has lasted longer than your last win.'),
+  spicy("Thinking harder won't make your hand better."),
+  spicy('Somebody better make a move before I power down.'),
+  spicy('The table is getting cold. Throw hands or pass the turn.'),
+  spicy("Clock's ticking. Shuffle less, smash more."),
+  spicy("If nobody takes damage soon, we're calling a judge named Boredom."),
+  spicy('This game has entered geological time. Do something.'),
+  spicy("I've seen glaciers advance faster than this table."),
+  spicy("Someone take a point of damage so we know you're alive."),
+  spicy("We're not playing Solitaire"),
+  spicy('Untap, upkeep, draw, then actually do something.'),
+  spicy('The stack is empty and so is my patience.'),
+  spicy("The board is full and nobody's swinging. Cowards."),
 ];
-
-export const FALLBACK_PACE_QUIP = 'Do something already.';
 
 /** Go-first roulette: shown on each seat that has to go after the others. */
 export const GO_LAST_QUIPS: readonly QuipLine[] = [
-  line('The wheel said fuck you, specifically.', true),
-  line('Go last. Skill issue.', true),
-  line('The dice bent you over. No lube.', true),
-  line('Turn order screwed you. Again.', true),
-  line('Not first. Shit luck, buddy.', true),
-  line("You go last. Foreplay's over.", true),
-  line('The dice said no. Deal with it.', true),
-  line('Everyone else goes first. Cry.', true),
-  line('Fuck going first. You wait.', true),
-  line("The pod came. You didn't.", true),
-  line('The dice hate your guts. Sit down.', true),
-  line("You're the encore nobody asked for.", true),
-  line('Turn order sends its regrets.'),
-  line('The table has spoken. You wait.'),
-  line("Go last. Maybe you'll learn something."),
-  line('Last pick. Shuffle harder next time.'),
-  line("You're not going first. Cope."),
-  line('First is for someone else. You wait.'),
-  line('Last means everyone else untaps first.'),
-  line("The pod picked an order. You're at the end."),
-  line("Go last. Watch how it's done."),
-  line('Turn order said no. So did we.'),
-  line('The dice rolled cold. You wait.'),
-  line('The wheel passed you by. Again.'),
-  line('The dice said no. Your turn waits.'),
-  line('Bad roll. You go last.'),
-  line("The dice weren't feeling you today."),
-  line('Go last. Tough break.'),
-  line('Not first. Rough luck, buddy.'),
-  line('You wanted first? Cute.'),
-  line('Last seat. Warm the bench.'),
-  line("You're the encore. Take a seat."),
+  clean('You go last.'),
+  clean('Last in turn order.'),
+  clean('Everyone else goes first this time.'),
+  clean('The wheel picked you to go last.'),
+  clean('Last up. Good luck.'),
+  spicy('Turn order sends its regrets.'),
+  spicy('The table has spoken. You wait.'),
+  spicy("Go last. Maybe you'll learn something."),
+  spicy('Last pick. Shuffle harder next time.'),
+  spicy("You're not going first. Cope."),
+  spicy('First is for someone else. You wait.'),
+  spicy('Last means everyone else untaps first.'),
+  spicy("The pod picked an order. You're at the end."),
+  spicy("Go last. Watch how it's done."),
+  spicy('Turn order said no. So did we.'),
+  spicy('The dice rolled cold. You wait.'),
+  spicy('The wheel passed you by. Again.'),
+  spicy('The dice said no. Your turn waits.'),
+  spicy('Bad roll. You go last.'),
+  spicy("The dice weren't feeling you today."),
+  spicy('Go last. Tough break.'),
+  spicy('Not first. Rough luck, buddy.'),
+  spicy('You wanted first? Cute.'),
+  spicy('Last seat. Warm the bench.'),
+  spicy("You're the encore. Take a seat."),
 ];
 
-export const FALLBACK_GO_LAST_QUIP = 'You go last.';
+/** Shown when a pool has nothing to pick, per voice. */
+export const FALLBACK_QUIPS: Readonly<
+  Record<'defeat' | 'victory' | 'pace' | 'startingPlayer', Readonly<Record<Voice, string>>>
+> = {
+  defeat: { clean: 'Good game.', spicy: 'You died. Statistically, it was your fault.' },
+  victory: { clean: 'Victory!', spicy: "You won. Don't make it your whole personality." },
+  pace: { clean: 'Your move, table.', spicy: 'Any day now.' },
+  startingPlayer: { clean: 'You go last.', spicy: 'You go last.' },
+};
 
 /**
  * Hidden lines on the launch screen: long-press the logo to show them one at a time, in
@@ -195,12 +203,36 @@ export function isOrderedPool(kind: QuipPoolKind): boolean {
   return kind === 'launchLogo';
 }
 
-/** The shipped lines with their keys ("defeat.0", "defeat.1", ...). The key doubles as the id. */
+/**
+ * The shipped lines with their keys. The key doubles as the id: "defeat.spicy.0",
+ * "defeat.clean.0", ... (numbered within each voice), or "launchLogo.0" for lines without a voice.
+ * Saved lines under the old voiceless keys ("defeat.3") no longer match and are replaced by
+ * the shipped lines on load; custom lines are kept.
+ */
 export function builtInQuips(kind: QuipPoolKind): StoredQuip[] {
+  const counts: Partial<Record<Voice, number>> = {};
   return POOL_TEMPLATES[kind].map((t, i) => {
-    const key = `${kind}.${i}`;
-    return { id: key, text: t.text, isNSFW: t.isNSFW, isEnabled: true, builtInKey: key };
+    let key = `${kind}.${i}`;
+    if (t.voice) {
+      const n = counts[t.voice] ?? 0;
+      counts[t.voice] = n + 1;
+      key = `${kind}.${t.voice}.${n}`;
+    }
+    const out: StoredQuip = {
+      id: key,
+      text: t.text,
+      isNSFW: t.isNSFW,
+      isEnabled: true,
+      builtInKey: key,
+    };
+    if (t.voice) out.voice = t.voice;
+    return out;
   });
+}
+
+/** Lines for one voice: that voice's shipped lines plus lines without a voice (custom ones). */
+export function quipsForVoice<T extends QuipLine>(lines: readonly T[], voice: Voice): T[] {
+  return lines.filter((l) => l.voice === undefined || l.voice === voice);
 }
 
 /** A saved line whose text matches a shipped line gets that line's key and tag back. */
@@ -208,8 +240,16 @@ function inferBuiltInKeys(lines: readonly StoredQuip[], catalog: readonly Stored
   return lines.map((l) => {
     if (l.builtInKey !== undefined) return l;
     const shipped = catalog.find((c) => c.text === l.text);
-    return shipped ? { ...l, builtInKey: shipped.builtInKey, isNSFW: shipped.isNSFW } : l;
+    return shipped
+      ? withVoiceOf({ ...l, builtInKey: shipped.builtInKey, isNSFW: shipped.isNSFW }, shipped)
+      : l;
   });
+}
+
+/** A saved shipped line always takes its voice from the shipped catalog. */
+function withVoiceOf(l: StoredQuip, shipped: StoredQuip): StoredQuip {
+  const { voice: _old, ...rest } = l;
+  return shipped.voice ? { ...rest, voice: shipped.voice } : rest;
 }
 
 /**
@@ -221,7 +261,7 @@ function mergeCatalog(stored: readonly StoredQuip[], catalog: readonly StoredQui
   const byKey = new Map(stored.flatMap((l) => (l.builtInKey ? [[l.builtInKey, l]] : [])));
   const shipped = catalog.map((c) => {
     const saved = byKey.get(c.builtInKey!);
-    return saved ? { ...saved, text: saved.text || c.text } : c;
+    return saved ? withVoiceOf({ ...saved, text: saved.text || c.text }, c) : c;
   });
   return [...shipped, ...stored.filter((l) => l.builtInKey === undefined)];
 }
@@ -264,6 +304,7 @@ function readStoredQuip(v: unknown, newId: () => string): StoredQuip | undefined
     isNSFW: o.isNSFW === true,
     isEnabled: o.isEnabled !== false,
     builtInKey: typeof o.builtInKey === 'string' ? o.builtInKey : undefined,
+    ...(o.voice === 'clean' || o.voice === 'spicy' ? { voice: o.voice } : {}),
   };
 }
 
@@ -290,16 +331,21 @@ export function resetQuipPool(kind: QuipPoolKind, stored: readonly StoredQuip[])
 }
 
 /**
- * The lines a pool picks from: trimmed, empty dropped (all empty: the shipped list), launch
- * logo lines that are off dropped. NSFW filtering happens in `pickQuip` / `launchLogoLines`.
+ * The lines a pool picks from in one voice: that voice's lines and custom lines, trimmed, empty
+ * dropped (all empty: that voice's shipped list), launch logo lines that are off dropped.
+ * NSFW filtering happens in `pickQuip` / `launchLogoLines`.
  */
-export function usableQuips(kind: QuipPoolKind, lines: readonly StoredQuip[]): QuipLine[] {
-  const trimmed = lines
+export function usableQuips(
+  kind: QuipPoolKind,
+  lines: readonly StoredQuip[],
+  voice: Voice = DEFAULT_VOICE,
+): QuipLine[] {
+  const trimmed = quipsForVoice(lines, voice)
     .filter((l) => !isOrderedPool(kind) || l.isEnabled)
     .map((l) => ({ text: l.text.trim(), isNSFW: l.isNSFW }))
     .filter((l) => l.text.length > 0);
   if (trimmed.length > 0 || isOrderedPool(kind)) return trimmed;
-  return POOL_TEMPLATES[kind].slice();
+  return quipsForVoice(POOL_TEMPLATES[kind], voice);
 }
 
 /** Saves an edited or new line: replaces the line with the same id (or key), else adds it. */

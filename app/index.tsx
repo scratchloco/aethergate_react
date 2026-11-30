@@ -11,6 +11,7 @@ import {
   launchOptions,
   resumeSavedGame,
   useQuipPool,
+  useVoiceText,
   type LaunchOptions,
 } from '../src/state';
 import { ActionCard } from '../src/ui/components';
@@ -27,6 +28,7 @@ const LOGO_HOLD_MS = 450;
  * last pod is gone (step 13).
  */
 export default function LaunchScreen() {
+  const t = useVoiceText();
   const [launch, setLaunch] = useState<LaunchOptions>(launchOptions);
   const [secretIndex, setSecretIndex] = useState<number>();
   // The secret editor (Settings > Quips) sets the order and which lines are on.
@@ -73,8 +75,7 @@ export default function LaunchScreen() {
         </View>
 
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.text]}>
-          Welcome to my kick-ass, life counting, app-thingy! Its a work in progress with plenty of
-          bugs. Have fun giving it a try.
+          {t.homeTagline}
         </Text>
         {secret ? (
           <Text
@@ -91,7 +92,7 @@ export default function LaunchScreen() {
             <ActionCard
               icon="resume"
               title="Resume Game"
-              subtitle="Continue from your past game session"
+              subtitle={t.homeResumeSubtitle}
               accessibilityLabel={`Resume Game. Continues your saved game with ${saved.playerNames.join(', ')}.`}
               onPress={() => {
                 if (resumeSavedGame()) router.push('/play');
@@ -102,13 +103,13 @@ export default function LaunchScreen() {
           <ActionCard
             icon="newGame"
             title="New Game"
-            subtitle="Set up seats, or quickstart from a pod."
+            subtitle={t.homeNewGameSubtitle}
             onPress={() => router.push('/new-game')}
           />
           <ActionCard
             icon="settings"
             title="Settings"
-            subtitle="Adjust app preferences and managers."
+            subtitle={t.homeSettingsSubtitle}
             accessibilityLabel="Settings. Open app preferences."
             onPress={() => {
               sessionLaunchAction('settings');

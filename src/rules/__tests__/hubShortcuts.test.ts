@@ -75,8 +75,12 @@ describe('pace nudge', () => {
 });
 
 describe('pace and go-last quips', () => {
-  it('have safe lines when NSFW is off', () => {
-    expect(quipPool(PACE_QUIPS, false).length).toBe(11);
-    expect(quipPool(GO_LAST_QUIPS, false).length).toBe(20);
+  it('ship only safe lines, in both voices', () => {
+    expect(quipPool(PACE_QUIPS, false)).toHaveLength(PACE_QUIPS.length);
+    expect(quipPool(GO_LAST_QUIPS, false)).toHaveLength(GO_LAST_QUIPS.length);
+    expect(PACE_QUIPS.filter((q) => q.voice === 'spicy')).toHaveLength(14);
+    expect(PACE_QUIPS.filter((q) => q.voice === 'clean')).toHaveLength(4);
+    expect(GO_LAST_QUIPS.filter((q) => q.voice === 'spicy')).toHaveLength(20);
+    expect(GO_LAST_QUIPS.filter((q) => q.voice === 'clean')).toHaveLength(5);
   });
 });

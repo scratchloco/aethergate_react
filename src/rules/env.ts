@@ -11,8 +11,11 @@ export function randomId(): string {
   });
 }
 
-/** Last-resort taunt, same as the Swift app's safe fallback. */
-export const FALLBACK_DEATH_QUIP = 'Next time, play better';
+/**
+ * Last-resort defeat line when no quip was picked (tests, old saves). Fits both voices; the
+ * app picks a voiced line from the quip pools (`FALLBACK_QUIPS` when a pool is empty).
+ */
+export const FALLBACK_DEATH_QUIP = 'Good game.';
 
 /** Builds a rules environment. Anything not given uses the real clock, random ids and Auto-death on. */
 export function createEnv(overrides: Partial<RulesEnv> = {}): RulesEnv {

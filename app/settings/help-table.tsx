@@ -1,9 +1,11 @@
 import { SettingsSection, SubsectionDivider } from '../../src/ui/components';
 import { HelpBullet, HelpTopic } from '../../src/ui/settings/Help';
+import { useVoiceText } from '../../src/state';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 
 /** Help > At the table. Port of `HelpAtTableView.swift`, plus the life log. */
 export default function HelpAtTable() {
+  const t = useVoiceText();
   return (
     <SettingsPage title="At the table">
       <SettingsSection title="At the table">
@@ -13,14 +15,8 @@ export default function HelpAtTable() {
             emphasis="Touch and hold"
             text="a half to keep counting, faster the longer you hold. To jump by 5, 10 or 20 instead, go to Settings > General."
           />
-          <HelpBullet
-            emphasis="Underlined 6 and 9:"
-            text="a life total of 6 or 9 gets a small line underneath so they aren't mixed up across the table."
-          />
-          <HelpBullet
-            emphasis="Life log:"
-            text="the center menu lists recent life changes in this game (for example 34 → 29 (-5)), so a mistaken tap is easy to spot and fix."
-          />
+          <HelpBullet emphasis="Underlined 6 and 9:" text={t.helpTableUnderline} />
+          <HelpBullet emphasis="Life log:" text={t.helpTableLifeLog} />
         </HelpTopic>
         <SubsectionDivider />
         <HelpTopic title="Seat modes">
@@ -36,10 +32,7 @@ export default function HelpAtTable() {
             emphasis="While editing commander or toxic,"
             text="tap the center checkmark to apply your changes."
           />
-          <HelpBullet
-            emphasis="Swipe up"
-            text="for a grid of seat options: profile, toxic counters, resign, and color."
-          />
+          <HelpBullet emphasis="Swipe up" text={t.helpTableSwipeUp} />
         </HelpTopic>
         <SubsectionDivider />
         <HelpTopic title="Center menu">
@@ -51,10 +44,7 @@ export default function HelpAtTable() {
             emphasis="Restart, Rematch, New Game or Return Home mid-game:"
             text="pick who won, call it a draw, or skip. A winner or draw is saved to Game History and player stats."
           />
-          <HelpBullet
-            emphasis="Long-press"
-            text="the center button for the shortcut wheel when enabled (Settings > Play shortcuts: dice, pace, rematch, countdown, go first). The wheel also shows how long this game has run."
-          />
+          <HelpBullet emphasis="Long-press" text={t.helpTableLongPress} />
           <HelpBullet
             emphasis="Go first:"
             text="elimination roulette on the shortcut wheel picks who goes first. Ceremonial only; life totals stay unchanged."

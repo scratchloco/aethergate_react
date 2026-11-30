@@ -11,6 +11,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { formatCountdownRemaining } from '../../rules';
+import { useVoiceText } from '../../state';
 import { successFeedback, tapFeedback } from '../feedback';
 import {
   alpha,
@@ -38,6 +39,7 @@ type CountdownProps = {
 
 /** "TIMER", the time left, "Tap anywhere to stop". At zero: success buzz and it closes. */
 export function CountdownOverlay({ seconds, onClose }: CountdownProps) {
+  const t = useVoiceText();
   const total = Math.max(1, seconds);
   const [remaining, setRemaining] = useState(total);
   const done = useRef(false);
@@ -100,7 +102,7 @@ export function CountdownOverlay({ seconds, onClose }: CountdownProps) {
             {formatCountdownRemaining(Math.max(0, remaining))}
           </Text>
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.hint]}>
-            Tap anywhere to stop
+            {t.timerDismiss}
           </Text>
         </View>
       </Animated.View>
@@ -114,6 +116,7 @@ type PaceProps = { quip: string; onClose: () => void };
 
 /** A big white pace quip. Double-tap anywhere to dismiss. */
 export function PaceNudgeOverlay({ quip, onClose }: PaceProps) {
+  const t = useVoiceText();
   const doubleTap = useTapGesture({
     numberOfTaps: 2,
     onActivate: () => {
@@ -150,7 +153,7 @@ export function PaceNudgeOverlay({ quip, onClose }: PaceProps) {
           maxFontSizeMultiplier={maxFontScale}
           style={[type.caption, styles.hint, styles.paceHint]}
         >
-          Double-tap anywhere to dismiss
+          {t.paceDismiss}
         </Text>
       </Animated.View>
     </GestureDetector>

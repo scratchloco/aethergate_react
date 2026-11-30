@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { isOrderedPool, moveQuip, upsertQuip, type StoredQuip } from '../../src/rules';
-import { quipsStore, useQuipPool, visibleQuips } from '../../src/state';
+import { quipsStore, useQuipPool, useVoice, useVoiceText, visibleQuips } from '../../src/state';
 import { Icon, SecondaryButton, SectionFooter, SettingsSection } from '../../src/ui/components';
 import { longPressFeedback, tapFeedback } from '../../src/ui/feedback';
 import { poolFromParam, QUIP_POOL_INFO } from '../../src/ui/settings/quipPools';
@@ -19,7 +19,9 @@ const ICON = 16;
 export default function QuipPoolScreen() {
   const kind = poolFromParam(useLocalSearchParams<{ pool: string }>().pool);
   const info = QUIP_POOL_INFO[kind];
-  const lines = visibleQuips(useQuipPool(kind));
+  const footer = info.footer(useVoiceText());
+  // Included quips list the current voice's lines; switch Clean voice to edit the other set.
+  const lines = visibleQuips(useQuipPool(kind), useVoice());
   const ordered = isOrderedPool(kind);
   const edit = (line?: StoredQuip) =>
     router.push(
@@ -48,7 +50,7 @@ export default function QuipPoolScreen() {
   if (ordered) {
     return (
       <SettingsPage title={info.title} back={{ label: 'Done', onPress: () => router.back() }}>
-        <SettingsSection title="Sequence" footer={info.footer}>
+        <SettingsSection title="Sequence" footer={footer}>
           {lines.map((line, i) => (
             <View key={line.id} style={styles.orderedRow}>
               <Switch
@@ -85,7 +87,7 @@ export default function QuipPoolScreen() {
   const custom = lines.filter((l) => l.builtInKey === undefined);
   return (
     <SettingsPage title={info.title} back={{ label: 'Done', onPress: () => router.back() }}>
-      <SettingsSection title="Included quips" footer={info.footer}>
+      <SettingsSection title="Included quips" footer={footer}>
         {included.map((line) => (
           <QuipText key={line.id} line={line} onPress={() => edit(line)} />
         ))}

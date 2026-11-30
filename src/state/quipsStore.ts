@@ -9,9 +9,11 @@ import {
   builtInQuips,
   decodeQuipPool,
   hydrateQuipPool,
+  quipsForVoice,
   resetQuipPool,
   type QuipPoolKind,
   type StoredQuip,
+  type Voice,
 } from '../rules';
 import { KEYS } from '../storage/keys';
 import { readJson, writeJson } from '../storage/kv';
@@ -19,8 +21,8 @@ import { services } from './services';
 
 /**
  * NSFW quips are left out for now (Casper, step 9): no Allow NSFW switch, no NSFW tag in the
- * editors, and shipped NSFW lines are never shown or picked. The tags stay in the data so the
- * option can come back later. Flip this to bring it back.
+ * editors, and no NSFW lines ship (removed before the store release, two voices milestone).
+ * The tags stay in the data so the option can come back later as its own decision.
  */
 export const NSFW_QUIPS_SUPPORTED = false;
 
@@ -81,7 +83,11 @@ export function useQuipPool(kind: QuipPoolKind): StoredQuip[] {
   return useStore(quipsStore, (s) => s.pools[kind]);
 }
 
-/** Lines the editors list: NSFW lines are hidden while NSFW support is off. */
-export function visibleQuips(lines: readonly StoredQuip[]): StoredQuip[] {
-  return NSFW_QUIPS_SUPPORTED ? lines.slice() : lines.filter((l) => !l.isNSFW);
+/**
+ * Lines the editors list: the current voice's shipped lines plus custom lines. NSFW lines are
+ * hidden while NSFW support is off.
+ */
+export function visibleQuips(lines: readonly StoredQuip[], voice: Voice): StoredQuip[] {
+  const voiced = quipsForVoice(lines, voice);
+  return NSFW_QUIPS_SUPPORTED ? voiced : voiced.filter((l) => !l.isNSFW);
 }

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { requestSwipeHintReplay } from '../../src/state';
+import { requestSwipeHintReplay, useVoiceText } from '../../src/state';
 import { Row, SectionFooter } from '../../src/ui/components';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 import { color, maxFontScale, space, type } from '../../src/ui/theme';
@@ -10,27 +10,28 @@ import { color, maxFontScale, space, type } from '../../src/ui/theme';
 /** Settings > Help. Port of `HelpView.swift`. */
 export default function HelpScreen() {
   const [queued, setQueued] = useState(false);
+  const t = useVoiceText();
   return (
     <SettingsPage title="Help">
       <View style={styles.rows}>
         <Row
           title="Start a game"
-          subtitle="New table, pod quickstart, or resume."
+          subtitle={t.helpStartSubtitle}
           onPress={() => router.push('/settings/help-start')}
         />
         <Row
           title="At the table"
-          subtitle="Life, swipes, and the center menu."
+          subtitle={t.helpTableSubtitle}
           onPress={() => router.push('/settings/help-table')}
         />
         <Row
           title="Rules"
-          subtitle="When someone is actually eliminated."
+          subtitle={t.helpRulesSubtitle}
           onPress={() => router.push('/settings/help-rules')}
         />
         <Row
           title="Replay seat swipe hint"
-          subtitle="Replay the seat swipe and hub shortcut hints on your next visit to the table."
+          subtitle={t.helpReplaySubtitle}
           chevron={false}
           onPress={() => {
             requestSwipeHintReplay();

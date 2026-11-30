@@ -1,17 +1,16 @@
 import { SectionFooter, SettingsSection, SubsectionDivider } from '../../src/ui/components';
 import { HelpBullet, HelpTopic } from '../../src/ui/settings/Help';
+import { useVoiceText } from '../../src/state';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 
 /** Help > Start a game. Port of `HelpStartGameView.swift`, updated for Resume Game and Play last pod. */
 export default function HelpStartGame() {
+  const t = useVoiceText();
   return (
     <SettingsPage title="Start a game">
       <SettingsSection title="Start a game">
         <HelpTopic title="Launch">
-          <HelpBullet
-            emphasis="Resume Game"
-            text="picks up the game you left, exactly where it was."
-          />
+          <HelpBullet emphasis="Resume Game" text={t.helpStartResume} />
           <HelpBullet
             emphasis="Play last pod"
             text="starts a fresh game with the pod you used last."
@@ -31,10 +30,7 @@ export default function HelpStartGame() {
             emphasis="Pod People"
             text="create players and pods in Settings > Pod People (Player Manager and Pod Manager)."
           />
-          <HelpBullet
-            emphasis="Quips"
-            text="edit defeat, pace, victory, and go-last lines in Settings > Quips."
-          />
+          <HelpBullet emphasis="Quips" text={t.helpStartQuips} />
         </HelpTopic>
       </SettingsSection>
       <SectionFooter text="Match stats are recorded when one player remains. View them in Game History from the game menu." />

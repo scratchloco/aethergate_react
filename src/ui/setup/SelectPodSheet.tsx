@@ -14,6 +14,7 @@ import {
   savePodAndRemember,
   savedPlayers,
   savedPods,
+  useVoiceText,
   type Pod,
 } from '../../state';
 import { DEFAULT_POD_NAME } from '../../storage/pods';
@@ -33,6 +34,7 @@ type Props = {
 
 /** The pod list page inside New Game Setup. */
 export function PodPickerPage({ onBack, onPick, error }: Props) {
+  const t = useVoiceText();
   const [creating, setCreating] = useState(false);
   const [pods, setPods] = useState(savedPods);
 
@@ -77,7 +79,7 @@ export function PodPickerPage({ onBack, onPick, error }: Props) {
         ))}
         {pods.length === 0 ? (
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
-            No pods yet. Create one to start games with the same people in a tap.
+            {t.selectPodEmpty}
           </Text>
         ) : null}
       </View>
@@ -96,6 +98,7 @@ type Draft = { name: string; seats: (string | undefined)[] };
  * to delete in Pod Manager).
  */
 export function PodEditor({ pod, onDone }: { pod?: Pod; onDone: () => void }) {
+  const t = useVoiceText();
   const [page, setPage] = useState<EditorPage>({ name: 'editor' });
   const [players, setPlayers] = useState(savedPlayers);
   const [draft, setDraft] = useState<Draft>(() =>
@@ -200,7 +203,7 @@ export function PodEditor({ pod, onDone }: { pod?: Pod; onDone: () => void }) {
           icon="trash"
           label="Delete pod"
           onPress={() =>
-            Alert.alert(`Delete ${pod.name}?`, 'Games already played stay in Game History.', [
+            Alert.alert(`Delete ${pod.name}?`, t.deletePodBody, [
               { text: 'Cancel', style: 'cancel' },
               {
                 text: 'Delete',

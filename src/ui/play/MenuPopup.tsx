@@ -5,22 +5,21 @@
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { VoiceLineKey } from '../../rules';
+import { useVoiceText } from '../../state';
 import { tapFeedback } from '../feedback';
 import { color, maxFontScale, opacity, radius, space, stroke, tap, type } from '../theme';
 import { TablePopup } from './TablePopup';
 
 export type MenuItem = 'returnHome' | 'restart' | 'newGame' | 'lifeLog' | 'settings';
 
-const ROWS: { item: MenuItem; title: string; subtitle: string }[] = [
-  { item: 'returnHome', title: 'Return Home', subtitle: 'Go back to the opening screen' },
-  {
-    item: 'restart',
-    title: 'Restart Game',
-    subtitle: 'Start a fresh game with current players and setup',
-  },
-  { item: 'newGame', title: 'New Game', subtitle: 'Launch a new game with new players' },
-  { item: 'lifeLog', title: 'Life log', subtitle: 'Recent life changes in this game' },
-  { item: 'settings', title: 'Settings', subtitle: 'Customize the app to fit your game' },
+/** Titles are the same in both voices; subtitles follow the voice. */
+const ROWS: { item: MenuItem; title: string; subtitle: VoiceLineKey }[] = [
+  { item: 'returnHome', title: 'Return Home', subtitle: 'menuReturnHome' },
+  { item: 'restart', title: 'Restart Game', subtitle: 'menuRestart' },
+  { item: 'newGame', title: 'New Game', subtitle: 'menuNewGame' },
+  { item: 'lifeLog', title: 'Life log', subtitle: 'menuLifeLog' },
+  { item: 'settings', title: 'Settings', subtitle: 'menuSettings' },
 ];
 
 type Props = {
@@ -29,6 +28,7 @@ type Props = {
 };
 
 export function MenuPopup({ onSelect, onClose }: Props) {
+  const t = useVoiceText();
   return (
     <TablePopup title="Menu" onClose={onClose} maxWidth={340}>
       <View style={styles.rows}>
@@ -37,7 +37,7 @@ export function MenuPopup({ onSelect, onClose }: Props) {
             key={row.item}
             accessibilityRole="button"
             accessibilityLabel={row.title}
-            accessibilityHint={row.subtitle}
+            accessibilityHint={t[row.subtitle]}
             onPress={() => {
               tapFeedback();
               onSelect(row.item);
@@ -48,7 +48,7 @@ export function MenuPopup({ onSelect, onClose }: Props) {
               {row.title}
             </Text>
             <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.subtitle]}>
-              {row.subtitle}
+              {t[row.subtitle]}
             </Text>
           </Pressable>
         ))}

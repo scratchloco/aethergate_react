@@ -6,4 +6,5 @@ export * from './people';
 export { bootstrapApp } from './bootstrap';
 export * from './tableUi';
 export * from './quipsStore';
+export * from './voice';
 export { syncUserPropertiesNow, wireTelemetry } from './telemetryWiring';

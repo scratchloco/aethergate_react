@@ -8,7 +8,7 @@ import {
   DEFAULT_ORANGE,
   type RGB,
 } from '../../src/rules';
-import { deletePlayer, savedPlayer, savePlayer } from '../../src/state';
+import { deletePlayer, savedPlayer, savePlayer, useVoiceText } from '../../src/state';
 import { SecondaryButton, SettingsSection, TextField, Toggle } from '../../src/ui/components';
 import { rgbToHex } from '../../src/ui/play/seatColors';
 import { Swatches } from '../../src/ui/play/SeatColorSheet';
@@ -24,6 +24,7 @@ import { color, maxFontScale, numbers, space, type } from '../../src/ui/theme';
 export default function PlayerEditor() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [profile] = useState(() => (id ? savedPlayer(id) : undefined));
+  const t = useVoiceText();
   const [name, setName] = useState(profile?.displayName ?? '');
   const [isCore, setIsCore] = useState(profile?.isCore ?? false);
   const [unified, setUnified] = useState(profile?.seatTextMatchesStroke ?? true);
@@ -49,21 +50,17 @@ export default function PlayerEditor() {
 
   const remove = () => {
     if (!profile) return;
-    Alert.alert(
-      `Delete ${profile.displayName}?`,
-      'Their recorded games stay in Game History. Pods with this player get an empty seat.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deletePlayer(profile.id);
-            router.back();
-          },
+    Alert.alert(`Delete ${profile.displayName}?`, t.deletePlayerBody, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          deletePlayer(profile.id);
+          router.back();
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return (
@@ -95,7 +92,7 @@ export default function PlayerEditor() {
         />
         {coreLocked ? (
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
-            To change who is you, turn this on for another player.
+            {t.thisIsMeHint}
           </Text>
         ) : null}
       </SettingsSection>
@@ -127,8 +124,7 @@ export default function PlayerEditor() {
         <SettingsSection title="Recorded games" variant="outlined">
           {profile.career.matchesPlayed === 0 ? (
             <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
-              Stats build when you complete games with this player linked to a seat. Wins use
-              last-player-standing rules.
+              {t.statsFooter}
             </Text>
           ) : (
             <>
@@ -141,7 +137,7 @@ export default function PlayerEditor() {
               {careerAverageFinishPlace(profile.career) !== undefined ? (
                 <Stat
                   label="Avg place"
-                  value={`${careerAverageFinishPlace(profile.career)!.toFixed(1)} (lower is better)`}
+                  value={`${careerAverageFinishPlace(profile.career)!.toFixed(1)} ${t.avgPlaceNote}`}
                 />
               ) : null}
             </>

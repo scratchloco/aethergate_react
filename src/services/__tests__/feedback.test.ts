@@ -98,11 +98,24 @@ describe('submitFeedback', () => {
 });
 
 describe('feedbackErrorMessage', () => {
-  it('uses the Swift wording', () => {
-    expect(feedbackErrorMessage('message_empty')).toBe('Enter a message before sending.');
-    expect(feedbackErrorMessage('network_unavailable')).toBe(
+  it('uses the Swift wording in the Clean voice', () => {
+    expect(feedbackErrorMessage('message_empty', 'clean')).toBe('Enter a message before sending.');
+    expect(feedbackErrorMessage('message_too_long', 'clean')).toBe(
+      'Message is too long. Please shorten it and try again.',
+    );
+    expect(feedbackErrorMessage('network_unavailable', 'clean')).toBe(
       "Couldn't send your report. Check your connection and try again, or email aethergateapp@gmail.com.",
     );
-    expect(feedbackErrorMessage('permission_denied')).toBe(feedbackErrorMessage('unknown'));
+    expect(feedbackErrorMessage('permission_denied', 'clean')).toBe(
+      feedbackErrorMessage('unknown', 'clean'),
+    );
+  });
+
+  it('roasts only the fixable mistakes in the Spicy voice', () => {
+    expect(feedbackErrorMessage('message_empty', 'spicy')).toBe('Type something first.');
+    expect(feedbackErrorMessage('message_too_long', 'spicy')).toBe("That's a novel. Trim it.");
+    expect(feedbackErrorMessage('network_unavailable', 'spicy')).toBe(
+      feedbackErrorMessage('network_unavailable', 'clean'),
+    );
   });
 });

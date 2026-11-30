@@ -1,5 +1,5 @@
 /** The table store: saving the game in progress, Resume Game, Play last pod, recording. */
-import { adjustLife, resetToStartingLife, revive, type GameState } from '../../rules';
+import { adjustLife, resetToStartingLife, revive, voiceText, type GameState } from '../../rules';
 import { KEYS } from '../../storage/keys';
 import { createMemoryKv } from '../../storage/kv';
 import { countMatches } from '../../storage/matches';
@@ -19,7 +19,6 @@ import {
   gameStore,
   launchOptions,
   leaveTable,
-  POD_TOO_SMALL_MESSAGE,
   recordEarlyEndForCurrentGame,
   resumeSavedGame,
   SAVE_DEBOUNCE_MS,
@@ -187,8 +186,11 @@ describe('Play last pod', () => {
   it('refuses a pod with fewer than two players', () => {
     const me = ensureCorePlayer(db);
     const pod = savePod(db, { name: 'Solo', seatProfileIds: [me.id, undefined] });
-    expect(startFromPod(pod.id)).toBe(POD_TOO_SMALL_MESSAGE);
+    expect(startFromPod(pod.id)).toBe(voiceText('spicy').podTooSmall);
     expect(gameStore.getState().game).toBeUndefined();
+    settingsStore.getState().update({ cleanVoice: true });
+    expect(startFromPod(pod.id)).toBe('That pod needs at least two people with seats assigned.');
+    settingsStore.getState().update({ cleanVoice: false });
   });
 
   it('shows no last pod once that pod is deleted', () => {

@@ -65,6 +65,7 @@ import {
   useGame,
   useSettings,
   useTableUi,
+  useVoiceText,
 } from '../../state';
 import { Icon } from '../components';
 import { damageTick, longPressFeedback, tapFeedback } from '../feedback';
@@ -152,6 +153,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const roulette = useTableUi(useShallow((ui) => rouletteSeatView(ui.roulette, index)));
   const { player, role } = view;
   const distractionFree = useSettings((s) => s.distractionFree);
+  const t = useVoiceText();
   const speedCount = useSettings((s) => s.longPressSpeedCount);
   const step = useSettings((s) => s.longPressStep);
   const reduceMotion = useReducedMotion();
@@ -795,13 +797,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
         {number(view.slot0, Math.min(70 * fontScale, numRoom / 1.2))}
         {distractionFree
           ? null
-          : wrapped(
-              'If this reaches 10+, you die!',
-              deathLine * 0.72,
-              subRoom,
-              'medium',
-              secondary,
-            )}
+          : wrapped(t.toxicWarning, deathLine * 0.72, subRoom, 'medium', secondary)}
       </View>
     );
   };
@@ -860,16 +856,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     case 'incomingFocus':
       content = banner(
         'Commander damage received',
-        'If any of these reach 21+, you die!',
+        t.commanderReceivedWarning,
         'Commander Received',
       );
       break;
     case 'outgoingFocus':
-      content = banner(
-        'Commander damage dealt',
-        'What you’ve dealt to each opponent.',
-        'Commander Dealt',
-      );
+      content = banner('Commander damage dealt', t.commanderDealtCaption, 'Commander Dealt');
       break;
     case 'commanderEditor':
       content = editorView();

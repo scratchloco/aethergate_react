@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { useSettings } from '../../src/state';
+import { useSettings, useVoiceText } from '../../src/state';
 import { Row } from '../../src/ui/components';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 import { VersionFooter } from '../../src/ui/settings/VersionFooter';
@@ -14,6 +14,7 @@ import { space } from '../../src/ui/theme';
  */
 export default function SettingsHub() {
   const devMode = useSettings((s) => s.devModeEnabled);
+  const t = useVoiceText();
   return (
     <SettingsPage
       title="Settings"
@@ -23,37 +24,33 @@ export default function SettingsHub() {
       <View style={styles.rows}>
         <Row
           title="General"
-          subtitle="Distraction-free mode, auto-death, and burst size."
+          subtitle={t.settingsGeneral}
           onPress={() => router.push('/settings/general')}
         />
         <Row
           title="Pod People"
-          subtitle="Your regulars, pods, and match stats."
+          subtitle={t.settingsPeople}
           onPress={() => router.push('/settings/people')}
         />
         <Row
           title="Game History"
-          subtitle="Finished games and who won them."
+          subtitle={t.settingsHistory}
           onPress={() => router.push('/history')}
         />
         <Row
           title="Play shortcuts"
-          subtitle="Dice, timers, and burger-menu chaos."
+          subtitle={t.settingsShortcuts}
           onPress={() => router.push('/settings/shortcuts')}
         />
         <Row
           title="Quips"
-          subtitle="What we yell when you're slow or dead."
+          subtitle={t.settingsQuips}
           onPress={() => router.push('/settings/quips')}
         />
-        <Row
-          title="Help"
-          subtitle="Gestures, setup, and hidden table tricks."
-          onPress={() => router.push('/settings/help')}
-        />
+        <Row title="Help" subtitle={t.settingsHelp} onPress={() => router.push('/settings/help')} />
         <Row
           title="Bug / Feedback"
-          subtitle="Report a bug, share feedback, or request a feature. Sent directly to the team."
+          subtitle={t.settingsFeedback}
           accessibilityLabel="Bug and feedback. Report a bug, share feedback, or request a feature."
           onPress={() => router.push('/settings/feedback')}
         />

@@ -5,7 +5,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { PlayerProfile } from '../../state';
+import { useVoiceText, type PlayerProfile } from '../../state';
 import { Badge, Icon, Row, SheetPage } from '../components';
 import { color, maxFontScale, space, type } from '../theme';
 
@@ -33,6 +33,7 @@ export function PlayerPickerPage({
   onBack,
   title = 'Choose player',
 }: Props) {
+  const t = useVoiceText();
   const check = <Icon name="selected" size={CHECK} color={color.accent} />;
   return (
     <SheetPage
@@ -70,10 +71,10 @@ export function PlayerPickerPage({
           <View style={styles.empty}>
             <Icon name="addPerson" size={EMPTY_ICON} color={color.text.secondary} />
             <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
-              No saved players
+              {t.pickerEmptyTitle}
             </Text>
             <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.body]}>
-              Tap + to add someone, then choose them from the list.
+              {t.pickerEmptyBody}
             </Text>
           </View>
         ) : null}

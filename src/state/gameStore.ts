@@ -10,10 +10,7 @@ import {
   applySavedProfileToSeat,
   createEnv,
   createGame,
-  FALLBACK_DEATH_QUIP,
-  FALLBACK_GO_LAST_QUIP,
-  FALLBACK_PACE_QUIP,
-  FALLBACK_VICTORY_QUIP,
+  FALLBACK_QUIPS,
   flushPendingDeathsForAutoDeathOn,
   hasMatchProgress,
   isResumable,
@@ -27,7 +24,6 @@ import {
   type EarlyEndChoice,
   type GameState,
   type LifeLogEntry,
-  type QuipPoolKind,
   type StoredQuip,
   type RecordedMatch,
   resultKindOf,
@@ -51,11 +47,10 @@ import { getLastPodId, setForceConfigureNewGame, setLastPodId } from '../storage
 import { services } from './services';
 import { NSFW_QUIPS_SUPPORTED, quipsStore } from './quipsStore';
 import { onSettingsChange, settingsStore } from './settingsStore';
+import { currentVoice, currentVoiceText } from './voice';
 
 /** Wait this long after the last change before writing the table (blueprint: 500 ms). */
 export const SAVE_DEBOUNCE_MS = 500;
-
-export const POD_TOO_SMALL_MESSAGE = 'That pod needs at least two people with seats assigned.';
 
 type GameStore = {
   game?: GameState;
@@ -80,9 +75,11 @@ function allowNSFW(): boolean {
   return NSFW_QUIPS_SUPPORTED && settingsStore.getState().settings.allowNSFWQuips;
 }
 
-/** A random line from one of the player's quip lists. */
-function randomQuip(kind: QuipPoolKind, fallback: string): string {
-  return pickQuip(usableQuips(kind, quipsStore.getState().pools[kind]), allowNSFW(), fallback);
+/** A random line from one of the player's quip lists, in the current voice. */
+function randomQuip(kind: keyof typeof FALLBACK_QUIPS): string {
+  const voice = currentVoice();
+  const lines = usableQuips(kind, quipsStore.getState().pools[kind], voice);
+  return pickQuip(lines, allowNSFW(), FALLBACK_QUIPS[kind][voice]);
 }
 
 /** The rules' view of the outside world: current settings, clock and ids. */
@@ -93,23 +90,23 @@ export function rulesEnv(): RulesEnv {
     autoDeath,
     now,
     newId,
-    randomDeathQuip: () => randomQuip('defeat', FALLBACK_DEATH_QUIP),
+    randomDeathQuip: () => randomQuip('defeat'),
   });
 }
 
 /** A line for the victory screen. */
 export function randomVictoryQuip(): string {
-  return randomQuip('victory', FALLBACK_VICTORY_QUIP);
+  return randomQuip('victory');
 }
 
 /** A line for the pace nudge. */
 export function randomPaceQuip(): string {
-  return randomQuip('pace', FALLBACK_PACE_QUIP);
+  return randomQuip('pace');
 }
 
 /** A line for a seat that has to go last in the go-first roulette. */
 export function randomGoLastQuip(): string {
-  return randomQuip('startingPlayer', FALLBACK_GO_LAST_QUIP);
+  return randomQuip('startingPlayer');
 }
 
 /** The launch logo's hidden lines, in the player's order (only lines that are on). */
@@ -307,11 +304,11 @@ export function startFromPod(
 ): string | undefined {
   const { db, kv } = services();
   const pod = getPod(db, podId);
-  if (!pod) return 'That pod no longer exists.';
+  if (!pod) return currentVoiceText().podMissing;
   const profiles = podPlayerIds(pod)
     .map((id) => getProfile(db, id))
     .filter((p) => p !== undefined);
-  if (profiles.length < 2) return POD_TOO_SMALL_MESSAGE;
+  if (profiles.length < 2) return currentVoiceText().podTooSmall;
   const game = seatingFromProfiles(profiles, rulesEnv(), { startingLife, podId: pod.id });
   setLastPodId(kv, pod.id);
   begin(game);

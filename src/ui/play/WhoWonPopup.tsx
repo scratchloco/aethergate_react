@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { sideName, standingSides, type EarlyEndChoice } from '../../rules';
-import { useGame } from '../../state';
+import { useGame, useVoiceText } from '../../state';
 import { SecondaryButton } from '../components';
 import { color, maxFontScale, space, type } from '../theme';
 import { TablePopup } from './TablePopup';
@@ -15,6 +15,7 @@ import { TablePopup } from './TablePopup';
 type Props = { onChoose: (choice: EarlyEndChoice) => void; onCancel: () => void };
 
 export function WhoWonPopup({ onChoose, onCancel }: Props) {
+  const t = useVoiceText();
   // One button per player, or per team in Two-Headed Giant ("Ana & Ben").
   const standing = useGame(
     useShallow((g) => (g ? standingSides(g).map((side) => `${side[0]}:${sideName(g, side)}`) : [])),
@@ -25,7 +26,7 @@ export function WhoWonPopup({ onChoose, onCancel }: Props) {
   return (
     <TablePopup title="Who won?" closeLabel="Keep playing" onClose={onCancel}>
       <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.body]}>
-        This game isn’t over yet. Pick the winner or call it a draw to save it to Game History.
+        {t.whoWonBody}
       </Text>
       <View style={styles.group}>
         {standing.map(({ i, name }) => (

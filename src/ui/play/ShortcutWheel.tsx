@@ -19,7 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { formatGameClock } from '../../rules';
-import type { WheelShortcut } from '../../state';
+import { useVoiceText, type WheelShortcut } from '../../state';
 import { Icon, type IconName } from '../components';
 import { tapFeedback } from '../feedback';
 import {
@@ -72,6 +72,7 @@ type Props = {
 };
 
 export function ShortcutWheel({ shortcuts, center, startedAt, preview, onSelect, onClose }: Props) {
+  const t = useVoiceText();
   const { width, height } = useWindowDimensions();
   const hub = center ?? { x: width / 2, y: height / 2 };
   const points = wheelPlacements(shortcuts.length, hub);
@@ -97,7 +98,7 @@ export function ShortcutWheel({ shortcuts, center, startedAt, preview, onSelect,
       {shortcuts.length === 0 ? (
         <View style={[StyleSheet.absoluteFill, styles.centered]} pointerEvents="none">
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.rowTitle, styles.secondary]}>
-            No shortcuts enabled
+            {t.wheelEmpty}
           </Text>
         </View>
       ) : (
