@@ -19,7 +19,9 @@ export const SWAP_FLASH_SCALE = 1.05;
 export type TableGeometry = {
   frames: SeatFrame[];
   table: { width: number; height: number };
+  /** The screen area the table fills, starting `offsetY` from the top of the screen. */
   screen: { width: number; height: number };
+  offsetY: number;
   rotated: boolean;
 };
 
@@ -32,7 +34,12 @@ export function screenMoveToTable(dx: number, dy: number, rotated: boolean): Poi
 /** The seat under a finger at screen point (`x`, `y`), other than `source`. -1 for none. */
 export function dropTarget(geometry: TableGeometry, x: number, y: number, source: number): number {
   'worklet';
-  const p = screenToTable({ x, y }, geometry.table, geometry.screen, geometry.rotated);
+  const p = screenToTable(
+    { x, y: y - geometry.offsetY },
+    geometry.table,
+    geometry.screen,
+    geometry.rotated,
+  );
   for (const f of geometry.frames) {
     if (f.playerIndex === source) continue;
     if (p.x >= f.x && p.x <= f.x + f.width && p.y >= f.y && p.y <= f.y + f.height) {

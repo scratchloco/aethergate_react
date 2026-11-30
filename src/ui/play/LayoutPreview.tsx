@@ -1,6 +1,6 @@
 /**
  * A small picture of a table layout: one numbered rounded box per seat, rows as they sit at
- * the table (far side on top). Port of `layoutPreview` in `TableLayoutPickerSheet.swift`.
+ * the table (far side on top), or columns side by side for column layouts. Port of `layoutPreview` in `TableLayoutPickerSheet.swift`.
  */
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -15,9 +15,12 @@ type Props = { style: TableLayoutStyle; playerCount: number };
 export function LayoutPreview({ style, playerCount }: Props) {
   const layout = tableLayout(style, playerCount);
   return (
-    <View style={styles.grid} accessible={false}>
+    <View style={[styles.grid, layout.columns && styles.gridColumns]} accessible={false}>
       {layout.rows.map((row, r) => (
-        <View key={r} style={styles.row}>
+        <View
+          key={r}
+          style={layout.columns ? [styles.column, { flex: row.weight ?? 1 }] : styles.row}
+        >
           {row.cells.map((cell) => (
             <View key={cell.playerIndex} style={[styles.seat, { flex: cellFlex(row, cell) }]}>
               <Text maxFontSizeMultiplier={maxFontScale} style={[type.badge, styles.number]}>
@@ -33,7 +36,9 @@ export function LayoutPreview({ style, playerCount }: Props) {
 
 const styles = StyleSheet.create({
   grid: { flex: 1, gap: space.xs },
+  gridColumns: { flexDirection: 'row' },
   row: { flex: 1, flexDirection: 'row', gap: space.xs },
+  column: { flexDirection: 'column', gap: space.xs },
   seat: {
     minHeight: MIN_CELL_HEIGHT,
     borderRadius: radius.small,

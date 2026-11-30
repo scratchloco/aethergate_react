@@ -10,7 +10,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
-import type { SeatFrame } from '../../rules';
+import { FACING_DEGREES, type SeatFacing, type SeatFrame } from '../../rules';
 import { useGame, useSettings } from '../../state';
 import { color, roundedFamily, stroke } from '../theme';
 import { seatTextSizes } from './geometry';
@@ -26,12 +26,13 @@ type Props = {
   /** Seat being dragged, once JavaScript knows (undefined otherwise). */
   index: number | undefined;
   frame: SeatFrame | undefined;
-  isTopRow: boolean;
+  /** Which way the seat being dragged reads. */
+  facing: SeatFacing;
   cornerRadius: number;
   fontScale: number;
 };
 
-function ReorderGhostView({ index, frame, isTopRow, cornerRadius, fontScale }: Props) {
+function ReorderGhostView({ index, frame, facing, cornerRadius, fontScale }: Props) {
   const player = useGame((g) => (index === undefined ? undefined : g?.players[index]));
   const distractionFree = useSettings((s) => s.distractionFree);
   const target = index ?? -2;
@@ -48,10 +49,14 @@ function ReorderGhostView({ index, frame, isTopRow, cornerRadius, fontScale }: P
   }, [target]);
 
   if (!frame || !player) return null;
-  const sizes = seatTextSizes(frame.height, fontScale, !distractionFree, distractionFree);
+  // A seat facing a short end reads across its height.
+  const sideways = facing === 'left' || facing === 'right';
+  const across = sideways ? frame.height : frame.width;
+  const tall = sideways ? frame.width : frame.height;
+  const sizes = seatTextSizes(tall, fontScale, !distractionFree, distractionFree);
   const textColor = seatTextHex(player);
   const life = String(player.currentLife);
-  const lifeSize = Math.min(sizes.life, (frame.width * TEXT_WIDTH_SHARE) / (life.length * 0.62));
+  const lifeSize = Math.min(sizes.life, (across * TEXT_WIDTH_SHARE) / (life.length * 0.62));
 
   return (
     <Animated.View
@@ -69,7 +74,12 @@ function ReorderGhostView({ index, frame, isTopRow, cornerRadius, fontScale }: P
         follow,
       ]}
     >
-      <View style={[styles.center, isTopRow && styles.flipped, { gap: sizes.spacing }]}>
+      <View
+        style={[
+          styles.center,
+          { gap: sizes.spacing, transform: [{ rotate: `${FACING_DEGREES[facing]}deg` }] },
+        ]}
+      >
         <Text
           allowFontScaling={false}
           style={[
@@ -87,7 +97,7 @@ function ReorderGhostView({ index, frame, isTopRow, cornerRadius, fontScale }: P
             minimumFontScale={0.5}
             style={[
               styles.name,
-              { color: textColor, fontSize: sizes.name, maxWidth: frame.width * TEXT_WIDTH_SHARE },
+              { color: textColor, fontSize: sizes.name, maxWidth: across * TEXT_WIDTH_SHARE },
             ]}
           >
             {player.name}
@@ -109,7 +119,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  flipped: { transform: [{ rotate: '180deg' }] },
   life: { fontFamily: roundedFamily, fontWeight: '700', textAlign: 'center' },
   name: { fontFamily: roundedFamily, fontWeight: '500', textAlign: 'center' },
 });

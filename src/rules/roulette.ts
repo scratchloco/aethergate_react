@@ -22,8 +22,21 @@ export const ROULETTE_ROUND_GAP_MS = 350;
 /** Reduce Motion or a skip: the quip shows at once and stays this long. */
 export const ROULETTE_QUICK_HOLD_MS = 600;
 
-/** Seats in a ring: the far-side row left to right, then the near rows right to left. */
+/**
+ * Seats in a ring: the far-side row left to right, then the near rows right to left.
+ * Column layouts: each column's top seat left to right, then the rest right to left, bottom up.
+ */
 export function rouletteSeatOrder(layout: TableLayout): number[] {
+  if (layout.columns) {
+    const top = layout.rows.map((c) => c.cells[0]?.playerIndex).filter((i) => i !== undefined);
+    const rest = [...layout.rows].reverse().flatMap((c) =>
+      c.cells
+        .slice(1)
+        .map((cell) => cell.playerIndex)
+        .reverse(),
+    );
+    return [...top, ...rest];
+  }
   const top: number[] = [];
   const rest: number[] = [];
   for (const row of layout.rows) {

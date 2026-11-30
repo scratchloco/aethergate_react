@@ -7,6 +7,7 @@ import {
   DISTRACTION_FREE_LIFE_SCALE,
   seatTextSizes,
   shouldRotateTable,
+  tableSize,
 } from '../geometry';
 import { rgbToHex } from '../seatColors';
 
@@ -101,5 +102,30 @@ describe('tap total chip slot', () => {
 
   it('short totals keep the full size', () => {
     expect(chipSlotSize(20, 2, 48, chrome).fontSize).toBe(20);
+  });
+});
+
+describe('table size', () => {
+  it('runs edge to edge without the island inset', () => {
+    expect(tableSize(390, 844, 0)).toEqual({
+      width: 844,
+      height: 390,
+      rotated: true,
+      area: { width: 390, height: 844 },
+      offsetY: 0,
+    });
+  });
+  it('Avoid Dynamic Island takes the top inset off the top only', () => {
+    // iPhone 15: 59 pt top inset. The table runs from 59 down to the bottom, 785 long.
+    expect(tableSize(390, 844, 59)).toEqual({
+      width: 785,
+      height: 390,
+      rotated: true,
+      area: { width: 390, height: 785 },
+      offsetY: 59,
+    });
+  });
+  it('unturned tables lose the inset from their height', () => {
+    expect(tableSize(844, 390, 20)).toMatchObject({ width: 844, height: 370, offsetY: 20 });
   });
 });

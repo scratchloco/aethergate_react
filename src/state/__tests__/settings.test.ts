@@ -97,12 +97,12 @@ describe('settings', () => {
     const kv = createMemoryKv();
     const next = updateSettings(
       DEFAULT_SETTINGS,
-      layoutStylePatch(DEFAULT_SETTINGS, 4, 'splitBands'),
+      layoutStylePatch(DEFAULT_SETTINGS, 4, 'pinwheel'),
     );
     saveSettings(kv, next, DEFAULT_SETTINGS);
-    expect(kv.dump()).toEqual({ [KEYS.tableLayoutStyleByPlayerCount]: '{"4":"splitBands"}' });
+    expect(kv.dump()).toEqual({ [KEYS.tableLayoutStyleByPlayerCount]: '{"4":"pinwheel"}' });
     const loaded = loadSettings(kv);
-    expect(layoutStyleFor(loaded, 4)).toBe('splitBands');
+    expect(layoutStyleFor(loaded, 4)).toBe('pinwheel');
     expect(layoutStyleFor(loaded, 5)).toBe('classic');
   });
 
@@ -119,5 +119,21 @@ describe('settings', () => {
       loadSettings(createMemoryKv({ [KEYS.tableLayoutStyleByPlayerCount]: '[1,2]' }))
         .tableLayoutStyles,
     ).toEqual({});
+  });
+
+  it('remembers Avoid Dynamic Island', () => {
+    const kv = createMemoryKv();
+    const next = updateSettings(DEFAULT_SETTINGS, { avoidDynamicIsland: true });
+    saveSettings(kv, next, DEFAULT_SETTINGS);
+    expect(loadSettings(kv).avoidDynamicIsland).toBe(true);
+    expect(DEFAULT_SETTINGS.avoidDynamicIsland).toBe(false);
+  });
+
+  it('remembers game time beside the island', () => {
+    const kv = createMemoryKv();
+    const next = updateSettings(DEFAULT_SETTINGS, { topGameClock: true });
+    saveSettings(kv, next, DEFAULT_SETTINGS);
+    expect(loadSettings(kv).topGameClock).toBe(true);
+    expect(DEFAULT_SETTINGS.topGameClock).toBe(false);
   });
 });

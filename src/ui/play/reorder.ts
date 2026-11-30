@@ -28,6 +28,7 @@ export const tableGeometry = makeMutable<TableGeometry>({
   frames: [],
   table: { width: 0, height: 0 },
   screen: { width: 0, height: 0 },
+  offsetY: 0,
   rotated: false,
 });
 
