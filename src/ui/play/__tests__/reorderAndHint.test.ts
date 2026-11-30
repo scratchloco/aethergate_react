@@ -11,6 +11,7 @@ import {
   hintDecision,
   playHint,
 } from '../swipeHint';
+import { tableSize } from '../geometry';
 import { screenToTable, tableToScreen } from '../wheelGeometry';
 
 describe('seat frames', () => {
@@ -73,6 +74,7 @@ describe('seat reorder on a turned table', () => {
       frames: seatFrames(tableLayout('classic', 4), table.width, table.height, 4),
       table,
       screen,
+      offsetY: 0,
       rotated: true,
     };
     const center = (i: number) => {
@@ -83,6 +85,29 @@ describe('seat reorder on a turned table', () => {
     expect(dropTarget(geometry, over3.x, over3.y, 0)).toBe(3);
     const over0 = center(0);
     expect(dropTarget(geometry, over0.x, over0.y, 0)).toBe(-1);
+  });
+
+  it('finds the seat when Avoid Dynamic Island moves the table down', () => {
+    // iPhone 15 with a 59 pt island inset: the table fills the screen below 59.
+    const placed = tableSize(390, 844, 59);
+    const t = { width: placed.width, height: placed.height };
+    const geometry = {
+      frames: seatFrames(tableLayout('classic', 4), t.width, t.height, 4),
+      table: t,
+      screen: placed.area,
+      offsetY: placed.offsetY,
+      rotated: true,
+    };
+    for (const f of geometry.frames) {
+      const p = tableToScreen(
+        { x: f.x + f.width / 2, y: f.y + f.height / 2 },
+        t,
+        placed.area,
+        true,
+      );
+      const source = f.playerIndex === 0 ? 1 : 0;
+      expect(dropTarget(geometry, p.x, p.y + placed.offsetY, source)).toBe(f.playerIndex);
+    }
   });
 });
 

@@ -33,7 +33,7 @@ export type Settings = {
   seatSwipeHintHasShown: boolean;
   /** Shows Developer Settings. Unlocked by tapping the version in Settings 5 times. */
   devModeEnabled: boolean;
-  /** Keeps the table's ends clear of the Dynamic Island (set in New Game Setup). */
+  /** Keeps the top of the table clear of the Dynamic Island (set in New Game Setup). */
   avoidDynamicIsland: boolean;
   /** Table layout chosen per player count ("4" -> "splitBands"). Missing counts use Classic. */
   tableLayoutStyles: Partial<Record<string, TableLayoutStyle>>;

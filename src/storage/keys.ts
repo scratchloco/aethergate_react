@@ -40,6 +40,6 @@ export const KEYS = {
   gameLifeLog: 'game.lifeLog',
   /** New in the rebuild (step 13): hidden Developer Settings unlocked from the version number. */
   devModeEnabled: 'app.devMode.enabled',
-  /** New in the rebuild: shrink the table so no seat sits under the Dynamic Island. */
+  /** New in the rebuild: move the table's top down so no seat sits under the Dynamic Island. */
   avoidDynamicIsland: 'app.table.avoidDynamicIsland',
 } as const;

@@ -107,13 +107,25 @@ describe('tap total chip slot', () => {
 
 describe('table size', () => {
   it('runs edge to edge without the island inset', () => {
-    expect(tableSize(390, 844, 0)).toEqual({ width: 844, height: 390, rotated: true });
+    expect(tableSize(390, 844, 0)).toEqual({
+      width: 844,
+      height: 390,
+      rotated: true,
+      area: { width: 390, height: 844 },
+      offsetY: 0,
+    });
   });
-  it('Avoid Dynamic Island takes the top inset off both ends of the table', () => {
-    // iPhone 15: 59 pt top inset. 844 - 2 * 59 = 726.
-    expect(tableSize(390, 844, 59)).toEqual({ width: 726, height: 390, rotated: true });
+  it('Avoid Dynamic Island takes the top inset off the top only', () => {
+    // iPhone 15: 59 pt top inset. The table runs from 59 down to the bottom, 785 long.
+    expect(tableSize(390, 844, 59)).toEqual({
+      width: 785,
+      height: 390,
+      rotated: true,
+      area: { width: 390, height: 785 },
+      offsetY: 59,
+    });
   });
   it('unturned tables lose the inset from their height', () => {
-    expect(tableSize(844, 390, 20)).toEqual({ width: 844, height: 350, rotated: false });
+    expect(tableSize(844, 390, 20)).toMatchObject({ width: 844, height: 370, offsetY: 20 });
   });
 });

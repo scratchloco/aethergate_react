@@ -273,7 +273,7 @@ function SetupFlow({ initialPlayerCount, onClose, onStart, onQuickstart }: Requi
         <Toggle
           label="Avoid Dynamic Island"
           value={avoidIsland}
-          hint="Pulls the table in from the screen ends so no seat sits under the Dynamic Island"
+          hint="Moves the top of the table down so no seat sits under the Dynamic Island"
           onChange={(on) => {
             tapFeedback();
             updateSettingsNow({ avoidDynamicIsland: on });

@@ -23,7 +23,7 @@ Launch screen
 
 - The phone is held **portrait**, but the table is drawn **sideways**: when the window is taller than wide, the whole table is rotated 90 degrees so seats sit along the long edges like a real table. Safe-area insets are remapped to match.
 - Seats on the far side ("top row") are turned 180 degrees so each player reads their own seat.
-- Avoid Dynamic Island (New Game Setup toggle, remembered, off by default) pulls both ends of the table in by the top safe-area inset so no seat sits under the island.
+- Avoid Dynamic Island (New Game Setup toggle, remembered, off by default) moves the top of the table down by the top safe-area inset so no seat sits under the island; the table still reaches the bottom of the screen.
 - Seats are laid out by `rules/layout.ts`. Gutter 4 pt. Seat corner radius 75 (scales with text size). Seat outline 1.5 pt in the seat's color, black fill.
 - Layout styles, saved per player count:
 

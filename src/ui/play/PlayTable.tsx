@@ -5,8 +5,8 @@
  *
  * The table runs edge to edge (no safe-area margins, Casper's choice in PR #6): the seats'
  * big rounded corners follow the screen corners, and seat content sits in the middle,
- * clear of the notch and home bar. Avoid Dynamic Island (New Game Setup) pulls both ends of
- * the table in by the top safe-area inset so no seat sits under the island.
+ * clear of the notch and home bar. Avoid Dynamic Island (New Game Setup) moves the top of
+ * the table down by the top safe-area inset so no seat sits under the island.
  */
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -110,11 +110,11 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const hubScreen = tableToScreen(
     hub,
     { width: tableWidth, height: tableHeight },
-    { width, height },
+    table.area,
     rotate,
   );
   const hubX = measured ? hubScreen.x : undefined;
-  const hubY = measured ? hubScreen.y : undefined;
+  const hubY = measured ? hubScreen.y + table.offsetY : undefined;
   useEffect(() => {
     setTableUi({
       hubCenter: hubX === undefined || hubY === undefined ? undefined : { x: hubX, y: hubY },
@@ -128,7 +128,8 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
     tableGeometry.set({
       frames: seatFrames(layout, gridW, gridH, SEAT_GUTTER),
       table: { width: tableWidth, height: tableHeight },
-      screen: { width, height },
+      screen: table.area,
+      offsetY: table.offsetY,
       rotated: rotate,
     });
     // `layout` is rebuilt each render; its style and player count are what matter.
@@ -169,7 +170,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
             width: tableWidth,
             height: tableHeight,
             left: (width - tableWidth) / 2,
-            top: (height - tableHeight) / 2,
+            top: table.offsetY + (table.area.height - tableHeight) / 2,
             transform: rotate ? [{ rotate: '90deg' }] : [],
           },
         ]}

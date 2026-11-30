@@ -11,19 +11,31 @@ export function shouldRotateTable(width: number, height: number): boolean {
   return height > width;
 }
 
+export type TablePlacement = {
+  /** The table's size before it is turned. */
+  width: number;
+  height: number;
+  rotated: boolean;
+  /** The part of the screen the table fills: everything below `offsetY`. */
+  area: { width: number; height: number };
+  offsetY: number;
+};
+
 /**
- * The table's size before it is turned. `islandInset` (the screen's top safe-area inset, or 0)
- * comes off both the top and bottom of the screen, so the table stays centered and clear of
- * the Dynamic Island at the top and the home bar at the bottom.
+ * Where the table goes on a `width` x `height` screen. `islandInset` (the screen's top
+ * safe-area inset, or 0) comes off the top only, so the table clears the Dynamic Island and
+ * still reaches the bottom of the screen.
  */
-export function tableSize(
-  width: number,
-  height: number,
-  islandInset: number,
-): { width: number; height: number; rotated: boolean } {
+export function tableSize(width: number, height: number, islandInset: number): TablePlacement {
   const rotated = shouldRotateTable(width, height);
-  const tall = Math.max(0, height - 2 * Math.max(0, islandInset));
-  return rotated ? { width: tall, height: width, rotated } : { width, height: tall, rotated };
+  const offsetY = Math.min(height, Math.max(0, islandInset));
+  const tall = height - offsetY;
+  return {
+    ...(rotated ? { width: tall, height: width } : { width, height: tall }),
+    rotated,
+    area: { width, height: tall },
+    offsetY,
+  };
 }
 
 /** Text size multiplier: follows the system text size like `@ScaledMetric`, with a cap. */
