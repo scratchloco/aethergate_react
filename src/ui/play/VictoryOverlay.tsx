@@ -17,7 +17,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { useVoiceText } from '../../state';
 import { Icon } from '../components';
 import { alpha, color, maxFontScale, opacity, space, type } from '../theme';
 
@@ -31,7 +30,6 @@ const BACKDROP = alpha(color.field, 0.92);
 type Props = { winnerName: string; quip: string; onClose: () => void };
 
 export function VictoryOverlay({ winnerName, quip, onClose }: Props) {
-  const t = useVoiceText();
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -145,10 +143,10 @@ export function VictoryOverlay({ winnerName, quip, onClose }: Props) {
             </Text>
           ) : null}
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.tertiary]}>
-            {t.victorySaved}
+            Saved to match history
           </Text>
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.hint]}>
-            {t.victoryDismiss}
+            Tap anywhere to continue
           </Text>
         </View>
       </Animated.View>

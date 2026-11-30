@@ -28,7 +28,6 @@ Key names are kept from Swift so a future import (decision 1) stays simple.
 | `app.hubWheel.countdownSeconds` | int | 90 | Clamped 10 to 600; UI offers 60, 90, 180, 300, 600, 900 (decision 5 adds 90) |
 | `app.tableLayoutStyleByPlayerCount` | map count to style | all Classic | Unsupported style for a count falls back to Classic |
 | `app.quips.allowNSFW` | bool | false | |
-| `app.voice.clean` | bool | false | New in the rebuild (two voices): on = Clean voice, off = Spicy (the default) |
 | `app.defeatQuips`, `app.paceNudge.quips`, `app.victory.quips`, `app.startingPlayer.loserQuips` | QuipLine[] | catalog | See quips |
 | `app.launchLogo.secretQuips` | QuipLine[] | catalog | Order matters; per-line on/off |
 | `app.seatSwipeHint.hasShown` | bool | false | Replay request is in memory only |

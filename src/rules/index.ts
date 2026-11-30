@@ -13,7 +13,6 @@ export * from './savedGame';
 export * from './recording';
 export * from './layout';
 export * from './quips';
-export * from './voice';
 export * from './roulette';
 export * from './pace';
 export * from './lifeLog';

@@ -5,7 +5,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { lifeLogChange } from '../../rules';
-import { useLifeLog, useVoiceText } from '../../state';
+import { useLifeLog } from '../../state';
 import { formatClockTime } from '../settings/dates';
 import { color, maxFontScale, numbers, space, stroke, type } from '../theme';
 import { TablePopup } from './TablePopup';
@@ -13,14 +13,13 @@ import { TablePopup } from './TablePopup';
 type Props = { onClose: () => void };
 
 export function LifeLogPopup({ onClose }: Props) {
-  const t = useVoiceText();
   const log = useLifeLog();
   const newestFirst = [...log].reverse();
   return (
     <TablePopup title="Life log" onClose={onClose} maxWidth={340}>
       {newestFirst.length === 0 ? (
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
-          {t.lifeLogEmpty}
+          No life changes yet. They show here as you play, newest first.
         </Text>
       ) : (
         <View>
@@ -61,7 +60,7 @@ export function LifeLogPopup({ onClose }: Props) {
         </View>
       )}
       <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.tertiary]}>
-        {t.lifeLogFooter}
+        Only this game, kept on this phone. Quick taps on one seat show as one line.
       </Text>
     </TablePopup>
   );

@@ -18,7 +18,6 @@ import {
   feedbackReportFailed,
   feedbackReportSubmitted,
 } from '../../src/services/telemetry';
-import { currentVoice, useVoiceText } from '../../src/state';
 import { Chip, LogoLoader, Row, SettingsSection, TextField } from '../../src/ui/components';
 import { successFeedback, tapFeedback } from '../../src/ui/feedback';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
@@ -33,7 +32,6 @@ export default function FeedbackScreen() {
   const [category, setCategory] = useState<FeedbackCategory>('bug');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const t = useVoiceText();
 
   useEffect(() => {
     feedbackFormOpened();
@@ -54,12 +52,14 @@ export default function FeedbackScreen() {
       feedbackReportSubmitted('server', category);
       successFeedback();
       setSending(false);
-      Alert.alert('Thanks!', t.feedbackSentBody, [{ text: 'OK', onPress: () => router.back() }]);
+      Alert.alert('Thanks!', 'We received your report.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
     } catch (error) {
       const code: FeedbackErrorCode = error instanceof FeedbackError ? error.code : 'unknown';
       feedbackReportFailed(category, code);
       setSending(false);
-      Alert.alert("Couldn't send report", feedbackErrorMessage(code, currentVoice()));
+      Alert.alert("Couldn't send report", feedbackErrorMessage(code));
     }
   };
 
@@ -93,7 +93,7 @@ export default function FeedbackScreen() {
       <SettingsSection title="Your message">
         <TextField
           label="Your message"
-          placeholder={t[current.placeholder]}
+          placeholder={current.placeholder}
           value={message}
           onChangeText={setMessage}
           multiline

@@ -9,7 +9,7 @@ import {
   type RecordedMatch,
   type RecordedMatchSeat,
 } from '../../src/rules';
-import { finishedGame, useVoiceText } from '../../src/state';
+import { finishedGame } from '../../src/state';
 import { Icon, SettingsSection } from '../../src/ui/components';
 import { formatMatchDate } from '../../src/ui/settings/dates';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
@@ -21,13 +21,12 @@ const CROWN = 14;
 export default function GameDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [match] = useState(() => finishedGame(id));
-  const t = useVoiceText();
 
   if (!match) {
     return (
       <SettingsPage title="Match">
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.secondary]}>
-          {t.matchMissing}
+          This game is no longer saved.
         </Text>
       </SettingsPage>
     );

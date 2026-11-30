@@ -11,11 +11,8 @@ export function randomId(): string {
   });
 }
 
-/**
- * Last-resort defeat line when no quip was picked (tests, old saves). Fits both voices; the
- * app picks a voiced line from the quip pools (`FALLBACK_QUIPS` when a pool is empty).
- */
-export const FALLBACK_DEATH_QUIP = 'Good game.';
+/** Last-resort defeat line (step 15.5). */
+export const FALLBACK_DEATH_QUIP = 'You died. Statistically, it was your fault.';
 
 /** Builds a rules environment. Anything not given uses the real clock, random ids and Auto-death on. */
 export function createEnv(overrides: Partial<RulesEnv> = {}): RulesEnv {

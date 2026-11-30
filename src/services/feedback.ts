@@ -3,7 +3,6 @@
  * `FeedbackSubmissionService.swift`. The server side (rules and the "email new feedback"
  * function) lives in the Swift repo's `firebase/` folder and already accepts Android.
  */
-import { voiceText, type Voice, type VoiceLineKey } from '../rules/voice';
 import { appBuild, appPlatform, appVersion, deviceLine } from './appInfo';
 import { firebase } from './firebase';
 
@@ -21,26 +20,25 @@ export const FEEDBACK_CATEGORIES: readonly {
   label: string;
   /** Screen-reader name. */
   reportLabel: string;
-  /** The message box placeholder, in the current voice. */
-  placeholder: VoiceLineKey;
+  placeholder: string;
 }[] = [
   {
     value: 'bug',
     label: 'Bug',
     reportLabel: 'Bug report',
-    placeholder: 'bugPlaceholder',
+    placeholder: 'What happened? Steps to reproduce help us fix it faster.',
   },
   {
     value: 'feedback',
     label: 'Feedback',
     reportLabel: 'Feedback',
-    placeholder: 'feedbackPlaceholder',
+    placeholder: "Tell us what you think, what's working well or could be better.",
   },
   {
     value: 'featureRequest',
     label: 'Feature',
     reportLabel: 'Feature request',
-    placeholder: 'featurePlaceholder',
+    placeholder: "Describe the feature you'd like to see in AetherGate.",
   },
 ];
 
@@ -56,13 +54,13 @@ export class FeedbackError extends Error {
 
 const CONNECTION_MESSAGE = `Couldn't send your report. Check your connection and try again, or email ${SUPPORT_EMAIL}.`;
 
-/** What the player sees for each failure (never a raw error). The connection message never changes. */
-export function feedbackErrorMessage(code: FeedbackErrorCode, voice: Voice): string {
+/** What the player sees for each failure (never a raw error). */
+export function feedbackErrorMessage(code: FeedbackErrorCode): string {
   switch (code) {
     case 'message_empty':
-      return voiceText(voice).feedbackEmpty;
+      return 'Enter a message before sending.';
     case 'message_too_long':
-      return voiceText(voice).feedbackTooLong;
+      return 'Message is too long. Please shorten it and try again.';
     default:
       return CONNECTION_MESSAGE;
   }

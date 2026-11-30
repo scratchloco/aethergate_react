@@ -1,17 +1,24 @@
-import type { QuipPoolKind, VoiceText } from '../../rules';
+import type { QuipPoolKind } from '../../rules';
 
-/** Titles and footers for each quip editor (Swift `SettingsQuipsView` sheets). Footers follow the voice. */
-export const QUIP_POOL_INFO: Record<
-  QuipPoolKind,
-  { title: string; footer: (t: VoiceText) => string }
-> = {
-  defeat: { title: 'Defeat quips', footer: (t) => t.defeatPoolFooter },
-  pace: { title: 'Pace quips', footer: (t) => t.pacePoolFooter },
-  startingPlayer: { title: 'Go-last quips', footer: (t) => t.goLastPoolFooter },
-  victory: { title: 'Victory quips', footer: (t) => t.victoryPoolFooter },
+/** Titles and footers for each quip editor (Swift `SettingsQuipsView` sheets). */
+export const QUIP_POOL_INFO: Record<QuipPoolKind, { title: string; footer: string }> = {
+  defeat: { title: 'Defeat quips', footer: 'Shown when a player is eliminated.' },
+  pace: {
+    title: 'Pace quips',
+    footer:
+      'Shown full-screen after no life, commander, or toxic damage for the configured idle time.',
+  },
+  startingPlayer: {
+    title: 'Go-last quips',
+    footer: 'Shown on seats eliminated during the go-first roulette.',
+  },
+  victory: {
+    title: 'Victory quips',
+    footer: 'A random line appears under the winner’s name on the victory screen.',
+  },
   launchLogo: {
     title: 'Secret quips',
-    footer: () => 'Active lines appear in this order when you long-press the launch logo.',
+    footer: 'Active lines appear in this order when you long-press the launch logo.',
   },
 };
 

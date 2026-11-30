@@ -40,6 +40,4 @@ export const KEYS = {
   gameLifeLog: 'game.lifeLog',
   /** New in the rebuild (step 13): hidden Developer Settings unlocked from the version number. */
   devModeEnabled: 'app.devMode.enabled',
-  /** New in the rebuild (two voices): true = Clean voice, false = Spicy (the default). */
-  cleanVoice: 'app.voice.clean',
 } as const;

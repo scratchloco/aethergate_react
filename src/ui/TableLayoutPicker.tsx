@@ -6,19 +6,13 @@
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import {
-  supportedLayoutStyles,
-  TABLE_LAYOUT_INFO,
-  type TableLayoutStyle,
-  type VoiceLineKey,
-} from '../rules';
+import { supportedLayoutStyles, TABLE_LAYOUT_INFO, type TableLayoutStyle } from '../rules';
 import {
   layoutStyleFor,
   layoutStylePatch,
   settingsStore,
   updateSettingsNow,
   useSettings,
-  useVoiceText,
 } from '../state';
 import { Icon, SheetPage } from './components';
 import { tapFeedback } from './feedback';
@@ -63,15 +57,6 @@ export function TableLayoutPicker({ playerCount, onDone }: Props) {
   );
 }
 
-/** Layout descriptions follow the voice; layout names do not. */
-const LAYOUT_SUBTITLE: Record<TableLayoutStyle, VoiceLineKey> = {
-  classic: 'layoutClassic',
-  splitBands: 'layoutSplitBands',
-  focusCenter: 'layoutFocusCenter',
-  onePlusMany: 'layoutOnePlusMany',
-  edhrec: 'layoutEdhrec',
-};
-
 function LayoutCard({
   style,
   playerCount,
@@ -84,12 +69,11 @@ function LayoutCard({
   onPress: () => void;
 }) {
   const info = TABLE_LAYOUT_INFO[style];
-  const subtitle = useVoiceText()[LAYOUT_SUBTITLE[style]];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${info.title} layout`}
-      accessibilityHint={subtitle}
+      accessibilityHint={info.subtitle}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -104,7 +88,7 @@ function LayoutCard({
             {info.title}
           </Text>
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.secondary]}>
-            {subtitle}
+            {info.subtitle}
           </Text>
         </View>
         {selected ? <Icon name="check" size={CHECK_SIZE} color={color.accent} /> : null}

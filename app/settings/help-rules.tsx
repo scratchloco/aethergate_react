@@ -1,11 +1,9 @@
 import { SettingsSection, SubsectionDivider } from '../../src/ui/components';
 import { HelpBullet, HelpTopic } from '../../src/ui/settings/Help';
-import { useVoiceText } from '../../src/state';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 
 /** Help > Rules. Port of `HelpRulesView.swift`. */
 export default function HelpRules() {
-  const t = useVoiceText();
   return (
     <SettingsPage title="Rules">
       <SettingsSection title="Rules">
@@ -18,7 +16,10 @@ export default function HelpRules() {
         </HelpTopic>
         <SubsectionDivider />
         <HelpTopic title="Confirmations">
-          <HelpBullet emphasis="Life at 0:" text={t.helpRulesLifeAtZero} />
+          <HelpBullet
+            emphasis="Life at 0:"
+            text="defeat happens immediately if auto-death is on (Settings > General). Otherwise, tap Did you Die? on that seat. A random defeat quip may appear (Settings > Quips)."
+          />
           <HelpBullet
             emphasis="Commander 21+ and toxic 10+"
             text="always require Did you Die?, regardless of auto-death."

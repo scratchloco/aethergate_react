@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { matchResultLine } from '../../src/rules';
-import { finishedGames, useVoiceText } from '../../src/state';
+import { finishedGames } from '../../src/state';
 import { Badge, Icon } from '../../src/ui/components';
 import { tapFeedback } from '../../src/ui/feedback';
 import { formatMatchDate } from '../../src/ui/settings/dates';
@@ -16,7 +16,6 @@ const CHEVRON = 14;
 /** Game History: finished games, newest first. Port of `GameHistoryView.swift`. */
 export default function GameHistory() {
   const [games, setGames] = useState(finishedGames);
-  const t = useVoiceText();
   useFocusEffect(useCallback(() => setGames(finishedGames()), []));
 
   return (
@@ -32,7 +31,7 @@ export default function GameHistory() {
             No history yet
           </Text>
           <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.center]}>
-            {t.historyEmptyBody}
+            Finished games appear here after someone wins the table.
           </Text>
         </View>
       ) : (

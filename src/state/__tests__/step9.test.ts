@@ -14,7 +14,6 @@ import {
   gameStore,
   launchLogoSecretLines,
   randomPaceQuip,
-  randomVictoryQuip,
   resumeSavedGame,
   startNewGame,
 } from '../gameStore';
@@ -115,28 +114,6 @@ describe('editable quips', () => {
       expect(safeTexts).toContain(randomPaceQuip());
       random.mockRestore();
     }
-  });
-
-  it('Clean voice is off by default, saved, and switches the quips the table picks', () => {
-    expect(settingsStore.getState().settings.cleanVoice).toBe(false);
-    quipsStore.getState().setPool('victory', builtInQuips('victory'));
-    const textsIn = (voice: 'clean' | 'spicy') =>
-      builtInQuips('victory')
-        .filter((l) => l.voice === voice)
-        .map((l) => l.text);
-    const picks = () =>
-      [0, 0.3, 0.6, 0.99999].map((r) => {
-        const random = jest.spyOn(Math, 'random').mockReturnValue(r);
-        const quip = randomVictoryQuip();
-        random.mockRestore();
-        return quip;
-      });
-    for (const q of picks()) expect(textsIn('spicy')).toContain(q);
-    settingsStore.getState().update({ cleanVoice: true });
-    expect(kv.getString(KEYS.cleanVoice)).toBe('true');
-    for (const q of picks()) expect(textsIn('clean')).toContain(q);
-    settingsStore.getState().load();
-    expect(settingsStore.getState().settings.cleanVoice).toBe(true);
   });
 
   it('the launch logo follows the secret editor order and on/off', () => {

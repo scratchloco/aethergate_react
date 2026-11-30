@@ -1,29 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { LONG_PRESS_STEPS, updateSettingsNow, useSettings, useVoiceText } from '../../src/state';
+import { LONG_PRESS_STEPS, updateSettingsNow, useSettings } from '../../src/state';
 import { Chip, SectionFooter, SettingsSection, Toggle } from '../../src/ui/components';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 import { color, maxFontScale, space, type } from '../../src/ui/theme';
 
-/** Settings > General. Port of `SettingsGeneralView.swift`, plus the Clean voice toggle (two voices). */
+/** Settings > General. Port of `SettingsGeneralView.swift`. */
 export default function GeneralSettings() {
   const distractionFree = useSettings((s) => s.distractionFree);
   const autoDeath = useSettings((s) => s.autoDeath);
   const speedCount = useSettings((s) => s.longPressSpeedCount);
   const step = useSettings((s) => s.longPressStep);
-  const cleanVoice = useSettings((s) => s.cleanVoice);
-  const t = useVoiceText();
 
   return (
     <SettingsPage title="General">
-      <SettingsSection title="Voice" footer={t.cleanVoiceHint}>
-        <Toggle
-          label="Clean voice"
-          value={cleanVoice}
-          hint="Switches the app's text and quips to a polite tone. Rules and buttons don't change."
-          onChange={(on) => updateSettingsNow({ cleanVoice: on })}
-        />
-      </SettingsSection>
       <SettingsSection title="Table">
         <Toggle
           label="Distraction free"
@@ -67,7 +57,7 @@ export default function GeneralSettings() {
           </Text>
         </View>
       </SettingsSection>
-      <SectionFooter text={t.generalFooter} />
+      <SectionFooter text="Commander 21+ and toxic 10+ always ask Did you Die? regardless of auto-death." />
     </SettingsPage>
   );
 }

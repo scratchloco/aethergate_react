@@ -11,7 +11,6 @@ import {
   launchOptions,
   resumeSavedGame,
   useQuipPool,
-  useVoiceText,
   type LaunchOptions,
 } from '../src/state';
 import { ActionCard } from '../src/ui/components';
@@ -23,12 +22,12 @@ const LOGO_HOLD_MS = 450;
 
 /**
  * Launch screen. Port of `SessionLaunchView.swift`: logo (hold it for hidden lines), title,
- * welcome text, then Resume Game, New Game and Settings. Resume Game puts the saved table
- * back exactly (blueprint decision 5). Quickstart from Pod lives in New Game Setup and Play
+ * then Resume Game, New Game and Settings, titles only (step 15.5 removed the welcome text and
+ * card subtitles; screen readers still get the details). Resume Game puts the saved table back
+ * exactly (blueprint decision 5). Quickstart from Pod lives in New Game Setup and Play
  * last pod is gone (step 13).
  */
 export default function LaunchScreen() {
-  const t = useVoiceText();
   const [launch, setLaunch] = useState<LaunchOptions>(launchOptions);
   const [secretIndex, setSecretIndex] = useState<number>();
   // The secret editor (Settings > Quips) sets the order and which lines are on.
@@ -74,9 +73,6 @@ export default function LaunchScreen() {
           </Text>
         </View>
 
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.body, styles.text]}>
-          {t.homeTagline}
-        </Text>
         {secret ? (
           <Text
             accessibilityLiveRegion="polite"
@@ -92,7 +88,6 @@ export default function LaunchScreen() {
             <ActionCard
               icon="resume"
               title="Resume Game"
-              subtitle={t.homeResumeSubtitle}
               accessibilityLabel={`Resume Game. Continues your saved game with ${saved.playerNames.join(', ')}.`}
               onPress={() => {
                 if (resumeSavedGame()) router.push('/play');
@@ -103,13 +98,12 @@ export default function LaunchScreen() {
           <ActionCard
             icon="newGame"
             title="New Game"
-            subtitle={t.homeNewGameSubtitle}
+            accessibilityHint="Set up seats, or quickstart from a pod."
             onPress={() => router.push('/new-game')}
           />
           <ActionCard
             icon="settings"
             title="Settings"
-            subtitle={t.homeSettingsSubtitle}
             accessibilityLabel="Settings. Open app preferences."
             onPress={() => {
               sessionLaunchAction('settings');
