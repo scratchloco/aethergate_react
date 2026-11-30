@@ -18,6 +18,19 @@ import { tapFeedback } from '../feedback';
 import { color, layout, maxFontScale, opacity, space, stroke, tap, type } from '../theme';
 import { Icon, type IconName } from './Icon';
 
+/**
+ * Screen options for a route that opens as a sheet from the bottom (a separate task with
+ * Done, Cancel or Save, and swipe down on iOS). Pages that go deeper in the same flow push
+ * from the right instead. The sheet's own native view is see-through unless given a color,
+ * so iOS drew a lighter edge at the rounded corners; an opaque black view matches the Swift
+ * sheets. (`style` replaces the default, so it keeps the default full-screen fill.)
+ */
+export const sheetScreenOptions = {
+  presentation: 'modal',
+  animation: 'default',
+  unstable_nativeProps: { style: [StyleSheet.absoluteFill, { backgroundColor: color.field }] },
+} as const;
+
 const BACK_ICON = 18;
 const ACTION_ICON = 20;
 /** Shrinks a long title (Developer Settings) before it truncates. */

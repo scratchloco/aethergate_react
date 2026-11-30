@@ -34,7 +34,7 @@ export default function SettingsHub() {
         <Row
           title="Game History"
           subtitle="Finished games and who won them."
-          onPress={() => router.push('/history')}
+          onPress={() => router.push('/settings/history')}
         />
         <Row
           title="Play shortcuts"
