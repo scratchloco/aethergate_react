@@ -20,6 +20,7 @@ import { withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { closeSeatOptions, hideSeatReorderHandles, swapPlayers } from '../../rules';
+import * as Telemetry from '../../services/telemetry';
 import { applyGame, setTableUi } from '../../state';
 import { Icon } from '../components';
 import { seatReorderArmed, seatReorderPickUp, successFeedback, tapFeedback } from '../feedback';
@@ -81,7 +82,9 @@ function onPickUp(index: number) {
 
 function onSwap(a: number, b: number) {
   successFeedback();
-  applyGame((g) => swapPlayers(g, a, b));
+  applyGame((g) => swapPlayers(g, a, b), {
+    after: (_, next) => Telemetry.seatSwapCompleted(a, b, next),
+  });
   setTableUi({ reorderLiftSeat: undefined });
 }
 

@@ -8,7 +8,7 @@ import { VersionFooter } from '../../src/ui/settings/VersionFooter';
 import { space } from '../../src/ui/theme';
 
 /**
- * Settings hub. Port of `SettingsView.swift`. Bug / Feedback arrives with the Firebase step.
+ * Settings hub. Port of `SettingsView.swift`.
  * Developer Settings (with the style guide) shows only once Dev Mode is on: tap the version
  * number 5 times.
  */
@@ -50,6 +50,12 @@ export default function SettingsHub() {
           title="Help"
           subtitle="Gestures, setup, and hidden table tricks."
           onPress={() => router.push('/settings/help')}
+        />
+        <Row
+          title="Bug / Feedback"
+          subtitle="Report a bug, share feedback, or request a feature. Sent directly to the team."
+          accessibilityLabel="Bug and feedback. Report a bug, share feedback, or request a feature."
+          onPress={() => router.push('/settings/feedback')}
         />
         {devMode ? (
           <Row

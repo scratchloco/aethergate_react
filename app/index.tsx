@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { nextLaunchLogoLine } from '../src/rules';
+import { sessionLaunchAction } from '../src/services/telemetry';
 import {
   launchLogoSecretLines,
   launchOptions,
@@ -109,7 +110,10 @@ export default function LaunchScreen() {
             title="Settings"
             subtitle="Adjust app preferences and managers."
             accessibilityLabel="Settings. Open app preferences."
-            onPress={() => router.push('/settings')}
+            onPress={() => {
+              sessionLaunchAction('settings');
+              router.push('/settings');
+            }}
           />
         </View>
       </ScrollView>

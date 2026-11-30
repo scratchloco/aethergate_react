@@ -28,16 +28,24 @@ const HINT = alpha(color.overlayText, opacity.overlayHint);
 
 // ---- Countdown ----
 
-type CountdownProps = { seconds: number; onClose: () => void };
+/** Why the countdown closed (analytics), and how many whole seconds it ran. */
+export type CountdownCloseReason = 'completed' | 'tap_early';
+
+type CountdownProps = {
+  seconds: number;
+  onClose: (reason: CountdownCloseReason, elapsedSeconds: number) => void;
+};
 
 /** "TIMER", the time left, "Tap anywhere to stop". At zero: success buzz and it closes. */
 export function CountdownOverlay({ seconds, onClose }: CountdownProps) {
   const total = Math.max(1, seconds);
   const [remaining, setRemaining] = useState(total);
   const done = useRef(false);
+  const startedAt = useRef(0);
 
   useEffect(() => {
     const started = Date.now();
+    startedAt.current = started;
     const t = setInterval(() => {
       // Counted from the start, so a late tick never makes the timer run slow.
       const left = total - Math.floor((Date.now() - started) / 1000);
@@ -46,7 +54,7 @@ export function CountdownOverlay({ seconds, onClose }: CountdownProps) {
         done.current = true;
         clearInterval(t);
         successFeedback();
-        onClose();
+        onClose('completed', total);
       }
     }, 250);
     return () => clearInterval(t);
@@ -62,7 +70,8 @@ export function CountdownOverlay({ seconds, onClose }: CountdownProps) {
     if (done.current) return;
     done.current = true;
     tapFeedback();
-    onClose();
+    const elapsed = Math.floor((Date.now() - startedAt.current) / 1000);
+    onClose('tap_early', Math.min(total, Math.max(0, elapsed)));
   }
 
   return (
