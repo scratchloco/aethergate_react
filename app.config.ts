@@ -42,6 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       UIStatusBarHidden: true,
       UIViewControllerBasedStatusBarAppearance: false,
+      ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
