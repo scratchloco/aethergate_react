@@ -6,7 +6,6 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { bootstrapApp } from '../src/state';
-import { prepareFeedback } from '../src/ui/feedback';
 import { color } from '../src/ui/theme';
 
 /**
@@ -37,8 +36,6 @@ bootstrapApp();
 export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(color.field).catch(() => {});
-    // Load the tap click once so the first tap at the table is not late.
-    prepareFeedback();
   }, []);
 
   return (
