@@ -2,7 +2,7 @@ import { SectionFooter, SettingsSection, SubsectionDivider } from '../../src/ui/
 import { HelpBullet, HelpTopic } from '../../src/ui/settings/Help';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
 
-/** Help > Start a game. Port of `HelpStartGameView.swift`, updated for Resume Game and Play last pod. */
+/** Help > Start a game. Port of `HelpStartGameView.swift`, updated for Resume Game (Play last pod was removed in step 13). */
 export default function HelpStartGame() {
   return (
     <SettingsPage title="Start a game">
@@ -11,10 +11,6 @@ export default function HelpStartGame() {
           <HelpBullet
             emphasis="Resume Game"
             text="picks up the game you left, exactly where it was."
-          />
-          <HelpBullet
-            emphasis="Play last pod"
-            text="starts a fresh game with the pod you used last."
           />
           <HelpBullet
             emphasis="New Game"
@@ -28,8 +24,8 @@ export default function HelpStartGame() {
         <SubsectionDivider />
         <HelpTopic title="Saved setup">
           <HelpBullet
-            emphasis="Pod People"
-            text="create players and pods in Settings > Pod People (Player Manager and Pod Manager)."
+            emphasis="People and Pods"
+            text="create players and pods in Settings > People and Pods (Player Manager and Pod Manager)."
           />
           <HelpBullet
             emphasis="Quips"

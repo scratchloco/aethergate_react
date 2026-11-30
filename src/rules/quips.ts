@@ -10,37 +10,32 @@ const line = (text: string, isNSFW = false): QuipLine => ({ text, isNSFW });
 
 /** Shown on a seat that has been knocked out. */
 export const DEFEAT_QUIPS: readonly QuipLine[] = [
-  line('Damn, you died', true),
+  line('You died. Statistically, it was your fault.'),
+  line('Zero life. Zero excuses.'),
+  line("Your deck had potential. You didn't."),
   line('WTH, why did you play that card'),
   line('Next time, play better'),
   line('Oof, that was rough'),
   line("Don't be salty, you played terrible"),
-  line('Better lick next time'),
+  line('Better luck next time'),
   line('Make better decisions'),
   line('Not your best day'),
   line('Never forget who killed you'),
-  line('Fuck around, find out — you found out.', true),
-  line('Holy fuck, how did you lose like that?', true),
-  line('Rest in shit, buddy.', true),
-  line('Dead as hell and twice as ugly on the stack.', true),
-  line("Well, shit — you're dead.", true),
-  line('Zero life, zero dignity.', true),
-  line('Got bent over by the meta — no lube.', true),
-  line('That loss left you sore. Stay down.', true),
 ];
 
 /** Under "Victory" on the win screen. */
 export const VICTORY_QUIPS: readonly QuipLine[] = [
+  line("You won. Don't make it your whole personality."),
+  line("Enjoy it. It won't happen again soon."),
+  line('Winning is easy when everyone else misplays.'),
   line("That's how you close a game."),
   line('Absolute table dominance.'),
-  line('The stack resolved — and you won.'),
+  line('The stack resolved, and you won.'),
   line('Nobody does it like that seat.'),
-  line('GG — go find your next victim.'),
-  line("Fucking beautiful. That's a W.", true),
-  line('Shit, that was dirty — in a good way.', true),
+  line('GG, go find your next victim.'),
 ];
 
-export const FALLBACK_VICTORY_QUIP = 'Victory!';
+export const FALLBACK_VICTORY_QUIP = "You won. Don't make it your whole personality.";
 
 /** With Allow NSFW on, an NSFW line is this many times more likely to be picked. */
 export const NSFW_QUIP_WEIGHT = 4;
@@ -77,44 +72,26 @@ export function pickQuip(
 
 /** Shown full screen when the table has been idle too long, or from the Pace shortcut. */
 export const PACE_QUIPS: readonly QuipLine[] = [
+  line('Any day now.'),
+  line('This turn has lasted longer than your last win.'),
+  line("Thinking harder won't make your hand better."),
   line('Somebody better make a move before I power down.'),
-  line('The table is getting cold — throw hands or pass the turn.'),
+  line('The table is getting cold. Throw hands or pass the turn.'),
   line("Clock's ticking. Shuffle less, smash more."),
   line("If nobody takes damage soon, we're calling a judge named Boredom."),
   line('This game has entered geological time. Do something.'),
   line("I've seen glaciers advance faster than this table."),
   line("Someone take a point of damage so we know you're alive."),
   line("We're not playing Solitaire"),
-  line('Untap, upkeep, draw — then actually do something.'),
+  line('Untap, upkeep, draw, then actually do something.'),
   line('The stack is empty and so is my patience.'),
   line("The board is full and nobody's swinging. Cowards."),
-  line('Less foreplay, more combat step.', true),
-  line('Stop blue-balling the pod and pass combat.', true),
-  line('Fuck the slow roll — swing your board.', true),
-  line("Shit's getting stale. Make a play.", true),
-  line("Damn, y'all — somebody attack somebody.", true),
-  line('What the fuck are we waiting for — permission to think?', true),
-  line("This table's slower than hell. Move.", true),
-  line('Quit stroking off your mana and spend it.', true),
-  line('The only thing taking beats is my will to live.', true),
 ];
 
-export const FALLBACK_PACE_QUIP = 'Do something already.';
+export const FALLBACK_PACE_QUIP = 'Any day now.';
 
 /** Go-first roulette: shown on each seat that has to go after the others. */
 export const GO_LAST_QUIPS: readonly QuipLine[] = [
-  line('The wheel said fuck you, specifically.', true),
-  line('Go last. Skill issue.', true),
-  line('The dice bent you over. No lube.', true),
-  line('Turn order screwed you. Again.', true),
-  line('Not first. Shit luck, buddy.', true),
-  line("You go last. Foreplay's over.", true),
-  line('The dice said no. Deal with it.', true),
-  line('Everyone else goes first. Cry.', true),
-  line('Fuck going first. You wait.', true),
-  line("The pod came. You didn't.", true),
-  line('The dice hate your guts. Sit down.', true),
-  line("You're the encore nobody asked for.", true),
   line('Turn order sends its regrets.'),
   line('The table has spoken. You wait.'),
   line("Go last. Maybe you'll learn something."),
@@ -195,10 +172,16 @@ export function isOrderedPool(kind: QuipPoolKind): boolean {
   return kind === 'launchLogo';
 }
 
-/** The shipped lines with their keys ("defeat.0", "defeat.1", ...). The key doubles as the id. */
+/**
+ * The shipped lines with their keys ("defeat.v2.0", "defeat.v2.1", ...). The key doubles as the
+ * id. The v2 keys came with step 15.5, which deleted the NSFW lines: saved copies
+ * of the old shipped lines ("defeat.3") no longer match and are replaced on load, so an old NSFW
+ * line can't come back under a new line's key. Custom lines are kept. The launch logo lines did
+ * not change and keep their keys ("launchLogo.0"), so the secret editor's order survives.
+ */
 export function builtInQuips(kind: QuipPoolKind): StoredQuip[] {
   return POOL_TEMPLATES[kind].map((t, i) => {
-    const key = `${kind}.${i}`;
+    const key = kind === 'launchLogo' ? `${kind}.${i}` : `${kind}.v2.${i}`;
     return { id: key, text: t.text, isNSFW: t.isNSFW, isEnabled: true, builtInKey: key };
   });
 }

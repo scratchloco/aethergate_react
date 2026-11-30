@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, usePathname } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,16 +13,20 @@ import { color, maxFontScale, opacity, space, stroke, tap, type } from '../../sr
 const EMPTY_ICON = 44;
 const CHEVRON = 14;
 
-/** Game History: finished games, newest first. Port of `GameHistoryView.swift`. */
+/**
+ * Game History: finished games, newest first. Port of `GameHistoryView.swift`.
+ * From the game menu it is its own sheet (Done); inside Settings it is a pushed page (Back).
+ */
 export default function GameHistory() {
   const [games, setGames] = useState(finishedGames);
   useFocusEffect(useCallback(() => setGames(finishedGames()), []));
+  const inSettings = usePathname().startsWith('/settings');
 
   return (
     <SettingsPage
       title="Game history"
-      back={false}
-      action={{ label: 'Done', onPress: () => router.back() }}
+      back={inSettings}
+      action={inSettings ? undefined : { label: 'Done', onPress: () => router.back() }}
     >
       {games.length === 0 ? (
         <View style={styles.empty}>
@@ -49,7 +53,11 @@ export default function GameHistory() {
                   .join(', ')}
                 onPress={() => {
                   tapFeedback();
-                  router.push(`/history/${encodeURIComponent(m.id)}`);
+                  router.push(
+                    inSettings
+                      ? `/settings/history-game?id=${encodeURIComponent(m.id)}`
+                      : `/history/${encodeURIComponent(m.id)}`,
+                  );
                 }}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >

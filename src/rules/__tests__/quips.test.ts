@@ -11,10 +11,11 @@ import {
 
 describe('quips', () => {
   it('leaves NSFW lines out unless allowed', () => {
-    const safe = quipPool(DEFEAT_QUIPS, false);
-    expect(safe.length).toBeGreaterThan(0);
+    const lines: QuipLine[] = [...DEFEAT_QUIPS, { text: 'dirty', isNSFW: true }];
+    const safe = quipPool(lines, false);
+    expect(safe).toHaveLength(DEFEAT_QUIPS.length);
     expect(safe.every((l) => !l.isNSFW)).toBe(true);
-    expect(quipPool(DEFEAT_QUIPS, true)).toHaveLength(DEFEAT_QUIPS.length);
+    expect(quipPool(lines, true)).toHaveLength(lines.length);
   });
 
   it('drops empty lines and trims', () => {

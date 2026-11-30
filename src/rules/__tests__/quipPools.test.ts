@@ -26,7 +26,31 @@ describe('editable quip pools', () => {
   it('ships every line with a stable key', () => {
     const lines = builtInQuips('defeat');
     expect(lines).toHaveLength(DEFEAT_QUIPS.length);
-    expect(lines[3]).toMatchObject({ builtInKey: 'defeat.3', text: DEFEAT_QUIPS[3].text });
+    expect(lines[3]).toMatchObject({ builtInKey: 'defeat.v2.3', text: DEFEAT_QUIPS[3].text });
+    // The launch logo lines keep their keys, so the secret editor's order survives.
+    expect(builtInQuips('launchLogo')[1].builtInKey).toBe('launchLogo.1');
+  });
+
+  it('ships no NSFW lines', () => {
+    for (const kind of ['defeat', 'pace', 'startingPlayer', 'victory', 'launchLogo'] as const) {
+      expect(builtInQuips(kind).filter((l) => l.isNSFW)).toEqual([]);
+    }
+  });
+
+  it('replaces saved copies of old shipped lines (old keys) and keeps custom lines', () => {
+    const old = [
+      {
+        id: 'defeat.3',
+        text: 'An old NSFW line',
+        isNSFW: true,
+        isEnabled: true,
+        builtInKey: 'defeat.3',
+      },
+      custom('Mine'),
+    ];
+    const loaded = decodeQuipPool('defeat', JSON.parse(JSON.stringify(old)), newId);
+    expect(loaded.map((l) => l.text)).toEqual([...DEFEAT_QUIPS.map((q) => q.text), 'Mine']);
+    expect(loaded.some((l) => l.isNSFW)).toBe(false);
   });
 
   it('reads nothing saved as the shipped list', () => {
@@ -34,12 +58,12 @@ describe('editable quip pools', () => {
     expect(decodeQuipPool('pace', [], newId)).toEqual(builtInQuips('pace'));
   });
 
-  it('reads an old plain list of strings, taking NSFW tags from the shipped lines', () => {
-    const nsfw = DEFEAT_QUIPS.find((q) => q.isNSFW)!;
-    const lines = decodeQuipPool('defeat', [nsfw.text, 'My own line'], newId);
-    const shipped = lines.find((l) => l.text === nsfw.text)!;
-    expect(shipped.isNSFW).toBe(true);
-    expect(shipped.builtInKey).toBeDefined();
+  it('reads an old plain list of strings, taking keys from the shipped lines', () => {
+    const shippedText = DEFEAT_QUIPS[4].text;
+    const lines = decodeQuipPool('defeat', [shippedText, 'My own line'], newId);
+    const shipped = lines.find((l) => l.text === shippedText)!;
+    expect(shipped.isNSFW).toBe(false);
+    expect(shipped.builtInKey).toBe('defeat.v2.4');
     expect(lines.filter((l) => l.builtInKey !== undefined)).toHaveLength(DEFEAT_QUIPS.length);
     const mine = lines[lines.length - 1];
     expect(mine.text).toBe('My own line');
@@ -50,7 +74,7 @@ describe('editable quip pools', () => {
     const edited = { ...builtInQuips('victory')[1], text: 'Edited!' };
     const saved = [edited, custom('Mine')];
     const loaded = decodeQuipPool('victory', JSON.parse(JSON.stringify(saved)), newId);
-    expect(loaded[1]).toMatchObject({ builtInKey: 'victory.1', text: 'Edited!' });
+    expect(loaded[1]).toMatchObject({ builtInKey: 'victory.v2.1', text: 'Edited!' });
     expect(loaded).toHaveLength(builtInQuips('victory').length + 1);
     expect(loaded[loaded.length - 1].text).toBe('Mine');
   });
@@ -100,7 +124,7 @@ describe('editable quip pools', () => {
   it('deletes only custom lines', () => {
     const lines = [...builtInQuips('victory'), custom('Mine')];
     expect(removeCustomQuip(lines, 'c-Mine')).toHaveLength(lines.length - 1);
-    expect(removeCustomQuip(lines, 'victory.0')).toHaveLength(lines.length);
+    expect(removeCustomQuip(lines, 'victory.v2.0')).toHaveLength(lines.length);
   });
 
   it('moves a line up or down, not past the ends', () => {

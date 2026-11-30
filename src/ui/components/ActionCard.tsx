@@ -12,10 +12,13 @@ const CHEVRON = 15;
 type Props = {
   icon: IconName;
   title: string;
-  subtitle: string;
+  /** Optional line under the title (the launch screen shows titles only). */
+  subtitle?: string;
   onPress: () => void;
   /** Spoken instead of title + subtitle. */
   accessibilityLabel?: string;
+  /** What the card does, for screen readers. */
+  accessibilityHint?: string;
   disabled?: boolean;
 };
 
@@ -30,19 +33,26 @@ export function ActionCard({
   subtitle,
   onPress,
   accessibilityLabel,
+  accessibilityHint,
   disabled,
 }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? `${title}. ${subtitle}`}
+      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}. ${subtitle}` : title)}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() => {
         tapFeedback();
         onPress();
       }}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.card,
+        !subtitle && styles.titleOnly,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
       <View style={styles.iconColumn}>
         <Icon name={icon} size={ICON_SIZE} color={color.accent} />
@@ -51,9 +61,11 @@ export function ActionCard({
         <Text maxFontSizeMultiplier={maxFontScale} style={[type.cardTitle, styles.title]}>
           {title}
         </Text>
-        <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.subtitle]}>
-          {subtitle}
-        </Text>
+        {subtitle ? (
+          <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.subtitle]}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {disabled ? null : (
         <View style={styles.chevron}>
@@ -75,6 +87,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke.hairline,
     borderColor: color.line.strong,
   },
+  titleOnly: { alignItems: 'center' },
   pressed: { opacity: opacity.pressed },
   disabled: { opacity: opacity.disabled },
   iconColumn: { width: ICON_COLUMN, alignItems: 'center', paddingTop: space.xxs },

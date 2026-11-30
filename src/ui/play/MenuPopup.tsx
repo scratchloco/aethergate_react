@@ -11,6 +11,7 @@ import { TablePopup } from './TablePopup';
 
 export type MenuItem = 'returnHome' | 'restart' | 'newGame' | 'lifeLog' | 'settings';
 
+/** Titles only on screen; `subtitle` is the screen-reader hint. */
 const ROWS: { item: MenuItem; title: string; subtitle: string }[] = [
   { item: 'returnHome', title: 'Return Home', subtitle: 'Go back to the opening screen' },
   {
@@ -47,9 +48,6 @@ export function MenuPopup({ onSelect, onClose }: Props) {
             <Text maxFontSizeMultiplier={maxFontScale} style={[type.rowTitle, styles.title]}>
               {row.title}
             </Text>
-            <Text maxFontSizeMultiplier={maxFontScale} style={[type.caption, styles.subtitle]}>
-              {row.subtitle}
-            </Text>
           </Pressable>
         ))}
       </View>
@@ -71,5 +69,4 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: opacity.pressed },
   title: { color: color.text.primary },
-  subtitle: { color: color.text.secondary },
 });

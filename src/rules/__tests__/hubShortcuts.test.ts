@@ -82,8 +82,10 @@ describe('pace nudge', () => {
 });
 
 describe('pace and go-last quips', () => {
-  it('have safe lines when NSFW is off', () => {
-    expect(quipPool(PACE_QUIPS, false).length).toBe(11);
-    expect(quipPool(GO_LAST_QUIPS, false).length).toBe(20);
+  it('ship only safe lines (NSFW lines were deleted before the store release)', () => {
+    expect(quipPool(PACE_QUIPS, false)).toHaveLength(14);
+    expect(PACE_QUIPS).toHaveLength(14);
+    expect(quipPool(GO_LAST_QUIPS, false)).toHaveLength(20);
+    expect(GO_LAST_QUIPS).toHaveLength(20);
   });
 });

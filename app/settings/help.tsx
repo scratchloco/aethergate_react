@@ -15,22 +15,22 @@ export default function HelpScreen() {
       <View style={styles.rows}>
         <Row
           title="Start a game"
-          subtitle="New table, pod quickstart, or resume."
+          accessibilityHint="New table, pod quickstart, or resume."
           onPress={() => router.push('/settings/help-start')}
         />
         <Row
           title="At the table"
-          subtitle="Life, swipes, and the center menu."
+          accessibilityHint="Life, swipes, and the center menu."
           onPress={() => router.push('/settings/help-table')}
         />
         <Row
           title="Rules"
-          subtitle="When someone is actually eliminated."
+          accessibilityHint="When someone is actually eliminated."
           onPress={() => router.push('/settings/help-rules')}
         />
         <Row
           title="Replay seat swipe hint"
-          subtitle="Replay the seat swipe and hub shortcut hints on your next visit to the table."
+          accessibilityHint="Replay the seat swipe and hub shortcut hints on your next visit to the table."
           chevron={false}
           onPress={() => {
             requestSwipeHintReplay();

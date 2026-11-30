@@ -11,8 +11,8 @@ export function randomId(): string {
   });
 }
 
-/** Last-resort taunt, same as the Swift app's safe fallback. */
-export const FALLBACK_DEATH_QUIP = 'Next time, play better';
+/** Last-resort defeat line (step 15.5). */
+export const FALLBACK_DEATH_QUIP = 'You died. Statistically, it was your fault.';
 
 /** Builds a rules environment. Anything not given uses the real clock, random ids and Auto-death on. */
 export function createEnv(overrides: Partial<RulesEnv> = {}): RulesEnv {

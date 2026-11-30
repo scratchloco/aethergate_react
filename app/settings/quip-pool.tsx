@@ -1,9 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isOrderedPool, moveQuip, upsertQuip, type StoredQuip } from '../../src/rules';
 import { quipsStore, useQuipPool, visibleQuips } from '../../src/state';
-import { Icon, SecondaryButton, SectionFooter, SettingsSection } from '../../src/ui/components';
+import {
+  AppSwitch,
+  Icon,
+  SecondaryButton,
+  SectionFooter,
+  SettingsSection,
+} from '../../src/ui/components';
 import { longPressFeedback, tapFeedback } from '../../src/ui/feedback';
 import { poolFromParam, QUIP_POOL_INFO } from '../../src/ui/settings/quipPools';
 import { SettingsPage } from '../../src/ui/settings/SettingsPage';
@@ -47,17 +53,14 @@ export default function QuipPoolScreen() {
 
   if (ordered) {
     return (
-      <SettingsPage title={info.title} back={{ label: 'Done', onPress: () => router.back() }}>
+      <SettingsPage title={info.title}>
         <SettingsSection title="Sequence" footer={info.footer}>
           {lines.map((line, i) => (
             <View key={line.id} style={styles.orderedRow}>
-              <Switch
+              <AppSwitch
                 accessibilityLabel={`Active: ${line.text}`}
                 value={line.isEnabled}
                 onValueChange={(on) => save(upsertQuip(all(), { ...line, isEnabled: on }))}
-                trackColor={{ true: color.accent, false: color.line.subtle }}
-                thumbColor={color.overlayText}
-                ios_backgroundColor={color.line.subtle}
               />
               <QuipText line={line} dim={!line.isEnabled} onPress={() => edit(line)} />
               <IconButton
@@ -84,7 +87,7 @@ export default function QuipPoolScreen() {
   const included = lines.filter((l) => l.builtInKey !== undefined);
   const custom = lines.filter((l) => l.builtInKey === undefined);
   return (
-    <SettingsPage title={info.title} back={{ label: 'Done', onPress: () => router.back() }}>
+    <SettingsPage title={info.title}>
       <SettingsSection title="Included quips" footer={info.footer}>
         {included.map((line) => (
           <QuipText key={line.id} line={line} onPress={() => edit(line)} />
