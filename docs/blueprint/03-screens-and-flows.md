@@ -202,14 +202,14 @@ Hub of outlined rows, **Done** top right (refreshes analytics user properties).
 | General | Distraction free; Auto-death; Touch and hold: Speed, 5, 10, 20 (15 removed in step 13), with a line explaining the choice. Footer: commander 21+ and toxic 10+ always ask. |
 | People and Pods | Player Manager; Pod Manager; Game History (finished games; back here from the Settings hub in step 15.5). Footer: editing a profile does not change games in progress. |
 | Play shortcuts | Dice: Shake to roll dice, Default die d6/d20. Shortcut wheel: Long-press game menu, Dice roll, Pace quip, Rematch, Countdown timer, Go first, Timer length (1, 3, 5, 10, 15 min). Rows dim when the wheel is off. |
-| Quips | Allow NSFW; Pace: Pace reminders, Idle time (1 to 120 min stepper), Edit pace quips; Elimination: Edit defeat quips; Starting player: Edit go-last quips; Victory: Edit victory quips. Tapping the "Quips" title 10 times within 2 s windows opens the secret launch-logo editor. |
+| Quips | Pace: Pace reminders, Idle time (1 to 120 min stepper), Edit pace quips; Elimination: Edit defeat quips; Starting player: Edit go-last quips; Victory: Edit victory quips. Tapping the "Quips" title 10 times within 2 s windows opens the secret launch-logo editor. |
 | Help | Start a game, At the table, Rules, Replay seat swipe hint ("Queued. Return to the game to see it.") |
 | Bug / Feedback | Feedback form (below) |
 | Developer Settings | Only once Dev Mode is on. Style guide; Developer mode toggle (off hides this row again). |
 
 Footer: "Beta" pill (while version starts with 0) and "0.1.0 (1)". Tapping it 5 times in a row (no pause over 1.5 s) turns Dev Mode on, or off again, (new in the rebuild, step 13).
 
-**Quip editor:** "Included quips" and "Custom quips" sections, each line with an NSFW tag; tap a line to edit (text, NSFW toggle, Delete line, Save); add line; **Reset to defaults** restores included lines and keeps custom ones.
+**Quip editor:** "Included quips" and "Custom quips" sections, tap a line to edit (text, Delete line, Save); add line; **Reset to defaults** restores included lines and keeps custom ones.
 
 **Secret launch-logo editor:** same, plus drag to reorder and an on/off per line (order is the reveal order).
 

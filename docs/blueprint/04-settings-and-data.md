@@ -87,13 +87,13 @@ A `QuipLine` is `{ id, text, isNSFW, isEnabled, builtInKey? }`. A line with a `b
 
 | Pool | Used for | Shipped lines | Fallback text |
 |---|---|---|---|
-| defeat | Eliminated seat | 17 (9 NSFW) | "Next time, play better" |
-| pace | Pace nudge and Pace shortcut | 20 (9 NSFW) | "Do something already." |
-| startingPlayer | Go-first roulette losers | 32 (12 NSFW) | "You go last." |
-| victory | Line under the winner | 7 (2 NSFW) | "Victory!" |
+| defeat | Eliminated seat | 11 | "You died. Statistically, it was your fault." |
+| pace | Pace nudge and Pace shortcut | 14 | "Any day now." |
+| startingPlayer | Go-first roulette losers | 20 | "You go last." |
+| victory | Line under the winner | 8 | "You won. Don't make it your whole personality." |
 | launchLogo | Hidden lines on launch logo long-press | 2 | none |
 
-Catalog text is copied word for word from `QuipCatalog+GameState.swift` into `src/content/quips.ts`.
+Shipped lines live in `src/rules/quips.ts`. No NSFW lines ship (Casper, step 15.5): they were deleted to keep the build safe for the App Store. The `isNSFW` field and the `app.quips.allowNSFW` key stay unused (always false) so a later decision doesn't need a data migration.
 
 Behavior:
 
