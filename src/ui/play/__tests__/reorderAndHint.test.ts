@@ -24,7 +24,7 @@ describe('seat frames', () => {
     ]);
   });
 
-  it('cover every seat once in all 16 layouts, inside the table', () => {
+  it('cover every seat once in all 15 layouts, inside the table', () => {
     let layouts = 0;
     for (let n = 2; n <= 6; n++) {
       for (const style of supportedLayoutStyles(n)) {
@@ -40,7 +40,7 @@ describe('seat frames', () => {
         }
       }
     }
-    expect(layouts).toBe(16);
+    expect(layouts).toBe(15);
   });
 });
 

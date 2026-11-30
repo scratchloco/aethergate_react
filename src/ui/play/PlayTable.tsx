@@ -17,10 +17,11 @@ import {
   closeSeatOptions,
   confirmCommanderDamage,
   confirmToxic,
+  FACING_DEGREES,
   hubPoint,
-  isTopRowSeat,
   isTwoHeadedGiant,
   SEAT_SWAP_FLASH_MS,
+  seatFacing,
   seatFrames,
   tableLayoutFor,
   type SeatFrame,
@@ -169,31 +170,48 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
         ]}
       >
         <View
-          style={styles.grid}
+          style={[styles.grid, layout.columns && styles.gridColumns]}
           onLayout={(e) =>
             setGrid({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
           }
         >
           {layout.rows.map((row, r) => {
             return (
-              <View key={r} style={styles.row}>
-                {row.cells.map((cell) => (
-                  <SeatCell
-                    key={cell.playerIndex}
-                    index={cell.playerIndex}
-                    flex={cellFlex(row, cell)}
-                    cornerRadius={cornerRadius}
-                  >
+              <View
+                key={r}
+                style={layout.columns ? [styles.column, { flex: row.weight ?? 1 }] : styles.row}
+              >
+                {row.cells.map((cell) => {
+                  const facing = seatFacing(layout, cell.playerIndex);
+                  const seat = (
                     <Seat
                       index={cell.playerIndex}
-                      isTopRow={row.isTopRow}
-                      rotation={(rotate ? 90 : 0) + (row.isTopRow ? 180 : 0)}
-                      hubClearance={hubReach(layout, r, cell.playerIndex, hubSize)}
+                      isTopRow={facing === 'far'}
+                      rotation={(rotate ? 90 : 0) + FACING_DEGREES[facing]}
+                      hubClearance={hubReach(layout, r, cell.playerIndex, hubSize, {
+                        width: grid.width,
+                        height: grid.height,
+                        gutter: SEAT_GUTTER,
+                      })}
                       cornerRadius={cornerRadius}
                       fontScale={fontScale}
                     />
-                  </SeatCell>
-                ))}
+                  );
+                  return (
+                    <SeatCell
+                      key={cell.playerIndex}
+                      index={cell.playerIndex}
+                      flex={cellFlex(row, cell)}
+                      cornerRadius={cornerRadius}
+                    >
+                      {facing === 'left' || facing === 'right' ? (
+                        <SideTurn degrees={FACING_DEGREES[facing]}>{seat}</SideTurn>
+                      ) : (
+                        seat
+                      )}
+                    </SeatCell>
+                  );
+                })}
               </View>
             );
           })}
@@ -206,7 +224,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
         <ReorderGhost
           index={liftSeat}
           frame={liftFrame}
-          isTopRow={liftSeat !== undefined && isTopRowSeat(layout, liftSeat)}
+          facing={liftSeat === undefined ? 'near' : seatFacing(layout, liftSeat)}
           cornerRadius={cornerRadius}
           fontScale={fontScale}
         />
@@ -299,6 +317,37 @@ const SeatCell = memo(function SeatCell({
   );
 });
 
+/**
+ * A seat facing a short end of the table: laid out with its width and height swapped, then
+ * turned a quarter so its text reads from that end.
+ */
+function SideTurn({ degrees, children }: { degrees: number; children: ReactNode }) {
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  return (
+    <View
+      style={styles.fill}
+      onLayout={(e) =>
+        setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
+      }
+    >
+      {box.width > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            width: box.height,
+            height: box.width,
+            left: (box.width - box.height) / 2,
+            top: (box.height - box.width) / 2,
+            transform: [{ rotate: `${degrees}deg` }],
+          }}
+        >
+          {children}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Team link badge (Swift has no Two-Headed Giant; sized to clear the hub in a 6-seat table). */
 const TEAM_LINK = { width: 28, height: 48, icon: 16 } as const;
 
@@ -367,7 +416,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.field, overflow: 'hidden' },
   table: { position: 'absolute' },
   grid: { flex: 1, gap: SEAT_GUTTER },
+  gridColumns: { flexDirection: 'row' },
   row: { flex: 1, flexDirection: 'row', gap: SEAT_GUTTER },
+  column: { flexDirection: 'column', gap: SEAT_GUTTER },
   hub: { position: 'absolute' },
   teamLink: {
     position: 'absolute',

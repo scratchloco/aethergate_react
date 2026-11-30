@@ -6,7 +6,7 @@
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { supportedLayoutStyles, TABLE_LAYOUT_INFO, type TableLayoutStyle } from '../rules';
+import { supportedLayoutStyles, tableLayoutInfo, type TableLayoutStyle } from '../rules';
 import {
   layoutStyleFor,
   layoutStylePatch,
@@ -68,11 +68,11 @@ function LayoutCard({
   selected: boolean;
   onPress: () => void;
 }) {
-  const info = TABLE_LAYOUT_INFO[style];
+  const info = tableLayoutInfo(style, playerCount);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${info.title} layout`}
+      accessibilityLabel={`${info.spokenTitle} layout`}
       accessibilityHint={info.subtitle}
       accessibilityState={{ selected }}
       onPress={onPress}

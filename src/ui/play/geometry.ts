@@ -1,4 +1,4 @@
-import { cellFlex, type TableLayout } from '../../rules/layout';
+import { cellFlex, hubPoint, seatFacing, seatFrames, type TableLayout } from '../../rules/layout';
 
 /**
  * Geometry for the sideways table (07-hard-parts.md, item 2).
@@ -131,7 +131,9 @@ export function hubReach(
   rowIndex: number,
   playerIndex: number,
   hubSize: number,
+  grid?: { width: number; height: number; gutter: number },
 ): number {
+  if (layout.columns) return grid ? columnsHubReach(layout, playerIndex, hubSize, grid) : 0;
   const rows = layout.rows;
   const lastTop = rows.reduce((last, row, i) => (row.isTopRow ? i : last), -1);
   if (lastTop < 0 || lastTop === rows.length - 1) return 0;
@@ -148,4 +150,39 @@ export function hubReach(
     start = end;
   }
   return 0;
+}
+
+/**
+ * Column layouts: half the hub size when the hub sits on the seam at the seat's top edge (the
+ * edge facing away from its player) inside that edge's span, otherwise 0.
+ */
+function columnsHubReach(
+  layout: TableLayout,
+  playerIndex: number,
+  hubSize: number,
+  grid: { width: number; height: number; gutter: number },
+): number {
+  const f = seatFrames(layout, grid.width, grid.height, grid.gutter).find(
+    (s) => s.playerIndex === playerIndex,
+  );
+  if (!f || f.width <= 0 || f.height <= 0) return 0;
+  const hub = hubPoint(layout, grid.width, grid.height, grid.gutter);
+  const near = grid.gutter / 2 + 0.5;
+  const margin = 0.02;
+  const within = (v: number, start: number, length: number) =>
+    v > start + length * margin && v < start + length * (1 - margin);
+  switch (seatFacing(layout, playerIndex)) {
+    case 'near':
+      return Math.abs(hub.y - f.y) <= near && within(hub.x, f.x, f.width) ? hubSize / 2 : 0;
+    case 'far':
+      return Math.abs(hub.y - (f.y + f.height)) <= near && within(hub.x, f.x, f.width)
+        ? hubSize / 2
+        : 0;
+    case 'left':
+      return Math.abs(hub.x - (f.x + f.width)) <= near && within(hub.y, f.y, f.height)
+        ? hubSize / 2
+        : 0;
+    case 'right':
+      return Math.abs(hub.x - f.x) <= near && within(hub.y, f.y, f.height) ? hubSize / 2 : 0;
+  }
 }

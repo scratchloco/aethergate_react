@@ -8,6 +8,7 @@ import {
   rouletteRing,
   rouletteSeatOrder,
   spinPlan,
+  TABLE_LAYOUT_STYLES,
   tableLayout,
 } from '..';
 
@@ -18,13 +19,19 @@ describe('go-first roulette order', () => {
   });
 
   it('covers every seat once in every layout', () => {
-    const styles = ['classic', 'splitBands', 'focusCenter', 'onePlusMany', 'edhrec'] as const;
+    const styles = TABLE_LAYOUT_STYLES;
     for (let n = 2; n <= 6; n++) {
       for (const style of styles) {
         const order = rouletteSeatOrder(tableLayout(style, n));
         expect([...order].sort()).toEqual(Array.from({ length: n }, (_, i) => i));
       }
     }
+  });
+
+  it('column layouts run each column top seat left to right, then back along the bottom', () => {
+    expect(rouletteSeatOrder(tableLayout('pinwheel', 4))).toEqual([0, 1, 3, 2]);
+    expect(rouletteSeatOrder(tableLayout('twoTwoOne', 5))).toEqual([0, 2, 4, 3, 1]);
+    expect(rouletteSeatOrder(tableLayout('oneOneOne', 3))).toEqual([0, 1, 2]);
   });
 
   it('leaves out seats already out of the draw', () => {

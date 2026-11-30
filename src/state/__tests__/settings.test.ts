@@ -97,12 +97,12 @@ describe('settings', () => {
     const kv = createMemoryKv();
     const next = updateSettings(
       DEFAULT_SETTINGS,
-      layoutStylePatch(DEFAULT_SETTINGS, 4, 'splitBands'),
+      layoutStylePatch(DEFAULT_SETTINGS, 4, 'pinwheel'),
     );
     saveSettings(kv, next, DEFAULT_SETTINGS);
-    expect(kv.dump()).toEqual({ [KEYS.tableLayoutStyleByPlayerCount]: '{"4":"splitBands"}' });
+    expect(kv.dump()).toEqual({ [KEYS.tableLayoutStyleByPlayerCount]: '{"4":"pinwheel"}' });
     const loaded = loadSettings(kv);
-    expect(layoutStyleFor(loaded, 4)).toBe('splitBands');
+    expect(layoutStyleFor(loaded, 4)).toBe('pinwheel');
     expect(layoutStyleFor(loaded, 5)).toBe('classic');
   });
 

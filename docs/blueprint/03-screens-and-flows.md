@@ -24,17 +24,17 @@ Launch screen
 - The phone is held **portrait**, but the table is drawn **sideways**: when the window is taller than wide, the whole table is rotated 90 degrees so seats sit along the long edges like a real table. Safe-area insets are remapped to match.
 - Seats on the far side ("top row") are turned 180 degrees so each player reads their own seat.
 - Seats are laid out by `rules/layout.ts`. Gutter 4 pt. Seat corner radius 75 (scales with text size). Seat outline 1.5 pt in the seat's color, black fill.
-- Five layout styles, saved per player count:
+- Layout styles, saved per player count:
 
 | Players | Styles offered |
 |---|---|
 | 2 | Classic (1 over 1), Split Bands (side by side) |
-| 3 | Classic (2 over 1 wide), EDHRec (1 wide over 2), Focus Center (same as EDHRec), One + Many (1 centered over 2) |
-| 4 | Classic (2 over 2), Focus Center (1 wide, 2, 1 wide), Split Bands (2 wide over 2) |
-| 5 | Classic (3 over 2 centered), EDHRec (1 wide, 2, 2), One + Many (1 over 4), Focus Center (1, 3, 1) |
+| 3 | 2:1 (Classic: 2 over 1 wide), 1:1:1 (three tall seats side by side; the end seats face their ends) |
+| 4 | Classic (2 over 2), 1:2:1 (1 wide, 2, 1 wide), Pinwheel (one tall seat at each end, 2 stacked in the middle; every seat faces its own side) |
+| 5 | Classic (3 over 2 centered), 1:2:2 (1 wide, 2, 2), 1:4 (1 over 4), 1:3:1 (1, 3, 1), 2:2:1 (two columns of 2, then one tall seat facing the end) |
 | 6 | Classic (3 over 3), Split Bands (2, 2, 2), One + Many (1, 3, 2) |
 
-- The center **hub button** (68 pt circle, orange 1.5 pt ring) sits on the seam between the top-row seats and the rest, measured from real seat frames; it falls back to the screen center until frames are known.
+- The center **hub button** (68 pt circle, orange 1.5 pt ring) sits on the seam between the top-row seats and the rest, measured from real seat frames; it falls back to the screen center until frames are known. Column layouts put it at the table center, or on the seam left of the middle seat in 1:1:1.
 
 ### A seat, normal state
 
