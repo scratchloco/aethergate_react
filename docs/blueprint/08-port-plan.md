@@ -12,7 +12,7 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 | Polish and new play features | 11 to 13 | Table polish and partner split, Two-Headed Giant, home and settings cleanup (added by Casper after step 9) |
 | Test build | 14 | "AetherGate Dev" installed from EAS next to the Swift app, with sound |
 | Online pieces | 15 | Analytics, Bug / Feedback (step 10, commander search, was dropped) |
-| Voice | 15.5 | Simple, direct app text and fewer words; quips keep the spicy personality (added by Casper before step 16) |
+| Text | 15.5 | Simple, direct app text and fewer words; one quip set (added by Casper before step 16) |
 | Ship | 16 | TestFlight and Google Play internal testing builds (final step) |
 
 ## The PRs
@@ -35,7 +35,7 @@ Small PRs, each one reviewable and runnable. Rules and tests first, then the pla
 | 13 | **Home and settings cleanup** | Quickstart from Pod moves into New Game Setup; Play last pod removed from the launch screen; more prominent sheet titles and top-bar buttons (Done, Close, Save, Start) with more space from the sheet edge; hidden Dev Mode (tap the version 5 times) that shows a Developer Settings row holding the Style Guide; Game History row on the main Settings page; deck links removed from players | Each change checked on a phone; contrast and screen-reader labels checked |
 | 14 | **Test build** | EAS development build "AetherGate Dev" installed on Casper's iPhone next to the Swift app; sound (tap click) turned on | Installs and plays a full game outside Expo Go |
 | 15 | **Firebase** | Analytics wrapper with every event and user property; feedback form and service with 15 s timeout (Bug / Feedback row in Settings); App Check (App Attest / Play Integrity, debug tokens); Android Firebase app registration; privacy manifest | Port of the feedback length tests; events show in Firebase DebugView; a report arrives by email from both platforms |
-| 15.5 | **Simple text, spicy quips** | Started as "two voices" (a full text audit with Spicy and Clean lines); Casper then chose plain, direct text everywhere except quips, with no voice toggle. Home: no welcome text and no card subtitles. Game menu and Settings / Help lists: titles only, details kept as screen-reader hints. Quips keep their personality: new approved lines added, "Better lick" typo fixed, and every NSFW line deleted from the code to keep the store age rating low (NSFW is a separate decision for later). Stale "Play last pod" help line removed | Quip tests (no NSFW lines ship, old saved shipped lines replaced); checked on a phone |
+| 15.5 | **Simple app text** | Plain, direct text everywhere, one quip set. Home: no welcome text, short card subtitles. Settings list: short subtitles, "People and Pods" holds Game History. Game menu and Help list: titles only, details kept as screen-reader hints. Quips: new approved lines, "Better lick" typo fixed, and every NSFW line deleted from the code to keep the store age rating low (NSFW is a separate decision for later). Stale "Play last pod" help line removed | Quip tests (no NSFW lines ship, old saved shipped lines replaced); checked on a phone |
 | 16 | **Store readiness** (final step, only when you say go) | Switch to the real ids so the App Store update replaces the Swift app, App icons (release and dev), splash, store screenshots, Android Data safety, EAS Submit to TestFlight and Play internal testing, README and CHANGELOG | Installed from TestFlight and Play internal testing |
 
 ## Rules for every PR
