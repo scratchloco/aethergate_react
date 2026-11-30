@@ -22,9 +22,9 @@ How a store build is made, and the one-time setup each store needs. Blueprint st
 1. Bump `VERSION` in `app.config.ts` and add a `CHANGELOG.md` entry. Merge to `main`.
 2. Build both apps in the cloud:
    `eas build --platform all --profile production`
-3. Upload:
-   - iOS to TestFlight: `eas submit --platform ios --profile production --latest`
-   - Android to Play internal testing: `eas submit --platform android --profile production --latest` (lands as a draft on the internal track; roll it out in Play Console)
+3. Upload. Always start the command with `APP_VARIANT=production`: `eas submit` reads `app.config.ts` but not the build profile's `env`, so without it the command looks for the test app (`com.aethergate.AetherGate.dev`) and can create an "AetherGate Dev" app in App Store Connect.
+   - iOS to TestFlight: `APP_VARIANT=production eas submit --platform ios --profile production --latest`
+   - Android to Play internal testing: `APP_VARIANT=production eas submit --platform android --profile production --latest` (lands as a draft on the internal track; roll it out in Play Console)
 4. Testers install from TestFlight and the Play internal testing link.
 5. When the build is good, promote it: App Store Connect (add the build to the new version, submit for review) and Play Console (promote internal to production, or closed testing first, see below).
 
