@@ -41,7 +41,7 @@ import {
 import { Icon } from '../components';
 import { longPressFeedback, tapFeedback } from '../feedback';
 import { color, maxFontScale, motion, stroke } from '../theme';
-import { hubReach, seatFontScale, tableSize } from './geometry';
+import { hubReach, seatFontScale, tableScreenSize, tableSize } from './geometry';
 import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
 import {
   REORDER_HOVER_STROKE,
@@ -65,7 +65,9 @@ export const SEAT_CORNER_RADIUS = 75;
 type Props = { onOpenMenu: () => void; onOpenWheel: () => void };
 
 export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
-  const { width, height } = useWindowDimensions();
+  const windowSize = useWindowDimensions();
+  const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
+  const { width, height } = tableScreenSize(screenSize, windowSize);
   const playerCount = useGame((g) => g?.players.length ?? 0);
   const style = useSettings((s) => layoutStyleFor(s, playerCount));
   const teams = useGame(isTwoHeadedGiant);
@@ -165,7 +167,12 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
         );
 
   return (
-    <View style={styles.screen}>
+    <View
+      style={styles.screen}
+      onLayout={(e) =>
+        setScreenSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })
+      }
+    >
       {topClock && table.offsetY > 0 && startedAt > 0 ? (
         <TopGameClock startedAt={startedAt} height={table.offsetY} />
       ) : null}
