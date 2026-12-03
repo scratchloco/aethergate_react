@@ -21,6 +21,7 @@ import {
   confirmToxic,
   FACING_DEGREES,
   hubPoint,
+  isToxicModeOpen,
   isTwoHeadedGiant,
   SEAT_SWAP_FLASH_MS,
   seatFacing,
@@ -72,7 +73,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const wheelAvailable = useSettings(isWheelAvailable);
   const [grid, setGrid] = useState({ width: 0, height: 0 });
   const hubMode: HubMode = useGame((g) =>
-    g?.toxicModeSeatIndex !== undefined
+    g && isToxicModeOpen(g)
       ? 'applyToxic'
       : g?.commanderDamageMode !== undefined
         ? 'applyCommander'

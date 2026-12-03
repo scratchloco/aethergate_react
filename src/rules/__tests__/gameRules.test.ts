@@ -258,7 +258,7 @@ describe('commander damage', () => {
     game = openToxicMode(game, 1);
     expect(game.commanderDamageMode).toBeUndefined();
     expect(game.players[2].currentLife).toBe(40);
-    expect(game.toxicModeSeatIndex).toBe(1);
+    expect(game.toxicDrafts).toEqual({ 1: 0 });
   });
 });
 
@@ -266,18 +266,18 @@ describe('poison', () => {
   test('draft never goes below zero and settling saves it', () => {
     const env = testEnv();
     let game = openToxicMode(makeGame(env), 0);
-    game = adjustToxicDraft(game, -3);
-    expect(game.toxicDraft).toBe(0);
-    game = adjustToxicDraft(game, 2);
+    game = adjustToxicDraft(game, 0, -3);
+    expect(game.toxicDrafts[0]).toBe(0);
+    game = adjustToxicDraft(game, 0, 2);
     game = settleTransientModes(game, env);
     expect(game.players[0].toxicPoison).toBe(2);
-    expect(game.toxicModeSeatIndex).toBeUndefined();
+    expect(game.toxicDrafts).toEqual({});
   });
 
   test('draft changes do nothing with no seat in poison mode', () => {
     const env = testEnv();
-    const game = adjustToxicDraft(makeGame(env), 3);
-    expect(game.toxicDraft).toBe(0);
+    const game = adjustToxicDraft(makeGame(env), 0, 3);
+    expect(game.toxicDrafts).toEqual({});
     expect(confirmToxic(game, env).players[0].toxicPoison).toBe(0);
   });
 });
@@ -430,7 +430,7 @@ describe('resets, resize and swap', () => {
     expect(game.commanderDamageMode).toBeUndefined();
     game = openToxicMode(game, 2);
     game = resizePlayerCount(game, 2, env);
-    expect(game.toxicModeSeatIndex).toBeUndefined();
+    expect(game.toxicDrafts).toEqual({});
   });
 
   test('swapping seats keeps all damage tied to the players', () => {
@@ -443,7 +443,7 @@ describe('resets, resize and swap', () => {
     expect(game.players[1].id).toBe(a);
     expect(commanderDamageTotal(game, b, a)).toBe(8);
     expect(game.players[1].currentLife).toBe(32);
-    expect(game.expandedSeatOptionsIndex).toBeUndefined();
+    expect(game.expandedSeatOptionsIndices).toEqual([]);
     expect(game.seatSwapFlashIndices).toEqual([0, 1]);
   });
 
