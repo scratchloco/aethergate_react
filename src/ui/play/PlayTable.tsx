@@ -9,7 +9,7 @@
  * the table down by the top safe-area inset so no seat sits under the island.
  */
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Dimensions, PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -41,7 +41,7 @@ import {
 } from '../../state';
 import { Icon } from '../components';
 import { longPressFeedback, tapFeedback } from '../feedback';
-import { color, maxFontScale, motion, stroke } from '../theme';
+import { color, isLargeScreenWindow, maxFontScale, motion, stroke } from '../theme';
 import {
   controlScaleFor,
   hubReach,
@@ -61,6 +61,7 @@ import {
   tableGeometry,
 } from './reorder';
 import { ReorderGhost } from './ReorderGhost';
+import { drawTurn, useTableHold } from './tableHold';
 import { Seat } from './Seat';
 import { TopGameClock } from './TopGameClock';
 import { tableToScreen } from './wheelGeometry';
@@ -74,6 +75,9 @@ type Props = { onOpenMenu: () => void; onOpenWheel: () => void };
 
 export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const windowSize = useWindowDimensions();
+  // The device's screen, not the window: a tablet in split screen still turns.
+  const device = Dimensions.get('screen');
+  const largeScreen = isLargeScreenWindow(device.width, device.height);
   const [screenSize, setScreenSize] = useState({ width: 0, height: 0 });
   const { width, height } = tableScreenSize(screenSize, windowSize);
   const playerCount = useGame((g) => g?.players.length ?? 0);
@@ -111,6 +115,9 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const startedAt = useGame((g) => g?.matchStartedAt ?? 0);
   const table = tableSize(width, height, avoidIsland ? insets.top : 0);
   const rotate = table.rotated;
+  // Tablets: a half turn more when the screen turned mid-game, so seats stay where players sit.
+  const flipped = useTableHold(rotate, largeScreen);
+  const turn = drawTurn(rotate, flipped);
   const tableWidth = table.width;
   const tableHeight = table.height;
   const fontScale = seatFontScale(PixelRatio.getFontScale(), maxFontScale);
@@ -129,6 +136,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
     { width: tableWidth, height: tableHeight },
     table.area,
     rotate,
+    flipped,
   );
   const hubX = measured ? hubScreen.x : undefined;
   const hubY = measured ? hubScreen.y + table.offsetY : undefined;
@@ -148,10 +156,23 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
       screen: table.area,
       offsetY: table.offsetY,
       rotated: rotate,
+      flipped,
     });
     // `layout` is rebuilt each render; its style and player count are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [style, teams, playerCount, gridW, gridH, tableWidth, tableHeight, width, height, rotate]);
+  }, [
+    style,
+    teams,
+    playerCount,
+    gridW,
+    gridH,
+    tableWidth,
+    tableHeight,
+    width,
+    height,
+    rotate,
+    flipped,
+  ]);
   useEffect(() => () => resetReorder(), []);
 
   // Both seats flash for 420 ms after a swap.
@@ -196,7 +217,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
             height: tableHeight,
             left: (width - tableWidth) / 2,
             top: table.offsetY + (table.area.height - tableHeight) / 2,
-            transform: rotate ? [{ rotate: '90deg' }] : [],
+            transform: turn ? [{ rotate: `${turn}deg` }] : [],
           },
         ]}
       >
@@ -218,7 +239,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
                     <Seat
                       index={cell.playerIndex}
                       isTopRow={facing === 'far'}
-                      rotation={(rotate ? 90 : 0) + FACING_DEGREES[facing]}
+                      rotation={turn + FACING_DEGREES[facing]}
                       hubClearance={hubReach(layout, r, cell.playerIndex, hubSize, {
                         width: grid.width,
                         height: grid.height,
