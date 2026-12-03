@@ -1,5 +1,9 @@
 import {
   chipSlotSize,
+  CONTROL_SCALE_CAP,
+  controlScaleFor,
+  PHONE_TABLE_SHORT_SIDE,
+  tableScaleFor,
   lifeFontToFit,
   lifeTextWidth,
   SEAT_TEXT_BASE,
@@ -145,5 +149,62 @@ describe('table screen size', () => {
       width: 390,
       height: 844,
     });
+  });
+});
+
+describe('large-screen table scale', () => {
+  // Full-screen tables (portrait window sizes; the table turns sideways, so its shorter side
+  // is the window width).
+  const PHONES: [string, number, number][] = [
+    ['iPhone SE', 375, 667],
+    ['iPhone 16 Pro', 402, 874],
+    ['iPhone 16 Pro Max', 440, 956],
+    ['Pixel 9', 412, 923],
+    ['Galaxy Z Fold cover screen', 344, 882],
+  ];
+
+  it.each(PHONES)("%s keeps today's sizes", (_, w, h) => {
+    const t = tableSize(w, h, 0);
+    expect(tableScaleFor(t.width, t.height)).toBe(1);
+    expect(controlScaleFor(tableScaleFor(t.width, t.height))).toBe(1);
+  });
+
+  it('keeps phone sizes with Avoid Dynamic Island on', () => {
+    const t = tableSize(440, 956, 62);
+    expect(tableScaleFor(t.width, t.height)).toBe(1);
+  });
+
+  it('grows seats with the table on tablets, with no cap', () => {
+    const t = tableSize(1032, 1376, 0); // iPad Pro 13 inch
+    expect(tableScaleFor(t.width, t.height)).toBeCloseTo(1032 / PHONE_TABLE_SHORT_SIDE);
+    expect(tableScaleFor(2000, 3000)).toBeCloseTo(2000 / PHONE_TABLE_SHORT_SIDE);
+    // Same scale held sideways: it depends on the shorter side only.
+    const side = tableSize(1376, 1032, 0);
+    expect(tableScaleFor(side.width, side.height)).toBeCloseTo(1032 / PHONE_TABLE_SHORT_SIDE);
+  });
+
+  it('grows smoothly from phone size, with no jump at the large-screen line', () => {
+    expect(tableScaleFor(441, 900)).toBeCloseTo(441 / 440);
+    expect(tableScaleFor(599, 900)).toBeLessThan(tableScaleFor(601, 900));
+    expect(tableScaleFor(601, 900) - tableScaleFor(599, 900)).toBeLessThan(0.01);
+  });
+
+  it('caps the hub at 1.5x', () => {
+    expect(controlScaleFor(1)).toBe(1);
+    expect(controlScaleFor(1.3)).toBe(1.3);
+    expect(controlScaleFor(2.35)).toBe(CONTROL_SCALE_CAP);
+    expect(CONTROL_SCALE_CAP).toBe(1.5);
+  });
+
+  it('treats an unmeasured table as a phone', () => {
+    expect(tableScaleFor(0, 0)).toBe(1);
+    expect(tableScaleFor(Number.NaN, 900)).toBe(1);
+  });
+
+  it('keeps life numbers in phone proportion on a 13 inch iPad, 4 seats', () => {
+    // A 4-seat Classic seat is about half the table's shorter side tall.
+    const phone = seatTextSizes(440 / 2, 1, true).life / (440 / 2);
+    const ipad = seatTextSizes(1032 / 2, 1032 / 440, true).life / (1032 / 2);
+    expect(ipad).toBeCloseTo(phone, 5);
   });
 });
