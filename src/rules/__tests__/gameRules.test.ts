@@ -522,6 +522,16 @@ describe('saved game in progress (decision 3)', () => {
     expect(restored.draftBySourceIndex).toEqual({});
   });
 
+  test('a game saved before seats could open at once still loads with nothing open', () => {
+    const env = testEnv();
+    const { expandedSeatOptionsIndices: _o, toxicDrafts: _t, ...rest } = makeGame(env);
+    const old = { ...rest, expandedSeatOptionsIndex: 2, toxicModeSeatIndex: 1, toxicDraft: 3 };
+    const restored = restoreGame(JSON.stringify({ version: 1, game: old }))!;
+    expect(restored.expandedSeatOptionsIndices).toEqual([]);
+    expect(restored.toxicDrafts).toEqual({});
+    expect(openToxicMode(openSeatOptions(restored, 0), 1).toxicDrafts).toEqual({ 1: 0 });
+  });
+
   test('damaged or unknown data is refused', () => {
     expect(restoreGame(undefined)).toBeUndefined();
     expect(restoreGame('')).toBeUndefined();
