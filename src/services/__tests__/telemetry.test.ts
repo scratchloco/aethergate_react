@@ -168,7 +168,7 @@ describe('trackGameChange', () => {
     const env = testEnv();
     let g = makeGame(env);
     g = step(g, openToxicMode(g, 3));
-    g = step(g, adjustToxicDraft(g, 10));
+    g = step(g, adjustToxicDraft(g, 3, 10));
     step(g, confirmToxic(g, env));
     expect(names()).toEqual(['toxic_mode_opened', 'toxic_mode_confirmed']);
     expect(events[1].params).toMatchObject({
@@ -206,6 +206,29 @@ describe('trackGameChange', () => {
       ['seat_options_opened', 0, undefined],
       ['seat_options_closed', 0, 'other'],
     ]);
+  });
+
+  it('logs each seat on its own when several seats are open at once', () => {
+    const env = testEnv();
+    let g = makeGame(env);
+    g = step(g, openSeatOptions(g, 0));
+    g = step(g, openSeatOptions(g, 2));
+    g = step(g, openToxicMode(g, 0));
+    g = step(g, openToxicMode(g, 2));
+    g = step(g, adjustToxicDraft(g, 2, 3));
+    g = step(g, confirmToxic(g, env, 2));
+    step(g, confirmToxic(g, env, 0));
+    expect(events.map((e) => [e.name, e.params.seat_index])).toEqual([
+      ['seat_options_opened', 0],
+      ['seat_options_opened', 2],
+      ['seat_options_closed', 0],
+      ['toxic_mode_opened', 0],
+      ['seat_options_closed', 2],
+      ['toxic_mode_opened', 2],
+      ['toxic_mode_confirmed', 2],
+      ['toxic_mode_confirmed', 0],
+    ]);
+    expect(events[6].params).toMatchObject({ draft_delta_total: 3 });
   });
 
   it('stays quiet when a reset starts a new session', () => {

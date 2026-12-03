@@ -111,13 +111,16 @@ export function clearCommanderModeState(s: GameState): void {
   s.draftByTargetIndex = {};
 }
 
-export function clearToxicModeState(s: GameState): void {
-  s.toxicModeSeatIndex = undefined;
-  s.toxicDraft = 0;
+/** Ends the poison editor on one seat, or on every seat when `index` is left out. */
+export function clearToxicModeState(s: GameState, index?: number): void {
+  if (index === undefined) s.toxicDrafts = {};
+  else delete s.toxicDrafts[index];
 }
 
-export function dismissSeatOptions(s: GameState): void {
-  s.expandedSeatOptionsIndex = undefined;
+/** Closes one seat's options grid, or every seat's when `index` is left out. */
+export function dismissSeatOptions(s: GameState, index?: number): void {
+  s.expandedSeatOptionsIndices =
+    index === undefined ? [] : s.expandedSeatOptionsIndices.filter((i) => i !== index);
 }
 
 /** New session id and clock; clears victory, knockout order, counters and swap flash. */

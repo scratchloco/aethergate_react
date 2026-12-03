@@ -49,7 +49,6 @@ import {
   openToxicMode,
   resignSeat,
   revive,
-  settleTransientModes,
   canMergeCommanderDamage,
   hasPartnerCommander,
   mergeCommanderDamage,
@@ -192,7 +191,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       if (r === 'commanderEditor') {
         applyGame((g) => adjustCommanderDamageDraft(g, index, slot, delta));
       } else if (r === 'toxicEditor') {
-        applyGame((g) => adjustToxicDraft(g, delta));
+        applyGame((g) => adjustToxicDraft(g, index, delta));
       } else if (r === 'normal' || r === 'otherDuringToxic') {
         applyGame((g, env) => adjustLife(g, index, delta, env));
       } else {
@@ -221,7 +220,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           return;
         case 'confirmToxic':
           longPressFeedback();
-          applyGame((g, env) => confirmToxic(g, env));
+          applyGame((g, env) => confirmToxic(g, env, index));
           return;
         case 'openIncoming':
           tapFeedback();
@@ -234,11 +233,15 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           return;
         case 'openOptions':
           tapFeedback();
-          applyGame((g, env) => openSeatOptions(settleTransientModes(g, env), index));
+          // Applies this seat's own edits first; other seats keep their grids and poison drafts
+          // open, so several players can use their seats at once.
+          applyGame((g, env) =>
+            openSeatOptions(confirmCommanderDamage(confirmToxic(g, env, index), env), index),
+          );
           return;
         case 'closeOptions':
           tapFeedback();
-          applyGame((g) => closeSeatOptions(g), { seatOptionsCloseReason: 'swipe_close' });
+          applyGame((g) => closeSeatOptions(g, index), { seatOptionsCloseReason: 'swipe_close' });
           return;
         case 'none':
           return;
@@ -371,7 +374,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       tapFeedback();
       switch (option) {
         case 'toxic':
-          applyGame((g, env) => openToxicMode(settleTransientModes(g, env), index));
+          applyGame((g) => openToxicMode(g, index));
           return;
         case 'partner':
           // A second commander was cast (or a mistaken add): toggle and close the grid.
@@ -381,12 +384,12 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
             const next = canMergeCommanderDamage(p)
               ? mergeCommanderDamage(g, index)
               : splitCommanderDamage(g, index);
-            return closeSeatOptions(next);
+            return closeSeatOptions(next, index);
           });
           return;
         case 'resign':
           longPressFeedback();
-          applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env)), {
+          applyGame((g, env) => closeSeatOptions(resignSeat(g, index, env), index), {
             after: (_, next) => {
               const seat = next.players[index];
               const immediate =

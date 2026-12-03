@@ -53,14 +53,13 @@ type GameState = {
   activePodGroupId?: string
   matchLifecycleTick: number
   victory?: { seatIndex: number; playerName: string; playerId: string }
-  expandedSeatOptionsIndex?: number
+  expandedSeatOptionsIndices: number[]                      // seats with options open; several at once
   seatSwapFlashIndices: number[]
   commanderDamage: Record<string /*sourceId*/, Record<string /*targetId*/, Slots>>
   commanderDamageMode?: CommanderDamageMode
   draftBySourceIndex: Record<number, Slots>                 // incoming mode
   draftByTargetIndex: Record<number, Slots>                 // outgoing mode
-  toxicModeSeatIndex?: number
-  toxicDraft: number
+  toxicDrafts: Record<number, number>                       // seat index -> poison draft; several at once
   reorderHandlesHidden: boolean
   eliminationOrder: string[]                                // player ids, oldest knockout first
   matchReviveCount: number
@@ -98,17 +97,17 @@ Rules functions take the needed settings as an argument (`autoDeath`, a `randomD
 
 ## Poison (toxic)
 
-- Opened from seat options. `openToxicMode(i)`: cancels any commander mode, closes seat options, draft = current poison.
-- `adjustToxicDraft(delta)`: draft never below 0.
-- `confirmToxic()`: snapshot; set poison to draft; if changed, hide reorder handles and mark activity. If poison >= 10: set pending death and store a pending snapshot (if none). **Poison never changes life.** Clear mode, pending check, possible match end.
-- Leaving the mode any other way (overlay opens, seat options open, swipe, hub button) **applies** the draft, it does not throw it away.
+- Opened from seat options. `openToxicMode(i)`: cancels any commander mode, closes seat i's options, draft = current poison. Other seats keep their options and drafts, so several players can add poison at once (rebuild change; Swift allowed one seat at a time).
+- `adjustToxicDraft(i, delta)`: draft never below 0.
+- `confirmToxic(i?)`: for seat i (or every open draft when left out): snapshot; set poison to draft; if changed, hide reorder handles and mark activity. If poison >= 10: set pending death and store a pending snapshot (if none). **Poison never changes life.** Clear mode, pending check, possible match end.
+- Leaving the mode any other way (overlay opens, commander mode opens, swipe on that seat, hub button) **applies** the draft, it does not throw it away. The hub button and overlays apply every open draft.
 
 ## Commander damage
 
 - A seat "has a partner" when `partner` is set. Then damage from it is tracked as two slots (0 main, 1 partner). Otherwise everything is one slot 0 (any old slot 1 is folded into slot 0 when a mode opens).
 - **Incoming** (swipe left or right on seat T): every other seat S shows a draft of damage S has dealt to T.
 - **Outgoing** (swipe down on seat S): every other seat T shows a draft of damage S has dealt to T. Swipe back **up** on S applies and closes.
-- Opening either mode cancels toxic mode and closes seat options.
+- Opening either mode cancels toxic mode and closes seat options on every seat.
 - `adjustDraft(editorIndex, slot, delta)`: draft slot never below 0; slot 1 only allowed if the source has a partner.
 - **Confirm** (hub button, horizontal swipe on the focus seat, swipe up on outgoing source, or any leave): snapshot first. For each pair, new slot values replace old ones; **life of the target drops by the total increase** (or rises by the total decrease). Death quip follows the life crossing. Then:
   - If the target's life crossed from above 0 to 0 or below: auto-death on stores a revive snapshot; off sets pending.
@@ -156,7 +155,7 @@ Turning Auto-death **on** in settings runs `flushPendingDeathsForAutoDeathOn()`:
 - `setPlayerName` (trims; empty ignored). `setLinkedProfile`. `applySavedProfileToSeat` (name, link, colors).
 - `applyCommanderToSeat` sets commander and **clears partner and background**. `clearCommanderFromSeat` clears all three.
 - `setSeatColors(stroke, text, matches)`: when matches, text = stroke.
-- `settleTransientModes()`: close seat options, apply commander draft, apply toxic draft. Called before any overlay or sheet opens.
+- `settleTransientModes()`: close every seat's options, apply commander draft, apply every toxic draft. Called before any overlay or sheet opens.
 
 ## "Who won?" on reset
 

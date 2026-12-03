@@ -10,6 +10,7 @@
  */
 import { hasPartnerCommander } from '../rules/commanderDamage';
 import { isEliminated } from '../rules/elimination';
+import { isToxicModeOpen, toxicSeatIndices } from '../rules/poison';
 import type { CommanderDamageMode, GameState, Slots } from '../rules/types';
 import {
   commanderModeCancelled,
@@ -141,20 +142,19 @@ function trackCommanderMode(prev: GameState, next: GameState): void {
       const focusPlayer = prev.players[focus];
       const wasOut = focusPlayer !== undefined && isEliminated(focusPlayer);
       commanderModeConfirmed(focus, direction, next, outcome, metrics, wasOut);
-    } else if (after !== undefined || next.toxicModeSeatIndex !== undefined) {
+    } else if (after !== undefined || isToxicModeOpen(next)) {
       commanderModeCancelled(focus, direction, next, 'mode_switch', metrics);
     }
   }
   if (after) commanderModeOpened(focusOf(after), directionOf(after), next);
 }
 
+/** Each seat has its own poison editor, so each one logs on its own. */
 function trackToxicMode(prev: GameState, next: GameState): void {
-  const before = prev.toxicModeSeatIndex;
-  const after = next.toxicModeSeatIndex;
-  if (before === after) return;
-  if (before !== undefined) {
+  for (const before of toxicSeatIndices(prev)) {
+    if (next.toxicDrafts[before] !== undefined) continue;
     const old = prev.players[before]?.toxicPoison ?? 0;
-    const draft = Math.max(0, prev.toxicDraft);
+    const draft = Math.max(0, prev.toxicDrafts[before] ?? 0);
     const delta = Math.abs(draft - old);
     const metrics = { draftDeltaTotal: delta, slotsEditedCount: delta !== 0 ? 1 : 0 };
     const seat = next.players[before];
@@ -168,21 +168,23 @@ function trackToxicMode(prev: GameState, next: GameState): void {
         },
         metrics,
       );
-    } else if (after !== undefined || next.commanderDamageMode !== undefined) {
+    } else if (next.commanderDamageMode !== undefined) {
       toxicModeCancelled(before, next, 'mode_switch', metrics);
     }
   }
-  if (after !== undefined) toxicModeOpened(after, next);
+  for (const after of toxicSeatIndices(next)) {
+    if (prev.toxicDrafts[after] === undefined) toxicModeOpened(after, next);
+  }
 }
 
 function trackSeatOptions(prev: GameState, next: GameState, hint: GameChangeHint): void {
-  const before = prev.expandedSeatOptionsIndex;
-  const after = next.expandedSeatOptionsIndex;
+  const before = prev.expandedSeatOptionsIndices;
+  const after = next.expandedSeatOptionsIndices;
   if (before === after) return;
-  if (before !== undefined) {
-    seatOptionsClosed(before, hint.seatOptionsCloseReason ?? 'other', next);
+  for (const i of before) {
+    if (!after.includes(i)) seatOptionsClosed(i, hint.seatOptionsCloseReason ?? 'other', next);
   }
-  if (after !== undefined) seatOptionsOpened(after, next);
+  for (const i of after) if (!before.includes(i)) seatOptionsOpened(i, next);
 }
 
 /** Logs what changed between two tables. Called by the game store after every change. */

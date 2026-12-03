@@ -14,6 +14,7 @@ import {
   hasPartnerCommander,
   isEliminated,
   isLostForGood,
+  isToxicModeOpen,
   isTwoHeadedGiant,
   sideName,
   sideOf,
@@ -77,10 +78,10 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
   if (!game || !player) return base;
 
   const mode = game.commanderDamageMode;
-  const toxicSeat = game.toxicModeSeatIndex;
+  const toxicDraft = game.toxicDrafts[index];
   base.commanderModeOpen = mode !== undefined;
-  base.toxicModeOpen = toxicSeat !== undefined;
-  base.optionsOpen = game.expandedSeatOptionsIndex === index;
+  base.toxicModeOpen = isToxicModeOpen(game);
+  base.optionsOpen = game.expandedSeatOptionsIndices.includes(index);
   base.lostForGood = isLostForGood(player);
   if (isTwoHeadedGiant(game)) {
     base.teamLabel = `Team ${teamIndexOf(index) + 1}, ${sideName(game, sideOf(game, index))}`;
@@ -113,13 +114,11 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
     return base;
   }
 
-  if (toxicSeat !== undefined) {
-    if (toxicSeat === index) {
-      base.role = 'toxicEditor';
-      base.slot0 = game.toxicDraft;
-    } else {
-      base.role = 'otherDuringToxic';
-    }
+  if (toxicDraft !== undefined) {
+    base.role = 'toxicEditor';
+    base.slot0 = toxicDraft;
+  } else if (base.toxicModeOpen) {
+    base.role = 'otherDuringToxic';
   }
   return base;
 }

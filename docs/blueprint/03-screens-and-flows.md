@@ -87,7 +87,7 @@ No vertical swipes while a commander mode is open, on the toxic seat, on a seat 
 - **Resign:** concede (skull icon, tinted).
 - **Color:** Seat color sheet: "Same color for outline and text" toggle, Seat outline picker, Life & name picker (when separate). Top-left back; top-right **Confirm** if anything changed, else **Close**.
 - **Commander** (native menu): Add Commander (search sheet, adds to that profile's favorites), each favorite (applies it, looks up the card on Scryfall), Save current, Clear commander. The cell shows the current commander name, star icon filled if favorites exist.
-- Opening options applies any open commander or toxic draft first.
+- Each seat's grid opens and closes on its own: several seats can have theirs open and in use at once (rebuild change, for a table hit by Toxic). Opening a grid leaves other seats' grids and poison edits alone.
 
 ### Seat reorder
 
