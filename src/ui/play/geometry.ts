@@ -38,6 +38,18 @@ export function tableSize(width: number, height: number, islandInset: number): T
   };
 }
 
+type Size = { width: number; height: number };
+
+/**
+ * The size the table lays out in: the play screen as measured, or the window until the first
+ * layout. On Android the window can leave out the status and navigation bars while the app
+ * still draws edge to edge (Expo Go does this), so sizing from the window alone stopped the
+ * table short of the bottom of the screen. On iOS the two are the same.
+ */
+export function tableScreenSize(measured: Size, window: Size): Size {
+  return measured.width > 0 && measured.height > 0 ? measured : window;
+}
+
 /** Text size multiplier: follows the system text size like `@ScaledMetric`, with a cap. */
 export function seatFontScale(systemScale: number, cap: number): number {
   if (!Number.isFinite(systemScale) || systemScale <= 0) return 1;

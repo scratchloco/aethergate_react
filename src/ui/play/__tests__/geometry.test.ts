@@ -7,6 +7,7 @@ import {
   DISTRACTION_FREE_LIFE_SCALE,
   seatTextSizes,
   shouldRotateTable,
+  tableScreenSize,
   tableSize,
 } from '../geometry';
 import { rgbToHex } from '../seatColors';
@@ -127,5 +128,22 @@ describe('table size', () => {
   });
   it('unturned tables lose the inset from their height', () => {
     expect(tableSize(844, 390, 20)).toMatchObject({ width: 844, height: 370, offsetY: 20 });
+  });
+});
+
+describe('table screen size', () => {
+  it('uses the measured screen, not the window, once it is laid out', () => {
+    // Pixel 9 in Expo Go: the window leaves out the system bars (~77 dp) but the table's
+    // view runs edge to edge. Sizing from the window left a black band under the table.
+    expect(tableScreenSize({ width: 412, height: 923 }, { width: 412, height: 846 })).toEqual({
+      width: 412,
+      height: 923,
+    });
+  });
+  it('falls back to the window before the first layout', () => {
+    expect(tableScreenSize({ width: 0, height: 0 }, { width: 390, height: 844 })).toEqual({
+      width: 390,
+      height: 844,
+    });
   });
 });
