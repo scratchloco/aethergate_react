@@ -1,4 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { NavigationBar } from 'expo-navigation-bar';
 import { Redirect, router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -430,6 +431,10 @@ export default function PlayScreen() {
 
   return (
     <>
+      {/* Android: the navigation bar hides while the table is on screen so it does not sit over
+          the bottom seats (a swipe from the edge brings it back for a moment). It comes back
+          when a sheet opens or the table closes. iOS has no navigation bar, so this does nothing there. */}
+      <NavigationBar hidden={focused} />
       <PlayTable onOpenMenu={openMenu} onOpenWheel={openWheel} />
 
       {ui.menuOpen ? (
