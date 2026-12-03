@@ -42,7 +42,14 @@ import {
 import { Icon } from '../components';
 import { longPressFeedback, tapFeedback } from '../feedback';
 import { color, maxFontScale, motion, stroke } from '../theme';
-import { hubReach, seatFontScale, tableScreenSize, tableSize } from './geometry';
+import {
+  controlScaleFor,
+  hubReach,
+  seatFontScale,
+  tableScaleFor,
+  tableScreenSize,
+  tableSize,
+} from './geometry';
 import { HUB_SIZE, HubButton, type HubMode } from './HubButton';
 import {
   REORDER_HOVER_STROKE,
@@ -107,8 +114,12 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const tableWidth = table.width;
   const tableHeight = table.height;
   const fontScale = seatFontScale(PixelRatio.getFontScale(), maxFontScale);
+  // Tablets and unfolded foldables: seats grow with the table (exactly 1 on every phone),
+  // the hub grows less.
+  const tableScale = tableScaleFor(tableWidth, tableHeight);
+  const seatScale = fontScale * tableScale;
   const layout = tableLayoutFor(style, Math.max(2, playerCount), teams);
-  const hubSize = HUB_SIZE * fontScale;
+  const hubSize = HUB_SIZE * fontScale * controlScaleFor(tableScale);
   const hub = hubPoint(layout, grid.width, grid.height, SEAT_GUTTER);
   const measured = grid.width > 0;
 
@@ -159,7 +170,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
   const hubPulsing = useTableUi((ui) => ui.hint.hubPulsing);
 
   if (playerCount < 2) return null;
-  const cornerRadius = SEAT_CORNER_RADIUS * fontScale;
+  const cornerRadius = SEAT_CORNER_RADIUS * seatScale;
   const liftFrame =
     liftSeat === undefined
       ? undefined
@@ -214,7 +225,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
                         gutter: SEAT_GUTTER,
                       })}
                       cornerRadius={cornerRadius}
-                      fontScale={fontScale}
+                      fontScale={seatScale}
                     />
                   );
                   return (
@@ -238,7 +249,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
         </View>
 
         {teams && measured ? (
-          <TeamLinks layout={layout} width={grid.width} height={grid.height} scale={fontScale} />
+          <TeamLinks layout={layout} width={grid.width} height={grid.height} scale={seatScale} />
         ) : null}
 
         <ReorderGhost
@@ -246,7 +257,7 @@ export function PlayTable({ onOpenMenu, onOpenWheel }: Props) {
           frame={liftFrame}
           facing={liftSeat === undefined ? 'near' : seatFacing(layout, liftSeat)}
           cornerRadius={cornerRadius}
-          fontScale={fontScale}
+          fontScale={seatScale}
         />
 
         {grid.width > 0 ? (

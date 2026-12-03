@@ -50,6 +50,30 @@ export function tableScreenSize(measured: Size, window: Size): Size {
   return measured.width > 0 && measured.height > 0 ? measured : window;
 }
 
+/**
+ * Shorter side of the largest phone window (iPhone Pro Max, 440 pt). Tables up to this size are
+ * drawn at today's phone sizes; bigger tables (tablets, unfolded foldables) scale up from it.
+ */
+export const PHONE_TABLE_SHORT_SIDE = 440;
+/** The hub (and later the wheel and popups) grow at most this much on big tables. */
+export const CONTROL_SCALE_CAP = 1.5;
+
+/**
+ * How much bigger seats are drawn on a large table: the table's shorter side over the largest
+ * phone's, never below 1. No cap, so seat numbers keep phone proportions on any tablet; the
+ * existing shrink-to-fit still keeps text inside each seat.
+ */
+export function tableScaleFor(tableWidth: number, tableHeight: number): number {
+  const shorter = Math.min(tableWidth, tableHeight);
+  if (!Number.isFinite(shorter) || shorter <= PHONE_TABLE_SHORT_SIDE) return 1;
+  return shorter / PHONE_TABLE_SHORT_SIDE;
+}
+
+/** The table scale for controls on the table (the hub): grows less, capped at 1.5x. */
+export function controlScaleFor(tableScale: number): number {
+  return Math.min(Math.max(1, tableScale), CONTROL_SCALE_CAP);
+}
+
 /** Text size multiplier: follows the system text size like `@ScaledMetric`, with a cap. */
 export function seatFontScale(systemScale: number, cap: number): number {
   if (!Number.isFinite(systemScale) || systemScale <= 0) return 1;
