@@ -26,6 +26,10 @@ If the phone cannot connect (for example on office or hotel Wi-Fi), stop it and 
 
 Expo Go is for quick tries. Later steps (Firebase, native menus) need our own development build, made with Expo's cloud builds; that build installs as "AetherGate Dev" next to the current app.
 
+## Store releases
+
+TestFlight, App Store and Google Play releases are built and uploaded with EAS. Versions, build numbers, the store setup and the privacy answers are in [docs/release.md](docs/release.md); what changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+
 ## For developers
 
 | Command | What it does |

@@ -3,20 +3,43 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 /**
  * App config.
  *
- * Until launch (blueprint decision 2) every build uses the development ids and
- * the "AetherGate Dev" name, so it installs next to the current Swift app and
- * never replaces it. The real ids are only used when APP_VARIANT=production,
- * which the EAS production profile will set when cloud builds are added.
+ * Test builds (the preview profile) use the development ids, the "AetherGate Dev" name and the
+ * dev icon, so they install next to the store app and never replace it. The store ids, name
+ * and icon are only used when APP_VARIANT=production, which the EAS production profile sets
+ * (step 16). The iOS store id is the Swift app's, so the store release replaces it.
  */
 const IS_PRODUCTION = process.env.APP_VARIANT === 'production';
 
 const ids = IS_PRODUCTION
-  ? { name: 'AetherGate', ios: 'com.aethergate.AetherGate', android: 'com.aethergate.app' }
+  ? {
+      name: 'AetherGate',
+      ios: 'com.aethergate.AetherGate',
+      android: 'com.aethergate.app',
+      icon: './assets/images/icon.png',
+      adaptiveIcon: './assets/images/adaptive-icon.png',
+    }
   : {
       name: 'AetherGate Dev',
       ios: 'com.aethergate.AetherGate.dev',
       android: 'com.aethergate.app.dev',
+      icon: './assets/images/icon-dev.png',
+      adaptiveIcon: './assets/images/icon-dev.png',
     };
+
+/**
+ * Store version: calendar versioning YEAR.WEEK.MINOR (ISO week-numbering year and week, no
+ * leading zeros, MINOR from 0 for each extra release in the same week). Bump it for every
+ * store release; it must be higher than the last one. See docs/release.md.
+ */
+const VERSION = '2026.48.0';
+
+/**
+ * Build numbers (iOS CFBundleVersion, Android versionCode) are kept by EAS (eas.json
+ * "appVersionSource": "remote") and go up by one on every production build. EAS starts each
+ * app id from the value below the first time, so the first store build is 6: above the Swift
+ * app's last TestFlight build (5). After that EAS ignores these two values.
+ */
+const FIRST_BUILD_FLOOR = 5;
 
 /**
  * Firebase config files. Not in the repo (it is public): EAS builds get them from the
@@ -68,14 +91,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: 'recasper',
   platforms: ['ios', 'android'],
   scheme: 'aethergate',
-  version: '0.1.0',
+  version: VERSION,
   orientation: 'portrait',
   userInterfaceStyle: 'dark',
   backgroundColor: BLACK,
   primaryColor: ACCENT,
-  icon: './assets/images/icon-dev.png',
+  icon: ids.icon,
   ios: {
     bundleIdentifier: ids.ios,
+    buildNumber: String(FIRST_BUILD_FLOOR),
     googleServicesFile: GOOGLE_SERVICES_PLIST,
     supportsTablet: true,
     requireFullScreen: true,
@@ -93,11 +117,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: ids.android,
+    versionCode: FIRST_BUILD_FLOOR,
     googleServicesFile: GOOGLE_SERVICES_JSON,
     adaptiveIcon: {
-      foregroundImage: './assets/images/icon-dev.png',
+      foregroundImage: ids.adaptiveIcon,
       backgroundColor: BLACK,
     },
+    // Not used, so not asked for: the advertising id (Firebase Analytics would add it; we
+    // collect no ad data) and activity recognition (expo-sensors' step counter; the shake to
+    // roll dice only reads the accelerometer, which needs no permission).
+    // Also drops three the Expo template adds by default that the app never uses (no files,
+    // no drawing over other apps), so Google Play shows no storage or overlay access.
+    blockedPermissions: [
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACTIVITY_RECOGNITION',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+    ],
   },
   plugins: [
     '@react-native-firebase/app',
@@ -109,6 +146,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-image',
     'expo-sqlite',
+    // Shake to roll dice reads the accelerometer only, which needs no motion permission. Without
+    // this, iOS gets a vague "access your device motion" purpose string App Review can flag.
+    ['expo-sensors', { motionPermission: false }],
     [
       'expo-splash-screen',
       {

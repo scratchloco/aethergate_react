@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { useRef } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text } from 'react-native';
@@ -7,10 +8,12 @@ import { Badge } from '../components';
 import { successFeedback } from '../feedback';
 import { color, maxFontScale, space, tap, type } from '../theme';
 import { countTap, NO_TAPS, togglesDevMode } from './devModeTaps';
+import { versionLabel } from './versionLabel';
 
-const version = Constants.expoConfig?.version ?? '0.1.0';
-const build = Constants.expoConfig?.ios?.buildNumber ?? '1';
-const isBeta = version.split('.')[0] === '0';
+const { version, build, isBeta } = versionLabel(
+  Constants.expoConfig?.version,
+  Application.nativeBuildVersion,
+);
 
 /**
  * "Beta" pill (while the version starts with 0) and "0.1.0 (1)". Swift `SettingsVersionFooter`.
