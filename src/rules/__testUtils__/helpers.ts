@@ -40,6 +40,6 @@ export function dealCommanderDamage(
 
 export function setPoison(game: GameState, env: RulesEnv, seat: number, value: number): GameState {
   let g = openToxicMode(game, seat);
-  g = adjustToxicDraft(g, value - g.toxicDraft);
+  g = adjustToxicDraft(g, seat, value - (g.toxicDrafts[seat] ?? 0));
   return confirmToxic(g, env);
 }

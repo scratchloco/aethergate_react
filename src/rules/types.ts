@@ -96,8 +96,8 @@ export type GameState = {
   /** Bumps after every change that might end the match; recording watches it. */
   matchLifecycleTick: number;
   victory?: VictoryAnnouncement;
-  /** Seat whose options grid is open (only one at a time). */
-  expandedSeatOptionsIndex?: number;
+  /** Seats whose options grid is open. Each seat opens and closes its own. */
+  expandedSeatOptionsIndices: number[];
   /** Seats that flash after a swap; cleared by `clearSeatSwapFlash` after SEAT_SWAP_FLASH_MS. */
   seatSwapFlashIndices: number[];
   seatSwapFlashGeneration: number;
@@ -107,9 +107,8 @@ export type GameState = {
   draftBySourceIndex: Record<number, Slots>;
   /** Outgoing mode: target seat index -> draft slots from the source. */
   draftByTargetIndex: Record<number, Slots>;
-  /** Seat editing its own poison, if any. */
-  toxicModeSeatIndex?: number;
-  toxicDraft: number;
+  /** Seats editing their own poison: seat index -> poison draft. Several seats can edit at once. */
+  toxicDrafts: Record<number, number>;
   /** Reorder handles hide after the first damage until the next reset. */
   reorderHandlesHidden: boolean;
   /** Player ids, oldest knockout first. The winner is never listed. */

@@ -40,12 +40,11 @@ export function isResumable(state: GameState): boolean {
 function withoutTransientUi(state: GameState): GameState {
   return {
     ...state,
-    expandedSeatOptionsIndex: undefined,
+    expandedSeatOptionsIndices: [],
     commanderDamageMode: undefined,
     draftBySourceIndex: {},
     draftByTargetIndex: {},
-    toxicModeSeatIndex: undefined,
-    toxicDraft: 0,
+    toxicDrafts: {},
     seatSwapFlashIndices: [],
   };
 }

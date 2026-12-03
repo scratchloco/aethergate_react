@@ -11,6 +11,7 @@ import {
   closeSeatOptions,
   isMatchUnfinished,
   isPaceNudgeDue,
+  isToxicModeOpen,
   isTwoHeadedGiant,
   noteTableActivity,
   PACE_CHECK_INTERVAL_MS,
@@ -360,8 +361,8 @@ export default function PlayScreen() {
   const seatBusy = useGame(
     (g) =>
       g?.commanderDamageMode !== undefined ||
-      g?.toxicModeSeatIndex !== undefined ||
-      g?.expandedSeatOptionsIndex !== undefined,
+      (g !== undefined && isToxicModeOpen(g)) ||
+      (g?.expandedSeatOptionsIndices.length ?? 0) > 0,
   );
   const hintShown = useSettings((s) => s.seatSwipeHintHasShown);
   const distractionFree = useSettings((s) => s.distractionFree);

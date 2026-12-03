@@ -114,7 +114,8 @@ export function createGame(
     commanderDamage: {},
     draftBySourceIndex: {},
     draftByTargetIndex: {},
-    toxicDraft: 0,
+    expandedSeatOptionsIndices: [],
+    toxicDrafts: {},
     reorderHandlesHidden: false,
     eliminationOrder: [],
     matchReviveCount: 0,
@@ -159,7 +160,7 @@ export function seatingFromProfiles(
 
 // ---- Modes and seat options ----
 
-/** Closes seat options and applies any open commander or poison draft. Call before any overlay or sheet opens. */
+/** Closes every seat's options and applies any open commander or poison draft. Call before any overlay or sheet opens. */
 export function settleTransientModes(state: GameState, env: RulesEnv): GameState {
   return produce(state, (s) => {
     dismissSeatOptions(s);
@@ -168,14 +169,18 @@ export function settleTransientModes(state: GameState, env: RulesEnv): GameState
   });
 }
 
+/** Opens one seat's options grid. Other seats keep theirs, so several players can use them at once. */
 export function openSeatOptions(state: GameState, index: number): GameState {
   return produce(state, (s) => {
-    if (inRange(s, index)) s.expandedSeatOptionsIndex = index;
+    if (inRange(s, index) && !s.expandedSeatOptionsIndices.includes(index)) {
+      s.expandedSeatOptionsIndices.push(index);
+    }
   });
 }
 
-export function closeSeatOptions(state: GameState): GameState {
-  return produce(state, (s) => dismissSeatOptions(s));
+/** Closes one seat's options grid, or every seat's when `index` is left out. */
+export function closeSeatOptions(state: GameState, index?: number): GameState {
+  return produce(state, (s) => dismissSeatOptions(s, index));
 }
 
 /** Double-tap on a reorder handle hides all of them until the next reset. */
@@ -402,9 +407,7 @@ function resizeInPlace(s: GameState, newCount: number, fallbackLife: number, env
   pruneCommanderDamage(s, valid);
 
   const n = s.players.length;
-  if (s.expandedSeatOptionsIndex !== undefined && s.expandedSeatOptionsIndex >= n) {
-    s.expandedSeatOptionsIndex = undefined;
-  }
+  s.expandedSeatOptionsIndices = s.expandedSeatOptionsIndices.filter((i) => i < n);
   const mode = s.commanderDamageMode;
   const focus = mode ? (mode.kind === 'incoming' ? mode.targetIndex : mode.sourceIndex) : undefined;
   if (focus !== undefined && focus >= n) {
@@ -413,7 +416,7 @@ function resizeInPlace(s: GameState, newCount: number, fallbackLife: number, env
     s.draftBySourceIndex = filterKeys(plain(s.draftBySourceIndex), (k) => Number(k) < n);
     s.draftByTargetIndex = filterKeys(plain(s.draftByTargetIndex), (k) => Number(k) < n);
   }
-  if (s.toxicModeSeatIndex !== undefined && s.toxicModeSeatIndex >= n) clearToxicModeState(s);
+  s.toxicDrafts = filterKeys(plain(s.toxicDrafts), (k) => Number(k) < n);
   notePossibleMatchEnd(s, env);
 }
 
