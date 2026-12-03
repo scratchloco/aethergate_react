@@ -73,6 +73,7 @@ Notes:
 - **Seat colors** come from each player (default = accent). On a seat, "text at 75%" means the seat's own text color at 75%, using the same `opacity` values.
 - **Springs:** SwiftUI describes springs by response and damping; Reanimated uses mass, stiffness and damping. `motion.ts` converts (stiffness = (2 pi / response)^2, damping = 2 x dampingFraction x sqrt(stiffness), mass 1) so the feel matches.
 - **Glow:** iOS uses `shadowColor/Radius/Offset`. Android has no colored shadow on plain views; we use `boxShadow` (supported in the new architecture, RN 0.76+) and check it on a real Android phone. Fallback: no glow on Android.
+- **Large screens:** `breakpoint` (600 / 840, shorter side 600 for a large screen) and `screenClass.ts` sort the current window into compact (phone), medium and expanded. Layouts follow the window, never the device type, so a tablet in a narrow split screen gets the phone layout. Compact is always today's phone layout.
 - **Corners:** SwiftUI `.continuous` corners are slightly smoother than RN's plain rounded corners. On iOS we set `borderCurve: 'continuous'`; Android draws normal rounded corners. Close enough; noted, not a blocker.
 
 ## Typography

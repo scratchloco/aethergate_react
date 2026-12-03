@@ -99,3 +99,10 @@ export const motion = {
 
 /** Fixed sizes: page content width (tablets), popup width, launch logo height (Swift: 96). */
 export const layout = { contentMaxWidth: 420, popupMaxWidth: 380, logoHero: 96 } as const;
+
+/**
+ * Window widths (points on iOS, dp on Android) where layouts change, from Google's window
+ * size classes. Below `medium` is the phone layout. `largeScreen` is tested against the
+ * window's shorter side: tablets and unfolded foldables, never a phone in any orientation.
+ */
+export const breakpoint = { medium: 600, expanded: 840, largeScreen: 600 } as const;
