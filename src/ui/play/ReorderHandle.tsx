@@ -112,7 +112,12 @@ function ReorderHandleView({ index, textColor, enabled, fontScale, seatSwipe }: 
         reorderLifted.set(index);
         scheduleOnRN(onPickUp, index);
       }
-      const move = screenMoveToTable(e.translationX, e.translationY, geometry.rotated);
+      const move = screenMoveToTable(
+        e.translationX,
+        e.translationY,
+        geometry.rotated,
+        geometry.flipped,
+      );
       reorderOffsetX.set(move.x);
       reorderOffsetY.set(move.y);
       reorderHover.set(dropTarget(geometry, e.absoluteX, e.absoluteY, index));

@@ -69,6 +69,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   platforms: ['ios', 'android'],
   scheme: 'aethergate',
   version: '0.1.0',
+  // iPhone and Android phones. iPad gets all four (requireFullScreen: false below); Android
+  // tablets are freed at runtime (src/ui/orientation.ts).
   orientation: 'portrait',
   userInterfaceStyle: 'dark',
   backgroundColor: BLACK,
@@ -78,7 +80,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: ids.ios,
     googleServicesFile: GOOGLE_SERVICES_PLIST,
     supportsTablet: true,
-    requireFullScreen: true,
+    // iPad turns freely and supports Split View and Stage Manager (large-screen plan). This also
+    // makes Expo list all four iPad orientations; iPhone keeps `orientation: 'portrait'`.
+    requireFullScreen: false,
     infoPlist: {
       UIStatusBarHidden: true,
       UIViewControllerBasedStatusBarAppearance: false,

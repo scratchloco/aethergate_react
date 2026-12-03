@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { bootstrapApp } from '../src/state';
 import { sheetScreenOptions } from '../src/ui/components';
+import { useOrientationPolicy } from '../src/ui/orientation';
 import { color } from '../src/ui/theme';
 
 /**
@@ -26,6 +27,8 @@ bootstrapApp();
 
 /** Root: gestures, black everywhere, status bar hidden. Saved data opens above. The screen stays awake only on the play table (app/play.tsx). */
 export default function RootLayout() {
+  // Tablets and unfolded foldables turn freely; phones stay upright.
+  useOrientationPolicy();
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(color.field).catch(() => {});
   }, []);
