@@ -73,7 +73,7 @@ export default function PlayShortcutsSettings() {
           label="Rematch"
           value={s.hubWheelShowResetLife}
           disabled={!wheelOn}
-          hint="Restart the current table at starting life and clear commander damage and toxic counters."
+          hint="Restart the current table at starting life and clear commander damage and poison counters."
           onChange={(on) => updateSettingsNow({ hubWheelShowResetLife: on })}
         />
         <Toggle
@@ -113,7 +113,7 @@ export default function PlayShortcutsSettings() {
         </View>
       </SettingsSection>
 
-      <SectionFooter text="Long-press the center button during play. Not available while applying commander damage or toxic changes." />
+      <SectionFooter text="Long-press the center button during play. Not available while applying commander damage or poison changes." />
     </SettingsPage>
   );
 }

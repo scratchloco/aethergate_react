@@ -123,8 +123,8 @@ export function HubButton({ size, mode, onPress, onHold, disabled, pulsing }: Pr
         }
       : mode === 'applyToxic'
         ? {
-            label: 'Apply toxic poison',
-            hint: 'Applies toxic poison changes on every seat. To apply one seat, swipe left or right on it.',
+            label: 'Apply poison',
+            hint: 'Applies poison changes on every seat. To apply one seat, swipe left or right on it.',
           }
         : {
             label: 'Game menu',

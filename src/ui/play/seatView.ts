@@ -122,3 +122,28 @@ export function seatView(game: GameState | undefined, index: number): SeatView {
   }
   return base;
 }
+
+export type SeatControls = {
+  /** The left and right halves take taps. */
+  halvesEnabled: boolean;
+  /** The tap chip shows. */
+  showGlyphs: boolean;
+  /** The faint - and + marks show. */
+  showSigns: boolean;
+};
+
+/**
+ * Which tap controls a seat shows. Life, commander damage and poison editors all show the
+ * - and + marks; distraction free hides them on life seats only.
+ */
+export function seatControls(
+  view: Pick<SeatView, 'role' | 'optionsOpen' | 'lostForGood'>,
+  distractionFree: boolean,
+): SeatControls {
+  const editing = view.role === 'commanderEditor' || view.role === 'toxicEditor';
+  const isFocus = view.role === 'incomingFocus' || view.role === 'outgoingFocus';
+  const lifeHalves = !isFocus && !editing && !view.lostForGood;
+  const halvesEnabled = !view.optionsOpen && (editing || lifeHalves);
+  const showGlyphs = halvesEnabled && (editing || !distractionFree);
+  return { halvesEnabled, showGlyphs, showSigns: showGlyphs };
+}

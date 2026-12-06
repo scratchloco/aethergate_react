@@ -6,7 +6,7 @@ export const QUIP_POOL_INFO: Record<QuipPoolKind, { title: string; footer: strin
   pace: {
     title: 'Pace quips',
     footer:
-      'Shown full-screen after no life, commander, or toxic damage for the configured idle time.',
+      'Shown full-screen after no life, commander, or poison damage for the configured idle time.',
   },
   startingPlayer: {
     title: 'Go-last quips',

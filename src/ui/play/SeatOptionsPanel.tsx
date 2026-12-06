@@ -104,10 +104,10 @@ function SeatOptionsPanelView({
   );
   const toxic = cell(
     'toxic',
-    'Toxic',
+    'Poison',
     sf('toxic', textColor),
     textColor,
-    { label: 'Toxic', hint: 'Opens toxic and poison counters for this seat.' },
+    { label: 'Poison', hint: 'Opens the poison counter for this seat.' },
     toxicDisabled,
   );
   const resign = cell(
