@@ -97,8 +97,16 @@ export const motion = {
   press: { type: 'timing', duration: 120, easing: 'easeOut' },
 } as const;
 
-/** Fixed sizes: page content width (tablets), popup width, launch logo height (Swift: 96). */
-export const layout = { contentMaxWidth: 420, popupMaxWidth: 380, logoHero: 96 } as const;
+/**
+ * Fixed sizes: page content width (tablets), popup width, launch logo height (Swift: 96),
+ * splash logo width (same as `imageWidth` of expo-splash-screen in app.config.ts).
+ */
+export const layout = {
+  contentMaxWidth: 420,
+  popupMaxWidth: 380,
+  logoHero: 96,
+  splashLogo: 200,
+} as const;
 
 /**
  * Window widths (points on iOS, dp on Android) where layouts change, from Google's window

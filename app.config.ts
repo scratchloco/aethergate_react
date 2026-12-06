@@ -113,6 +113,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-splash-screen',
       {
         image: './assets/images/logo.png',
+        // Same as layout.splashLogo in tokens.ts: the JS splash copy must match it exactly.
         imageWidth: 200,
         resizeMode: 'contain',
         backgroundColor: BLACK,
