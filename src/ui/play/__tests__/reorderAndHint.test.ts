@@ -76,6 +76,7 @@ describe('seat reorder on a turned table', () => {
       screen,
       offsetY: 0,
       rotated: true,
+      flipped: false,
     };
     const center = (i: number) => {
       const f = geometry.frames[i];
@@ -97,6 +98,7 @@ describe('seat reorder on a turned table', () => {
       screen: placed.area,
       offsetY: placed.offsetY,
       rotated: true,
+      flipped: false,
     };
     for (const f of geometry.frames) {
       const p = tableToScreen(

@@ -23,12 +23,19 @@ export type TableGeometry = {
   screen: { width: number; height: number };
   offsetY: number;
   rotated: boolean;
+  /** Drawn a further half turn to hold the seats in place (tablets). */
+  flipped: boolean;
 };
 
-/** A movement on screen as a movement on the table (which may be turned 90 degrees). */
-export function screenMoveToTable(dx: number, dy: number, rotated: boolean): Point {
+/** A movement on screen as a movement on the table (which may be turned 90, 180 or 270 degrees). */
+export function screenMoveToTable(
+  dx: number,
+  dy: number,
+  rotated: boolean,
+  flipped = false,
+): Point {
   'worklet';
-  return toSeatFrame(dx, dy, rotated ? 90 : 0);
+  return toSeatFrame(dx, dy, (rotated ? 90 : 0) + (flipped ? 180 : 0));
 }
 
 /** The seat under a finger at screen point (`x`, `y`), other than `source`. -1 for none. */
@@ -39,6 +46,7 @@ export function dropTarget(geometry: TableGeometry, x: number, y: number, source
     geometry.table,
     geometry.screen,
     geometry.rotated,
+    geometry.flipped,
   );
   for (const f of geometry.frames) {
     if (f.playerIndex === source) continue;

@@ -110,7 +110,7 @@ assets/                      logo, dice faces, skull, click sound, fonts, app ic
 
 | Swift | Rebuild |
 |---|---|
-| Portrait only, iPhone and iPad, requires full screen | `orientation: "portrait"` in app config; iPad supported; Android tablets allowed |
+| Portrait only, iPhone and iPad, requires full screen | Phones portrait (`orientation: "portrait"`). Tablets and unfolded foldables turn freely and support split screen: iPad via `requireFullScreen: false`, Android at runtime (`src/ui/orientation.ts`) |
 | Dark mode forced | `userInterfaceStyle: "dark"`, theme ignores system light mode |
 | Status bar hidden | Hidden on play screen and app-wide, like today; Android nav bar hidden on the play screen |
 | Screen stays awake only on the play table | `activateKeepAwakeAsync` in `app/play.tsx` while the table is focused; Settings, setup and every sheet sleep normally |
