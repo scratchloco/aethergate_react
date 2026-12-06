@@ -18,7 +18,7 @@ export default function GeneralSettings() {
         <Toggle
           label="Distraction free"
           value={distractionFree}
-          hint="Each seat shows a bigger life total and poison when above 0, without plus or minus hints or player name. Commander and toxic modes keep their controls."
+          hint="Each seat shows a bigger life total and poison when above 0, without plus or minus hints or player name. Commander and poison modes keep their controls."
           onChange={(on) => updateSettingsNow({ distractionFree: on })}
         />
         <Toggle

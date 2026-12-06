@@ -39,7 +39,7 @@ Launch screen
 
 ### A seat, normal state
 
-- Big life number (rounded bold, about 70 pt, shrinks to fit), name under it (about 29 pt), a poison line (toxic icon and the count, step 13) when poison > 0. The Toxic and commander damage editors show no - and + marks (step 13).
+- Big life number (rounded bold, about 70 pt, shrinks to fit), name under it (about 29 pt), a poison line (toxic icon and the count, step 13) when poison > 0. The poison and commander damage editors show the - and + marks too (step 13 hid them; brought back Dec 2026).
 - Faint "-" and "+" at the left and right edges (40% strength).
 - **Tap left half -1, right half +1.** Light haptic and click on each change.
 - **Hold a half:** after 0.45 s it starts repeating (speed count by default, or fixed jumps; see rules).
@@ -69,8 +69,8 @@ No vertical swipes while a commander mode is open, on the toxic seat, on a seat 
 2. **Commander received focus:** "Commander damage received" / "If any of these reach 21+, you die!" (distraction free: "Commander Received").
 3. **Commander dealt focus:** "Commander damage dealt" / "What you've dealt to each opponent." (distraction free: "Commander Dealt").
 4. **Other seats during a commander mode:** the draft number with "-"/"+" halves. With a partner, two stacked bands (top = commander, bottom = partner), each labeled with the card name. Caption "-> Target name" (received) or "Source dealing damage to Target" (dealt), hidden in distraction free.
-5. **Toxic seat:** "Toxic", the draft number, "If this reaches 10+, you die!".
-6. **Other seats during toxic, distraction free only:** "Toxic".
+5. **Toxic seat:** "Poison", the draft number, "If this reaches 10+, you die!".
+6. **Other seats during toxic, distraction free only:** "Poison".
 7. Normal life view, with these death states inside it:
    - **Pending death:** life (and poison) plus an outlined **Did you Die?** button.
    - **Eliminated:** the death quip revealed word by word (92 ms per word, playful spring, words scale from 0.78 and rise 6 pt). After the last word, a **Revive** button appears (if revive is possible). Hold 3 s, then the whole seat fades to 25%.
@@ -80,7 +80,7 @@ No vertical swipes while a commander mode is open, on the toxic seat, on a seat 
 
 - No linked profile: 2 by 2 grid: **Profile, Toxic / Resign, Color**.
 - Linked profile: 3 by 2: **Profile, Toxic, Resign / Color, Commander, (empty)**.
-- Rebuild (step 13): **Profile, Partner, Color / Resign, Toxic** (Toxic and Color swapped at Casper's request).
+- Rebuild (step 13): **Profile, Partner, Color / Resign, Toxic** (Toxic and Color swapped at Casper's request). The button reads **Poison** (Dec 2026): in Magic the counters are poison counters, and Toxic is the keyword that gives them.
 - Thin dividers in the seat's text color. Icons with labels; icon only in distraction free. Toxic is disabled for a seat lost to commander or poison. Buttons work only when fully open and settled.
 - **Profile:** linked = profile editor (with "switch player"), otherwise the player picker.
 - **Toxic:** opens toxic mode on this seat.

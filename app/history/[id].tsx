@@ -89,7 +89,7 @@ function SeatSummary({
   }
   const losses = [
     seat.lostToCommanderDamage ? 'Commander loss' : '',
-    seat.lostToToxicPoison ? 'Toxic loss' : '',
+    seat.lostToToxicPoison ? 'Poison loss' : '',
   ].filter(Boolean);
   if (losses.length > 0) lines.push({ text: losses.join('  '), tone: 'tertiary' });
   if (seat.commanderName?.trim()) {

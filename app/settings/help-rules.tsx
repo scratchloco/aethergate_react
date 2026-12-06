@@ -12,7 +12,7 @@ export default function HelpRules() {
             emphasis="Commander damage"
             text="21+ from a single opponent eliminates that player. Partner commanders track separately."
           />
-          <HelpBullet emphasis="Toxic / poison" text="10+ eliminates that player." />
+          <HelpBullet emphasis="Poison" text="10+ eliminates that player." />
         </HelpTopic>
         <SubsectionDivider />
         <HelpTopic title="Confirmations">

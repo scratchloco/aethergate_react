@@ -38,7 +38,7 @@ export default function HelpAtTable() {
           />
           <HelpBullet
             emphasis="Swipe up"
-            text="for a grid of seat options: profile, toxic counters, resign, and color."
+            text="for a grid of seat options: profile, poison counters, resign, and color."
           />
         </HelpTopic>
         <SubsectionDivider />

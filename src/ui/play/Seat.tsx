@@ -87,7 +87,7 @@ import { reorderSource } from './reorder';
 import { SeatButton } from './SeatButton';
 import { SeatOptionsPanel, type SeatOption } from './SeatOptionsPanel';
 import { seatStrokeHex, seatTextHex } from './seatColors';
-import { seatView } from './seatView';
+import { seatControls, seatView } from './seatView';
 import {
   canRevealOptions,
   decideSwipe,
@@ -440,11 +440,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
   const isToxic = role === 'toxicEditor';
   const isFocus = role === 'incomingFocus' || role === 'outgoingFocus';
   const lifeHalves = !isFocus && !isEditor && !isToxic && !view.lostForGood;
-  const halvesEnabled = !view.optionsOpen && (isEditor || isToxic || lifeHalves);
-  const showGlyphs = halvesEnabled && (isEditor || isToxic || !distractionFree);
-  // The - and + marks: life only. Commander damage and Toxic leave them out (step 13); the tap
-  // chip stays.
-  const showSigns = showGlyphs && !isEditor && !isToxic;
+  const { halvesEnabled, showGlyphs, showSigns } = seatControls(view, distractionFree);
   const showName = !distractionFree;
   const showHandle =
     view.playerCount >= 2 &&
@@ -794,7 +790,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
       <View style={[styles.center, { padding: pad, gap: sizes.spacing }]} pointerEvents="none">
         {distractionFree
           ? null
-          : wrapped('Toxic', nameBase * 0.85, titleRoom, 'semibold', textColor, 1)}
+          : wrapped('Poison', nameBase * 0.85, titleRoom, 'semibold', textColor, 1)}
         {number(view.slot0, Math.min(70 * fontScale, numRoom / 1.2))}
         {distractionFree
           ? null
@@ -883,7 +879,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
     case 'otherDuringToxic':
       content = distractionFree ? (
         <View style={[styles.center, { padding: pad }]} pointerEvents="none">
-          {wrapped('Toxic', nameBase, innerH, 'semibold', textColor, 1)}
+          {wrapped('Poison', nameBase, innerH, 'semibold', textColor, 1)}
         </View>
       ) : (
         lifeView()
@@ -899,7 +895,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
 
   const status = knockedOut
     ? player.lostToToxicPoison
-      ? `${player.name}, lost to toxic poison`
+      ? `${player.name}, lost to poison`
       : player.lostToCommanderDamage
         ? `${player.name}, lost to commander damage`
         : player.lostWithTeam
@@ -920,7 +916,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
           ? `Commander damage ${view.caption}: ${view.slot0} from commander, ${view.slot1} from partner`
           : `Commander damage ${view.caption}: ${view.slot0}`;
       case 'toxicEditor':
-        return `Editing toxic poison. Draft ${view.slot0}. Use the center return button, or swipe left or right on this seat to apply.`;
+        return `Editing poison. Draft ${view.slot0}. Use the center return button, or swipe left or right on this seat to apply.`;
     }
     if (player.deathConfirmationPending)
       return 'You may have been eliminated. Tap Did you Die? on this seat to confirm, or adjust life or poison if not.';
@@ -952,7 +948,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
         return runSwipe(view.optionsOpen ? 'closeOptions' : 'openOptions');
     }
   };
-  const stepNoun = isEditor ? 'commander damage' : isToxic ? 'toxic poison' : 'life';
+  const stepNoun = isEditor ? 'commander damage' : isToxic ? 'poison' : 'life';
 
   const halves = (onStep: (d: number) => void, key: string) => (
     <View key={key} style={styles.halfRow}>
@@ -1046,7 +1042,7 @@ function SeatView({ index, isTopRow, rotation, cornerRadius, fontScale, hubClear
               style={[styles.halves, rouletteLoser && { opacity: ROULETTE_LOSER_CHROME }]}
               pointerEvents="none"
             >
-              {glyphRow('a')}
+              {bands ? [glyphRow('a'), glyphRow('b')] : glyphRow('a')}
             </View>
           ) : null}
 
