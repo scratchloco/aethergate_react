@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { nextLaunchLogoLine } from '../src/rules';
@@ -14,6 +14,7 @@ import {
   type LaunchOptions,
 } from '../src/state';
 import { ActionCard } from '../src/ui/components';
+import { registerLaunchLogo, useLogoLanded, type Rect } from '../src/ui/launch/splashHandoff';
 import { longPressFeedback } from '../src/ui/feedback';
 import { color, layout, maxFontScale, space, type } from '../src/ui/theme';
 
@@ -32,6 +33,20 @@ export default function LaunchScreen() {
   // The secret editor (Settings > Quips) sets the order and which lines are on.
   const secretPool = useQuipPool('launchLogo');
   const secretLines = useMemo(() => launchLogoSecretLines(secretPool), [secretPool]);
+  // At app start the splash logo flies onto this one; it stays hidden until it lands.
+  const logoLanded = useLogoLanded();
+  const logoRef = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (logoLanded) return;
+    return registerLaunchLogo(
+      () =>
+        new Promise<Rect | undefined>((resolve) => {
+          const logo = logoRef.current;
+          if (!logo) resolve(undefined);
+          else logo.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
+        }),
+    );
+  }, [logoLanded]);
 
   useFocusEffect(
     useCallback(() => {
@@ -55,10 +70,11 @@ export default function LaunchScreen() {
               setSecretIndex((i) => nextLaunchLogoLine(i, secretLines.length));
             }}
             style={styles.logoHit}
+            ref={logoRef}
           >
             <Image
               source={require('../assets/images/logo.png')}
-              style={styles.logo}
+              style={[styles.logo, !logoLanded && styles.hidden]}
               contentFit="contain"
               accessible={false}
             />
@@ -129,6 +145,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: space.l },
   logoHit: { width: '100%', alignItems: 'center' },
   logo: { width: '100%', height: layout.logoHero },
+  hidden: { opacity: 0 },
   title: { color: color.text.primary, textAlign: 'center' },
   text: { color: color.text.primary },
   cards: { gap: space.m },

@@ -1,4 +1,5 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
@@ -7,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { bootstrapApp } from '../src/state';
 import { sheetScreenOptions } from '../src/ui/components';
+import { NATIVE_SPLASH_FADE_MS, SplashHandoff } from '../src/ui/launch/SplashHandoff';
 import { useOrientationPolicy } from '../src/ui/orientation';
 import { color } from '../src/ui/theme';
 
@@ -21,6 +23,10 @@ const NAV_THEME = {
 
 /** Every sheet from the root: Settings, Game History, New Game, seat Profile and Color. */
 const MODAL_OPTIONS = sheetScreenOptions;
+
+// Keep the native splash up until SplashHandoff has drawn its copy of it (see that file).
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: NATIVE_SPLASH_FADE_MS, fade: false });
 
 // Open saved data before the first screen draws (all synchronous, a few milliseconds).
 bootstrapApp();
@@ -56,6 +62,7 @@ export default function RootLayout() {
           <Stack.Screen name="seat-profile" options={MODAL_OPTIONS} />
           <Stack.Screen name="seat-color" options={MODAL_OPTIONS} />
         </Stack>
+        <SplashHandoff />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

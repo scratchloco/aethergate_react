@@ -48,7 +48,7 @@ export default function QuipsSettings() {
           <Toggle
             label="Pace reminders"
             value={paceOn}
-            hint="Full-screen quip if nobody takes life, commander, or toxic damage for a while. Double-tap to dismiss."
+            hint="Full-screen quip if nobody takes life, commander, or poison damage for a while. Double-tap to dismiss."
             onChange={(on) => updateSettingsNow({ paceNudgeEnabled: on })}
           />
           <View style={styles.group}>
