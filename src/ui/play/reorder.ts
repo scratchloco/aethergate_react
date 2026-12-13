@@ -30,6 +30,7 @@ export const tableGeometry = makeMutable<TableGeometry>({
   screen: { width: 0, height: 0 },
   offsetY: 0,
   rotated: false,
+  flipped: false,
 });
 
 /** Clears the shared drag state (end of a drag, or leaving the table). */

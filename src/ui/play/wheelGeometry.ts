@@ -17,25 +17,29 @@ export const WHEEL_CLOCK_HEIGHT = 64;
 const CLOCK_GAP = 16;
 
 /**
- * A point on the table (which may be turned 90 degrees inside a portrait screen) in screen
- * coordinates. The table is centered on the screen and turned about its middle.
+ * A point on the table (which may be turned 90 degrees inside a portrait screen, and a further
+ * half turn to hold its seats in place on a tablet) in screen coordinates. The table is centered
+ * on the screen and turned about its middle.
  */
 export function tableToScreen(
   p: Point,
   table: { width: number; height: number },
   screen: { width: number; height: number },
   rotated: boolean,
+  flipped = false,
 ): Point {
-  if (!rotated) {
-    return {
-      x: p.x + (screen.width - table.width) / 2,
-      y: p.y + (screen.height - table.height) / 2,
-    };
+  'worklet';
+  // Offsets from the table's middle, turned clockwise by the drawing's turn.
+  let dx = p.x - table.width / 2;
+  let dy = p.y - table.height / 2;
+  if (flipped) {
+    dx = -dx;
+    dy = -dy;
   }
-  // Turned 90 degrees clockwise about the middle: (dx, dy) becomes (-dy, dx).
-  const dx = p.x - table.width / 2;
-  const dy = p.y - table.height / 2;
-  return { x: screen.width / 2 - dy, y: screen.height / 2 + dx };
+  // A quarter turn clockwise: (dx, dy) becomes (-dy, dx).
+  return rotated
+    ? { x: screen.width / 2 - dy, y: screen.height / 2 + dx }
+    : { x: screen.width / 2 + dx, y: screen.height / 2 + dy };
 }
 
 /** Button centers: the first at the top, then clockwise, evenly spaced. */
@@ -61,16 +65,17 @@ export function screenToTable(
   table: { width: number; height: number },
   screen: { width: number; height: number },
   rotated: boolean,
+  flipped = false,
 ): Point {
   'worklet';
-  if (!rotated) {
-    return {
-      x: p.x - (screen.width - table.width) / 2,
-      y: p.y - (screen.height - table.height) / 2,
-    };
-  }
-  // Undo the 90 degree clockwise turn: screen (sx, sy) offsets become table (dy, -dx).
   const sx = p.x - screen.width / 2;
   const sy = p.y - screen.height / 2;
-  return { x: table.width / 2 + sy, y: table.height / 2 - sx };
+  // Undo the quarter turn: screen offsets (sx, sy) become table offsets (sy, -sx).
+  let dx = rotated ? sy : sx;
+  let dy = rotated ? -sx : sy;
+  if (flipped) {
+    dx = -dx;
+    dy = -dy;
+  }
+  return { x: table.width / 2 + dx, y: table.height / 2 + dy };
 }
